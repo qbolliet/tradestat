@@ -1,40 +1,51 @@
 """Script de téléchargement des données Comext (commerce extérieur) Eurostat.
 
-Télécharge le dataflow DS-045409 depuis l'API SDMX 3.0 d'Eurostat en scindant
-les requêtes par pays reporter x code produit. Peut être ordonnancé (Argo, cron)
-ou intégré directement comme nœud Kedro via les fonctions exportées.
+Enveloppe CLI de la fonction d'étape ``kedro_pipeline.steps.downloads.run_download``
+(source ``eurostat``) : le dataflow configuré (``DATAFLOW``, DS-045409) est
+téléchargé depuis l'API SDMX 3.0 d'Eurostat en scindant les requêtes par code
+produit x pays reporter, toutes les années dans une même requête à partir de
+``runtime.ANALYSIS_START_YEAR.eurostat``, dans un ordre **produit-majeur** (un
+produit complet pour tous les reporters avant le suivant, maille des
+indicateurs partenaires). ``download_updates`` traite d'abord les requêtes
+jamais téléchargées : l'ordre de la liste fait foi pour le rattrapage. Les
+codelists sont publiées en référentiels et la couverture de la source est
+auditée en fin de téléchargement.
+
+Configuration lue : blocs ``eurostat`` et ``runtime`` des paramètres Kedro
+(``config/<env>/parameters_*.yml``), environnement choisi par ``KEDRO_ENV``
+(``local`` par défaut, ``demo`` pour le périmètre de démonstration).
 """
 # Importation des modules
 # Modules de base
 import os
-import re
-from datetime import timedelta
-import itertools
 import logging
-import sys
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Union
-import yaml
-
-# Modules de manipulation de données
-import pandas as pd
+from typing import Any, Optional
 
 # Importation des modules du package
-from macroforecast.datasets import (
-    EurostatClient,
-    StructureResourceType,
-    DataflowStructure,
-    EurostatQueryRequestV30
-)
-from macroforecast.datasets.sources.eurostat.parsing import parse_codelist_response
-from macroforecast.datasets.utils import (
-    filter_codes,
-)
-from macroforecast.datasets.core.download import download_updates, _schema_name
+from statflows import EurostatClient
 
-# Module de connexion à la base de données
-from macroforecast.storage2 import DuckLakeConnector
-    
+# Module de suivi d'exécution
+from tradestat.tracking import CapturingTracker, get_tracker
+from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
+from kedro_pipeline.io.ducklake import (
+    DuckLakeTable,
+    build_connector,
+    pg_credentials_from_env,
+    s3_credentials_from_env,
+)
+from kedro_pipeline.steps._config import download_location
+# Fonctions de planification et étape de téléchargement (ré-exportées)
+from kedro_pipeline.steps.downloads import (  # noqa: F401
+    _PRODUCT_DIM,
+    _ordered_codes,
+    build_eurostat_queries as build_split_queries,
+    cap_queries,
+    eurostat_shard_key as registry_shard_key,
+    fetch_eurostat_codelist as fetch_dimension_codelists,
+    run_download,
+)
+from scripts._run_report import RunScope, guarded_run, run_name, timestamp
+
 
 # Configuration de logging
 logging.basicConfig(
@@ -46,204 +57,78 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+# Fabrique de connecteur : identifiants lus dans l'environnement à la première connexion
+def _connector(location: Any, pg: Any = None, s3: Any = None, **kwargs: Any) -> Any:
+    """Build the connector of a table, reading the credentials only when connecting."""
+    return build_connector(location, pg_credentials_from_env(), s3_credentials_from_env(), **kwargs)
+
+# Nœud du rapport de run (clé de tracking.CHECKS)
+NODE = "download_eurostat"
+
+
 # Fonction de chargement de la configuration
 def load_config(config_path: Optional[os.PathLike] = None) -> dict:
-    """Load configuration from file.
-    
+    """Load the Eurostat Comext download configuration.
+
     Args:
-        config_path: Path to config file. If None, uses default location
-                     or CONFIG_PATH environment variable.
-    
+        config_path: Explicit YAML file (``eurostat`` root key or historical
+            format without it). If None, the ``eurostat`` block of the Kedro
+            parameters of the ``KEDRO_ENV`` environment.
+
     Returns:
         dict: Configuration dictionary
     """
-    # Détermination du chemin de configuration
     if config_path is None:
-        # Priorité 1 : variable d'environnement (pour flexibilité Kubernetes)
-        config_path = os.environ.get('EUROSTAT_CONFIG_PATH', 'config/datasets/eurostat.yaml')
-    
-    # Chargement du fichier
-    with open(config_path, "r", encoding="utf-8") as file:
-        return yaml.safe_load(file)
+        return load_parameters()["eurostat"]
+    return read_config_file(config_path, "eurostat")
 
 
-# Fonction récupération des listes de codes associées à une dimension d'un dataflow
-def fetch_dimension_codelists(
-    structure: DataflowStructure,
-    dimension: str,
-    client=None,
-) -> pd.DataFrame:
-    """Fetch reporter and product codelists for a Comext dataflow.
-
-    Retrieves the Data Structure Definition (DSD) of the dataflow to deduce
-    the codelist identifiers of the ``reporter`` and ``product`` dimensions,
-    then downloads and parses each codelist.
+# Fonction de chargement de la configuration d'exécution partagée
+def load_runtime_config(config_path: Optional[os.PathLike] = None) -> dict:
+    """Load the shared runtime configuration (``runtime`` block).
 
     Args:
-        dataflow: Eurostat dataflow identifier (e.g. ``"DS-045409"``).
-        client: EurostatClient instance; a new one is created if ``None``.
+        config_path: Explicit YAML file with a ``runtime`` root key. If None,
+            the ``runtime`` block of the Kedro parameters of the ``KEDRO_ENV``
+            environment.
 
     Returns:
-        Tuple ``(reporter_codes, product_codes)``, each a DataFrame with
-        columns ``(code, name)``.
-
-    Examples:
-        >>> reporter_codes, product_codes = fetch_codelists("DS-045409")
-        >>> "FR" in reporter_codes["code"].values
-        True
+        dict: The mapping under the ``runtime`` root key.
     """
-    # Initialisation du client s'il n'est pas spécifié
-    if client is None:
-        client = EurostatClient()
-
-    # Déduction des codelists des informations de la structure
-    codelists = {d.name: d.codelist for d in structure.dimensions}
-
-    # Extraction de la liste des codes liée à la dimension
-    dimension_codelist = codelists[dimension]
-    # Logging
-    logger.info("Codes related to '%s' : %s", dimension, dimension_codelist)
-
-    # Requête des codes associés à la dimension
-    dimension_xml = client.get_structure(StructureResourceType.CODELIST, dimension_codelist)
-    # Parsing du XML de réponse
-    dimension_codes = parse_codelist_response(dimension_xml)
-    # Logging
-    logger.info("%d codes %s", len(dimension_codes), dimension)
-
-    return dimension_codes
-
-
-# Fonction de construction des requêtes
-def build_split_queries(
-    dataflow: str,
-    dims_codes: Dict[str, pd.DataFrame],
-    fixed_dims: Dict[str, Union[List[str], str]] = {},
-    split_filters: Dict[str, Dict[str, Union[List[str], str]]] = {}
-) -> List[Any]:
-    """Build the split queries for a Comext dataflow.
-
-    Applies the include/exclude filters declared in the YAML configuration to
-    the reporter and product codelists, then returns one query per
-    (reporter, product) pair in the cartesian product.
-
-    Args:
-        dataflow: Eurostat dataflow identifier (e.g. ``"DS-045409"``).
-        reporter_codes: DataFrame with column ``code`` for the reporter dimension.
-        product_codes: DataFrame with column ``code`` for the product dimension.
-        config_path: Path to the YAML filter configuration file
-            (e.g. ``config/datasets/eurostat.yaml``).
-        fixed_dims: Fixed dimensions shared by every query. Defaults to the
-            standard DS-045409 dimensions (freq=A, partner=*, flow=1,
-            indicators=QUANTITY_IN_100KG).
-
-    Returns:
-        List of ``EurostatQueryRequestV30`` objects, one per (reporter, product) pair.
-
-    Raises:
-        AssertionError: If a filtered code is absent from the upstream codelist.
-        KeyError: If the dataflow has no entry in the YAML ``split_filters`` section.
-
-    Examples:
-        >>> queries = build_split_queries(
-        ...     "DS-045409", reporter_codes, product_codes,
-        ...     "config/datasets/eurostat.yaml"
-        ... )  # doctest: +SKIP
-        >>> len(queries) > 0
-        True
-    """
-    
-    # Vérification que 'split_filters' et 'dims_codes' partagent les mêmes clés
-    if set(split_filters.keys()) != set(dims_codes.keys()):
-        raise ValueError(f"'split_filters' and 'dims_codes' should have similar keys. Found {split_filters.keys()} for 'split_filters' and {dims_codes.keys()} for 'dims_codes'")
-
-    # Construction des codes associés aux dimensions splitées à croiser
-    split_dims_codes = [filter_codes(dims_codes[split_dim]["code"], **split_filters[split_dim]) for split_dim in split_filters.keys()]
-
-    # Construction des requêtes
-    queries = [
-        EurostatQueryRequestV30(
-            dataflow=dataflow,
-            dimensions={**fixed_dims, **{key: value for key, value in zip(split_filters.keys(), dim_values)}},
-        )
-        for dim_values in itertools.product(*split_dims_codes)
-    ]
-
-    # Logging
-    logger.info(f"Successfully built {len(queries)} splitted queries.")
-
-    return queries
+    if config_path is None:
+        return load_parameters()["runtime"]
+    return read_config_file(config_path, "runtime")
 
 
 # Fonction principale de téléchargement
 def main() -> None:
     """CLI entry point for the Comext download script.
+
+    Raises:
+        DownloadFailureError: If the share of failed queries exceeds ``MAX_ERROR_RATIO``,
+            after the run report was published.
     """
-    
-    # Chargement de la configuration
-    config = load_config()
-    # Spécification du dataflow que l'on souhaite télécharger
-    DATAFLOW = "DS-045409"
-
-    # Initialisation du client eurostat
-    client = EurostatClient()
-    try:
-        # Téléchargement de la structure
-        structure = client.get_dataflow_structure(dataflow=DATAFLOW)
-        # Extraction des codes associés au reporter et au produit (qui sont les dimensions selon lesquelles on souhaite scinder les requêtes)
-        dims_codes = {split_dim: fetch_dimension_codelists(structure=structure, dimension=split_dim, client=client) for split_dim in config["split_filters"][DATAFLOW].keys()}
-
-        # Construction des requêtes selon les dimensions souhaitées
-        queries = build_split_queries(
-            dataflow=DATAFLOW,
-            dims_codes=dims_codes,
-            fixed_dims=config["fixed_dims"][DATAFLOW],
-            split_filters=config["split_filters"][DATAFLOW]
+    config, runtime_config = load_config(), load_runtime_config()
+    table = DuckLakeTable.lazy(download_location(config), None, None, connector_factory=_connector)
+    # Suivi d'exécution : sans URI MLflow, get_tracker retourne un tracker inerte ; le run
+    # est ouvert dès le début pour que tout échec, y compris de planification, porte son rapport
+    tracker = CapturingTracker(
+        get_tracker(
+            tracking_uri=None,
+            experiment=experiment_name("downloads"),
+            run_name=run_name(f"{config['DATAFLOW']}-{timestamp()}", NODE),
         )
-        # Restriction de test à 5 requêtes
-        queries = queries[:5]  # queries[:5]
-
-        # Initialisation du connecteur au catalogue
-        connector = DuckLakeConnector.from_postgres(
-            data_path=f"s3://{config['DOWNLOADS'][DATAFLOW]['BUCKET']}/{config['DOWNLOADS'][DATAFLOW]['PATHS']['DATA_PATH']}",
-            dbname=config['DOWNLOADS']['DBNAME'],
-            host=os.environ['PGHOST'],
-            port=os.environ['PGPORT'],
-            user=os.environ['PGUSER'],
-            password=os.environ['PGPASSWORD'],
-            admin_dbname=os.environ['PGDATABASE'],
-            admin_user="postgres",
-            admin_password=os.environ["PGPASSWORD"],
-            catalog_alias=config['DOWNLOADS']['CATALOG_ALIAS'],
-            schema=_schema_name(DATAFLOW),  # re.sub(r'[^a-zA-Z0-9]', '', DATAFLOW),
-            s3_endpoint=os.environ["AWS_S3_ENDPOINT"],
-            s3_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
-            s3_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
-            s3_session_token=os.environ["AWS_SESSION_TOKEN"],
+    )
+    scope = RunScope(NODE)
+    with tracker, guarded_run(scope, tracker):
+        result = run_download(
+            EurostatClient, table, source="eurostat", params=config,
+            runtime=runtime_config, tracker=tracker, progress=scope,
         )
+        scope.publish_result(tracker, result)
+    # Statut de sortie : contrôle après la clôture du run, le rapport étant publié
+    result.raise_if_failed()
 
-        # Téléchargement des données
-        report = download_updates(
-            client=client,
-            queries=queries,
-            connector=connector,
-            structures_path=config["DOWNLOADS"][DATAFLOW]["PATHS"]["STRUCTURES_PATH"],
-            last_download_path=config["DOWNLOADS"][DATAFLOW]["PATHS"]["LAST_DOWNLOAD_PATH"],
-            n_observations=config["DOWNLOADS"][DATAFLOW]["N_LAST_OBSERVATIONS"],
-            fresh_registry=False,
-            max_runtime=timedelta(
-                weeks=config["DOWNLOADS"][DATAFLOW]["MAX_RUNTIME"]["WEEKS"],
-                days=config["DOWNLOADS"][DATAFLOW]["MAX_RUNTIME"]["DAYS"],
-                hours=config["DOWNLOADS"][DATAFLOW]["MAX_RUNTIME"]["HOURS"],
-                minutes=config["DOWNLOADS"][DATAFLOW]["MAX_RUNTIME"]["MINUTES"],
-                seconds=config["DOWNLOADS"][DATAFLOW]["MAX_RUNTIME"]["SECONDS"]
-            ),
-            categorical_threshold=None,  # A supprimer avec la nouvelle version de la base de données
-            bucket=config['DOWNLOADS'][DATAFLOW]['BUCKET'],
-            storage_options=None,
-        )
-    finally:
-        client.close()
 
 # Exécution du script principal
 if __name__ == "__main__":
