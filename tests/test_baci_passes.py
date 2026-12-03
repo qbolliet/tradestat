@@ -23,7 +23,7 @@ import statsmodels.api as sm
 from statsmodels.stats.outliers_influence import OLSInfluence
 
 from baci_synthetic import cepii_tables, chunks_by_year, comtrade_declarations
-from tradestat.tracking import CapturingTracker
+from tradestat.tracking import NullTracker
 from tradestat.trade.processing import (
     BaciConfig,
     CifGravityModel,
@@ -43,6 +43,44 @@ from tradestat.trade.processing.baci import _ls_mean_to_sigma
 
 RTOL = 1e-8
 KEYS = ["exporter", "importer", "product", "year"]
+
+
+# Traqueur de test : mémorise métriques et artefacts journalisés par la méthodologie
+class CapturingTracker(NullTracker):
+    """Tracker remembering the metrics and artifacts the methodology logs.
+
+    The methodology only relies on the run-tracking protocol, so its tests use
+    this local double rather than any tracker of the orchestration layer.
+
+    Examples:
+        >>> tracker = CapturingTracker()
+        >>> tracker.log_metrics({"output/rows": 3.0})
+        >>> tracker.metrics
+        {'output/rows': 3.0}
+    """
+
+    # Initialisation
+    def __init__(self) -> None:
+        self.metrics: Dict[str, float] = {}
+        self.tables: Dict[str, pd.DataFrame] = {}
+        self.dicts: Dict[str, Dict] = {}
+
+    def log_metrics(self, metrics, step=None) -> None:
+        """Remember the last value of every metric."""
+        self.metrics.update(metrics)
+
+    def log_metrics_series(self, series) -> None:
+        """Remember the last value of every metric of a series."""
+        for _, metrics in series:
+            self.metrics.update(metrics)
+
+    def log_table(self, df_table: pd.DataFrame, artifact_file: str) -> None:
+        """Remember a table artifact."""
+        self.tables[artifact_file] = df_table
+
+    def log_dict(self, obj, artifact_file: str) -> None:
+        """Remember a mapping artifact."""
+        self.dicts[artifact_file] = dict(obj)
 
 
 @pytest.fixture(autouse=True)
