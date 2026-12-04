@@ -27,7 +27,8 @@ from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Seque
 # Modules de manipulation des données
 import pandas as pd
 # Modules du package
-from kedro_pipeline.config import load_parameters, read_config_file
+from armature.kedro.config import load_parameters
+from kedro_pipeline.config import read_config_file
 from kedro_pipeline.reporting.figures import SECTIONS
 from kedro_pipeline.reporting.metrics import flow_run_metrics  # noqa: F401  (ré-exportée)
 from armature.steps.result import StepResult, UnitRun, UnitRuns

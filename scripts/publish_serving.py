@@ -35,7 +35,8 @@ from armature.ducklake import (
     pg_credentials_from_env,
     s3_credentials_from_env,
 )
-from kedro_pipeline.config import experiment_name, load_parameters
+from kedro_pipeline.config import experiment_name
+from armature.kedro.config import load_parameters
 from armature.serving import ServingCatalog
 from kedro_pipeline.steps.serving import publish_serving, source_tables
 from armature.tracking import CapturingTracker, get_tracker

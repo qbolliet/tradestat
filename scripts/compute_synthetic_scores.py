@@ -42,7 +42,8 @@ from armature.ducklake import (
 from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import ForceSpec
 from armature.parallel import resolve_n_jobs
-from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
+from kedro_pipeline.config import experiment_name, read_config_file
+from armature.kedro.config import load_parameters
 from kedro_pipeline.steps._config import schema_name, vulnerabilities_location
 # Étape de synthèse (ré-exportée : requêtes, fraîcheur, calcul, écriture)
 from kedro_pipeline.steps.synthesis import (  # noqa: F401
@@ -185,6 +186,25 @@ def load_vulnerability_config(config_path: Optional[os.PathLike] = None) -> dict
         return load_parameters()["vulnerabilities"]
     return read_config_file(config_path, "vulnerabilities")
 
+# Fonction de construction du registre des curseurs (entrée state.cursors du catalogue)
+def build_cursors() -> Any:
+    """Build the registry of the DuckLake cursors from the Kedro catalog.
+
+    The entry ``state.cursors`` of the catalog of the environment is read, so
+    that the script and the pipeline share the very same registry.
+
+    Returns:
+        The registry (:class:`armature.freshness.FreshnessRegistry`).
+    """
+    from armature.kedro.config import load_config_section
+    from armature.kedro.datasets import FreshnessRegistryDataset
+
+    entry = load_config_section("catalog")["state.cursors"]
+    return FreshnessRegistryDataset(
+        path_template=entry["path_template"], step=entry["step"], bucket=entry.get("bucket"),
+    ).load()
+
+
 # Fonction de lecture de la demande de contrôle de cadence
 def cadence_check_requested(flag: bool = False, environ: Optional[Mapping[str, str]] = None) -> bool:
     """Tell whether the run must honour the minimum interval between two runs.
@@ -269,8 +289,6 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         vulnerability_config, coherence_block["RESULT_SCHEMA"], block["BUCKET"], coherence_block["PATHS"]["DATA_PATH"]
     )
     # Registres : synthèse par contexte (fragment = période) et curseurs des sources
-    from scripts.invalidate_freshness import build_cursors
-
     context_columns = synthesis_config_from_params(block.get("PARAMETERS") or {}).context_columns
     state = context_registry(block, block["BUCKET"], STEP, context_columns)
     cursors = build_cursors()

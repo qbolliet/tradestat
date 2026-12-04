@@ -39,7 +39,8 @@ from armature.ducklake import (
 from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import ForceSpec
 from kedro_pipeline.io.registry_views import DownloadRegistryView
-from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
+from kedro_pipeline.config import experiment_name, read_config_file
+from armature.kedro.config import load_parameters
 from kedro_pipeline.steps._config import download_location, schema_name, vulnerabilities_location
 # Étape partenaires (ré-exportée : fraîcheur, millésimes, calcul)
 from kedro_pipeline.steps.partners import (  # noqa: F401

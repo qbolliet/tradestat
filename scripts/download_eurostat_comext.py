@@ -26,7 +26,8 @@ from statflows import EurostatClient
 
 # Module de suivi d'exécution
 from armature.tracking import CapturingTracker, get_tracker
-from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
+from kedro_pipeline.config import experiment_name, read_config_file
+from armature.kedro.config import load_parameters
 from armature.ducklake import (
     DuckLakeTable,
     build_connector,

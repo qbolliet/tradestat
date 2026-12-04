@@ -38,7 +38,8 @@ from datetime import datetime, timezone
 from typing import Any, List, Mapping, Optional, Sequence
 
 # Configuration du projet (paramètres Kedro, expériences MLflow)
-from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
+from kedro_pipeline.config import experiment_name, read_config_file
+from armature.kedro.config import load_parameters
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
 from armature.ducklake import (
     DuckLakeTable,

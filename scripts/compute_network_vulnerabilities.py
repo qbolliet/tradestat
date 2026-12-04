@@ -39,7 +39,8 @@ from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 from armature.freshness import ForceSpec
 # Parallélisme intra-pod (résolution de n_jobs)
 from armature.parallel import resolve_n_jobs
-from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
+from kedro_pipeline.config import experiment_name, read_config_file
+from armature.kedro.config import load_parameters
 from kedro_pipeline.steps._config import (  # noqa: F401
     baci_target_schemas,
     download_location,
