@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import Any, Mapping, Optional, Sequence
 
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeLocation,
     DuckLakeTable,
     build_connector,
@@ -39,8 +39,9 @@ from kedro_pipeline.io.ducklake import (
     s3_credentials_from_env,
     workflow_run_id,
 )
-from kedro_pipeline.io.freshness import ForceSpec
-from kedro_pipeline.parallel import resolve_n_jobs
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import ForceSpec
+from armature.parallel import resolve_n_jobs
 from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
 from kedro_pipeline.steps._config import schema_name, vulnerabilities_location
 # Étape de synthèse (ré-exportée : requêtes, fraîcheur, calcul, écriture)
@@ -287,7 +288,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             scores, diagnostics, state, cursors, params=synthesis_file,
             vulnerability_params=vulnerability_config, runtime=runtime_config, tracker=tracker,
             n_jobs=resolve_n_jobs(block.get("N_JOBS")),
-            force=ForceSpec.from_runtime(runtime_config),
+            force=ForceSpec.from_runtime(runtime_config, scope_filters=FORCE_SCOPE_FILTERS),
             cadence_check=cadence_check_requested(args.cadence_check), run_id=workflow_run_id(),
         )
         scope.publish_result(tracker, result)

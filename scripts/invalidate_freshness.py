@@ -57,13 +57,15 @@ import logging
 from typing import Any, Callable, FrozenSet, List, Mapping, Optional, Sequence, Tuple
 
 # Registres de fraîcheur v2
-from kedro_pipeline.io.freshness import (
+from armature.freshness import (
     ForceSpec,
     FreshnessRegistry,
     Unit,
     parse_force_list,
     split_qualified,
 )
+# Filtres de périmètre du forçage déclarés par le projet
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
 # Métriques calculées par les étapes de vulnérabilité
 from tradestat.trade.vulnerabilities import (
     DEFAULT_METRIC_CLASSES,
@@ -231,7 +233,7 @@ def build_scope(
         ValueError: If a filter does not apply to the units of the step.
 
     Examples:
-        >>> build_scope("partners", reporters="FR;DE").reporters
+        >>> build_scope("partners", reporters="FR;DE").scope_values("reporters")
         ('FR', 'DE')
         >>> build_scope("synthesis") is None
         True
@@ -250,7 +252,7 @@ def build_scope(
             )
     if not any(values.values()):
         return None
-    return ForceSpec(**values)
+    return ForceSpec.of(FORCE_SCOPE_FILTERS, **values)
 
 
 # Fonction de lecture des méthodes de synthèse configurées
@@ -353,7 +355,7 @@ def reset_cursors(registry: FreshnessRegistry, step: str, *, dry_run: bool = Fal
     Returns:
         The cursors invalidated.
     """
-    from kedro_pipeline.io.cursors import StepCursors
+    from armature.ducklake.cursors import StepCursors
 
     cursors = StepCursors(registry, step)
     units = cursors.invalidate()

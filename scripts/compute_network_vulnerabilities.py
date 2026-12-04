@@ -27,7 +27,7 @@ import os
 from typing import Any, Optional
 
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeLocation,
     DuckLakeTable,
     build_connector,
@@ -35,9 +35,10 @@ from kedro_pipeline.io.ducklake import (
     s3_credentials_from_env,
     workflow_run_id,
 )
-from kedro_pipeline.io.freshness import ForceSpec
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import ForceSpec
 # Parallélisme intra-pod (résolution de n_jobs)
-from kedro_pipeline.parallel import resolve_n_jobs
+from armature.parallel import resolve_n_jobs
 from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
 from kedro_pipeline.steps._config import (  # noqa: F401
     baci_target_schemas,
@@ -177,7 +178,7 @@ def main() -> None:
         baci, result, network_registry(network_config), baci_registry(baci_config),
         params=vulnerability_config, runtime=runtime_config, dataflow=comtrade_config["DATAFLOW"],
         runs=runs, n_jobs=resolve_n_jobs(network_config.get("N_JOBS")),
-        force=ForceSpec.from_runtime(runtime_config),
+        force=ForceSpec.from_runtime(runtime_config, scope_filters=FORCE_SCOPE_FILTERS),
         run_id=workflow_run_id(),
     )
     outcome.raise_if_failed()

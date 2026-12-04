@@ -28,7 +28,7 @@ import os
 from typing import Any, Optional
 
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeLocation,
     DuckLakeTable,
     build_connector,
@@ -36,7 +36,8 @@ from kedro_pipeline.io.ducklake import (
     s3_credentials_from_env,
     workflow_run_id,
 )
-from kedro_pipeline.io.freshness import ForceSpec
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import ForceSpec
 from kedro_pipeline.io.registry_views import DownloadRegistryView
 from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
 from kedro_pipeline.steps._config import download_location, schema_name, vulnerabilities_location
@@ -179,7 +180,7 @@ def main() -> None:
         DownloadRegistryView(downloads["PATHS"]["LAST_DOWNLOAD_PATH"], downloads["BUCKET"]),
         params=vulnerability_config, runtime=runtime_config, dataflow=dataflow, runs=runs,
         concordances_loader=partial(load_partner_concordances, baci_config=load_baci_config()),
-        force=ForceSpec.from_runtime(runtime_config),
+        force=ForceSpec.from_runtime(runtime_config, scope_filters=FORCE_SCOPE_FILTERS),
         run_id=workflow_run_id(),
     )
     outcome.raise_if_failed()

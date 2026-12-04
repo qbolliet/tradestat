@@ -30,13 +30,13 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence
 
 # Modules internes
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeLocation,
     pg_credentials_from_env,
     s3_credentials_from_env,
 )
 from kedro_pipeline.config import experiment_name, load_parameters
-from kedro_pipeline.io.serving import ServingCatalog
+from armature.serving import ServingCatalog
 from kedro_pipeline.steps.serving import publish_serving, source_tables
 from armature.tracking import CapturingTracker, get_tracker
 from scripts._run_report import RunScope, guarded_run, run_name

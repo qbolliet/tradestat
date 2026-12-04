@@ -40,14 +40,15 @@ from typing import Any, List, Mapping, Optional, Sequence
 # Configuration du projet (paramètres Kedro, expériences MLflow)
 from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeTable,
     build_connector,
     pg_credentials_from_env,
     s3_credentials_from_env,
     workflow_run_id,
 )
-from kedro_pipeline.io.freshness import ForceSpec
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import ForceSpec
 from kedro_pipeline.io.registry_views import DownloadRegistryView
 from kedro_pipeline.steps._config import (  # noqa: F401
     baci_config_from_params,
@@ -234,7 +235,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     state = baci_registry(baci_config)
     scope = prepare_baci(
         comtrade, state, view, planned, products, params=baci_config, comtrade_params=comtrade_config,
-        runtime=runtime_config, targets=targets, force=ForceSpec.from_runtime(runtime_config),
+        runtime=runtime_config, targets=targets,
+        force=ForceSpec.from_runtime(runtime_config, scope_filters=FORCE_SCOPE_FILTERS),
         now=now,
         loader=TableLoader(), saver=TableSaver(), concordance_client_factory=UNSDClient,
         concordances_loader=prepare_concordances, reference_publisher=publish_hs_reference,

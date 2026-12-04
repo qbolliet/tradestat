@@ -40,7 +40,7 @@ from statflows.storage.ducklake.tables import write_dataframe
 from statflows.storage.json import Saver
 
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeLocation,
     build_connector,
     pg_credentials_from_env,

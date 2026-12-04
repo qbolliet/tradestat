@@ -31,7 +31,7 @@ from statflows import ComtradeClient
 # Module de suivi d'exécution
 from armature.tracking import CapturingTracker, get_tracker
 from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
-from kedro_pipeline.io.ducklake import (
+from armature.ducklake import (
     DuckLakeTable,
     build_connector,
     pg_credentials_from_env,

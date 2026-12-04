@@ -734,7 +734,7 @@ def run_vulnerabilities(
             (``update_options``, ``run_id``, ``commit_message``). ``None``
             keeps the library defaults.
         writer: Writer of the result table, ``(frame, primary_keys) -> created``
-            (e.g. ``kedro_pipeline.io.ducklake.DuckLakeTable.writer``), which
+            (e.g. the ``writer`` of a DuckLake table handle), which
             then carries the write options itself; ``write_options`` is
             ignored. ``None`` writes through
             :func:`~statflows.storage.ducklake.tables.write_dataframe`.
@@ -869,7 +869,7 @@ def run_vulnerabilities_on_frame(
             (``update_options``, ``build_options``, ``run_id``,
             ``commit_message``).
         writer: Writer of the result table, ``(frame, primary_keys) -> created``
-            (e.g. ``kedro_pipeline.io.ducklake.DuckLakeTable.writer``), which
+            (e.g. the ``writer`` of a DuckLake table handle), which
             then carries the write options itself; ``write_options`` is
             ignored. ``None`` writes through
             :func:`~statflows.storage.ducklake.tables.write_dataframe`.
@@ -1471,7 +1471,7 @@ def run_network_vulnerabilities(
             (``update_options``, ``run_id``, ``commit_message``). ``None``
             keeps the library defaults.
         writer: Writer of the result table, ``(frame, primary_keys) -> created``
-            (e.g. ``kedro_pipeline.io.ducklake.DuckLakeTable.writer``), which
+            (e.g. the ``writer`` of a DuckLake table handle), which
             then carries the write options itself; ``write_options`` is
             ignored. ``None`` writes through
             :func:`~statflows.storage.ducklake.tables.write_dataframe`.

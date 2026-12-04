@@ -2,7 +2,7 @@
 
 Transitional module: it holds what only scripts do (read the ``tracking`` parameters and
 the environment, measure the run, wrap the body of ``main()``). The pure logic lives in
-``armature.tracking`` and the publication in ``kedro_pipeline.io.tracking``, both
+``armature.tracking`` and the publication in ``armature.tracking.publish``, both
 reused as is by the Kedro nodes, which will make this module obsolete with the scripts.
 
 Typical use in a script::
@@ -28,17 +28,17 @@ from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Seque
 import pandas as pd
 # Modules du package
 from kedro_pipeline.config import load_parameters, read_config_file
-from kedro_pipeline.io.tracking import (  # noqa: F401  (flow_run_metrics ré-exportée)
+from kedro_pipeline.reporting.figures import SECTIONS
+from kedro_pipeline.reporting.metrics import flow_run_metrics  # noqa: F401  (ré-exportée)
+from armature.steps.result import StepResult, UnitRun, UnitRuns
+from armature.tracking import CapturingTracker, RunTracker, get_tracker
+from armature.tracking.publish import (
     build_step_report,
-    flow_run_metrics,
     peak_memory_mb,
     publish_failure,
     publish_run_report,
     run_metrics,
 )
-from kedro_pipeline.reporting.figures import SECTIONS
-from kedro_pipeline.steps.result import StepResult, UnitRun, UnitRuns
-from armature.tracking import CapturingTracker, RunTracker, get_tracker
 from armature.tracking.report import (
     Check,
     RunReport,
