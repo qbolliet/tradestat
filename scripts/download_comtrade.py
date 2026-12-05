@@ -1,6 +1,6 @@
 """Script de téléchargement des données tariffline UN Comtrade.
 
-Enveloppe CLI de la fonction d'étape ``kedro_pipeline.steps.downloads.run_download``
+Enveloppe CLI de la fonction d'étape ``kedro_pipeline.steps.downloads.download_source``
 (source ``comtrade``) : requêtes scindées par année x lot de produits HS6, dans un
 ordre **année-majeur** (toutes les requêtes d'une année précèdent celles de
 l'année suivante, pour qu'une année soit complète — et donc utilisable par la
@@ -44,13 +44,13 @@ from kedro_pipeline.steps.downloads import (  # noqa: F401
     _PERIODS_KEY,
     _PERIODS_ORDERS,
     build_comtrade_queries as build_split_queries,
-    cap_queries,
     comtrade_shard_key as registry_shard_key,
     fetch_comtrade_codelist as fetch_dimension_codelists,
     plan_comtrade_queries as plan_queries,
     resolve_periods,
-    run_download,
+    download_source,
 )
+from armature.steps.downloads import cap_queries  # noqa: F401
 from scripts._run_report import RunScope, guarded_run, run_name, timestamp
 
 
@@ -142,7 +142,7 @@ def main() -> None:
     )
     scope = RunScope(NODE)
     with tracker, guarded_run(scope, tracker):
-        result = run_download(
+        result = download_source(
             comtrade_client, table, source="comtrade", params=config,
             runtime=runtime_config, tracker=tracker, progress=scope,
         )

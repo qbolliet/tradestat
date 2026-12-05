@@ -1,7 +1,7 @@
 """Script de publication de la couche de service (catalogue DuckLake ``serving``).
 
 Enveloppe transitoire de la fonction d'étape
-``kedro_pipeline.steps.serving.publish_serving`` : il charge les configurations,
+``kedro_pipeline.steps.serving.publish_dashboard`` : il charge les configurations,
 construit la poignée ``ServingCatalog`` (catalogue ``serving`` en écriture, catalogues
 ``eurostat``, ``comtrade`` et ``vulnerabilities`` en lecture seule) et le suivi
 d'exécution, puis publie toutes les tables de ``serving.TABLES`` en une transaction.
@@ -38,7 +38,7 @@ from armature.ducklake import (
 from kedro_pipeline.config import experiment_name
 from armature.kedro.config import load_parameters
 from armature.serving import ServingCatalog
-from kedro_pipeline.steps.serving import publish_serving, source_tables
+from kedro_pipeline.steps.serving import publish_dashboard, source_tables
 from armature.tracking import CapturingTracker, get_tracker
 from scripts._run_report import RunScope, guarded_run, run_name
 
@@ -130,7 +130,7 @@ def log_outcome(result: Any, schema: str) -> bool:
     """Log the rows published per table, or the failures of a rolled-back publication.
 
     Args:
-        result: Step result of :func:`publish_serving`.
+        result: Step result of :func:`publish_dashboard`.
         schema: Schema of the serving tables.
 
     Returns:
@@ -189,7 +189,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     )
     scope = RunScope(NODE)
     with tracker, guarded_run(scope, tracker):
-        result = publish_serving(
+        result = publish_dashboard(
             tables, catalog, params=params, runtime=configs["runtime"], tracker=tracker
         )
         tracker.set_tags({"schema": str(params["SCHEMA"]), **result.tags})
