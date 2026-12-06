@@ -2,7 +2,8 @@
 
 Manifestes **écrits à la main** qui enchaînent les scripts existants selon le DAG cible de
 `PIPELINE_ARCHITECTURE.md` §2.2 (PD-19, phase 0). Ils sont **remplacés** par le workflow
-généré depuis Kedro et installé par Helm (`helm/trade-pipeline`) : ne pas les enrichir. Ils
+généré depuis Kedro et installé par Helm (`helm/trade-analysis-pipeline`) : ne pas les
+enrichir. Ils
 ne sont pas gérés par Helm ; leur `CronWorkflow` reste suspendu jusqu'à leur retrait.
 
 | Fichier | Ressource |
@@ -149,7 +150,7 @@ consciemment : ce sont des suppressions.
 ## Remplacement
 
 Le workflow généré (`WorkflowTemplate trade-pipeline`, `CronWorkflow trade-pipeline-daily` et
-`trade-pipeline-weekly`) s'installe par le chart Helm `helm/trade-analysis` (voir
+`trade-pipeline-weekly`) s'installe par le chart Helm `helm/trade-analysis-pipeline` (voir
 `helm/README.md`). Ordre :
 1. garder le cron de transition suspendu ;
 2. installer la release ;
