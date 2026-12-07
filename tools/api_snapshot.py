@@ -41,6 +41,9 @@ TRACKED_PACKAGES: Tuple[str, ...] = (
     "tradestat.storage",
 )
 
+# Longueur maximale par défaut de la représentation d'une constante
+MAX_REPR_LENGTH = 200
+
 # Type alias pour la structure de snapshot : {module: {symbole: description}}
 Snapshot = Dict[str, Dict[str, Any]]
 
@@ -87,12 +90,13 @@ def _describe_class_methods(cls: type) -> Dict[str, Dict[str, Any]]:
     return dict(sorted(members.items()))
 
 
-def _describe_symbol(qualified_name: str, obj: Any) -> Dict[str, Any]:
+def _describe_symbol(qualified_name: str, obj: Any, max_repr_length: int) -> Dict[str, Any]:
     """Describe a single public symbol exported by a module.
 
     Args:
         qualified_name: Fully qualified name (``module.symbol``).
         obj: The object bound to that symbol.
+        max_repr_length: Maximum length of a constant ``repr`` (0: no limit).
 
     Returns:
         Description dict with keys ``qualified_name``, ``kind`` and, depending on
@@ -114,17 +118,17 @@ def _describe_symbol(qualified_name: str, obj: Any) -> Dict[str, Any]:
         description["signature"] = _safe_signature(obj)
     else:
         description["kind"] = "constant"
-        description["value"] = _safe_repr(obj)
+        description["value"] = _safe_repr(obj, max_repr_length)
 
     return description
 
 
-def _safe_repr(obj: Any, max_len: int = 200) -> str:
+def _safe_repr(obj: Any, max_len: int) -> str:
     """Return a truncated ``repr`` of an object, never raising.
 
     Args:
         obj: Object to represent.
-        max_len: Maximum length of the returned string.
+        max_len: Maximum length of the returned string (0: no limit).
 
     Returns:
         A ``repr`` string, truncated with an ellipsis when longer than ``max_len``.
@@ -133,7 +137,7 @@ def _safe_repr(obj: Any, max_len: int = 200) -> str:
         text = repr(obj)
     except Exception:  # noqa: BLE001 - un repr défaillant ne doit pas casser le snapshot
         text = f"<unrepresentable {type(obj).__name__}>"
-    if len(text) > max_len:
+    if max_len and len(text) > max_len:
         text = text[: max_len - 3] + "..."
     return text
 
@@ -203,6 +207,7 @@ def _defined_public_names(module: Any) -> List[str]:
 def build_snapshot(
     packages: Tuple[str, ...] = TRACKED_PACKAGES,
     public_without_all: bool = False,
+    max_repr_length: int = MAX_REPR_LENGTH,
 ) -> Snapshot:
     """Build the public-API snapshot for the given packages.
 
@@ -210,6 +215,7 @@ def build_snapshot(
         packages: Dotted paths of the root packages to introspect.
         public_without_all: Also describe the modules without ``__all__``, from
             the public names they define themselves.
+        max_repr_length: Maximum length of a constant ``repr`` (0: no limit).
 
     Returns:
         Mapping ``{module_name: {symbol_name: description}}`` sorted by module and
@@ -242,7 +248,7 @@ def build_snapshot(
                     continue
                 obj = getattr(module, symbol_name)
                 module_entry[symbol_name] = _describe_symbol(
-                    f"{module_name}.{symbol_name}", obj
+                    f"{module_name}.{symbol_name}", obj, max_repr_length
                 )
 
             if module_entry:
@@ -333,8 +339,8 @@ def _parse_args(argv: List[str] | None = None) -> argparse.Namespace:
         argv: Optional argument list (defaults to ``sys.argv``).
 
     Returns:
-        Parsed namespace with ``output``, ``packages``, ``public_without_all`` and
-        ``compare`` attributes.
+        Parsed namespace with ``output``, ``packages``, ``public_without_all``,
+        ``max_repr_length`` and ``compare`` attributes.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output", help="Chemin du fichier JSON de sortie du snapshot.")
@@ -352,6 +358,12 @@ def _parse_args(argv: List[str] | None = None) -> argparse.Namespace:
             "Décrire aussi les modules sans __all__, à partir des noms publics qu'ils "
             "définissent eux-mêmes."
         ),
+    )
+    parser.add_argument(
+        "--max-repr-length",
+        type=int,
+        default=MAX_REPR_LENGTH,
+        help="Longueur maximale des représentations de constantes, 0 sans limite (défaut : %(default)s).",
     )
     parser.add_argument(
         "--compare",
@@ -376,7 +388,11 @@ def main(argv: List[str] | None = None) -> int:
     """
     args = _parse_args(argv)
 
-    snapshot = build_snapshot(tuple(args.packages), public_without_all=args.public_without_all)
+    snapshot = build_snapshot(
+        tuple(args.packages),
+        public_without_all=args.public_without_all,
+        max_repr_length=args.max_repr_length,
+    )
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(snapshot, handle, indent=2, ensure_ascii=False, sort_keys=True)
         handle.write("\n")
