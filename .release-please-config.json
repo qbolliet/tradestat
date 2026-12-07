@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "include-v-in-tag": true,
+  "include-component-in-tag": false,
+  "bootstrap-sha": "6b89973e754e4cc5b858bb2044648d343030d9e8",
+  "packages": {
+    ".": {
+      "release-type": "python",
+      "bump-minor-pre-major": true,
+      "package-name": "tradestat",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
