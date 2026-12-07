@@ -1,9 +1,9 @@
 """Aggregation functions.
 
-Implements §5 of the methodological note: once a weight vector is available
-(or not — MPI needs none), how the metrics are combined into a single score.
-This is an independent question from *how the weights were obtained*
-(§4 / :mod:`~tradestat.trade.aggregation.weights`): it is about how far a
+Once a weight vector is available (or not — MPI needs none), these functions
+combine the metrics into a single score. This is an independent question from
+*how the weights were obtained*
+(:mod:`~tradestat.trade.aggregation.weights`): it is about how far a
 favourable metric can buy back an unfavourable one.
 
 Every function shares the signature ``f(X, weights=None, **params) ->
@@ -70,8 +70,7 @@ def geometric_mean_score(
     Equivalent to a weighted sum on the log scale: substitutability between
     metrics becomes limited, and a value near zero pulls the whole score
     down. Values are shifted by ``epsilon`` before the log to avoid ``-inf``
-    on an exact zero — the note flags this shift itself as worth a
-    sensitivity check.
+    on an exact zero — this shift itself is worth a sensitivity check.
 
     Args:
         X: Metric matrix of shape ``(n, d)``, positive polarity,
@@ -84,7 +83,7 @@ def geometric_mean_score(
 
     Raises:
         ValueError: If ``X`` holds a negative value — the logarithm would
-            return ``NaN`` silently (I-07).
+            return ``NaN`` silently.
 
     Examples:
         >>> import numpy as np
@@ -94,7 +93,7 @@ def geometric_mean_score(
     """
     X = check_array(X)
     # Validation explicite : sur donnees centrees-reduites le log renverrait
-    # des `NaN` sans message (I-07)
+    # des `NaN` sans message
     if np.any(X < 0.0):
         raise ValueError(
             f"geometric_mean_score requires a non-negative matrix (min = "
@@ -123,7 +122,7 @@ def mpi_score(X: np.ndarray, weights: Optional[np.ndarray] = None) -> np.ndarray
     aggregation functions and triggers a warning if supplied.
 
     Warning:
-        Not monotone (property 1.5 of the note): raising a product's lowest
+        Not monotone: raising a product's lowest
         metric lowers its row dispersion ``S_i``, and can therefore *lower*
         the index. This is intrinsic to any imbalance penalty and must be
         measured (dominance-violation rate), not silently accepted.
@@ -183,8 +182,7 @@ def topsis_score(
         weights: Weight vector of shape ``(d,)``.
         robust: When ``True``, the poles are taken at ``quantile`` /
             ``1 - quantile`` instead of the raw min/max, curbing the
-            sensitivity to extreme points the note flags for the plain
-            variant.
+            sensitivity of the plain variant to extreme points.
         quantile: Tail quantile used when ``robust=True``.
 
     Returns:
@@ -247,7 +245,7 @@ def vikor_score(
 
     ``S`` and ``R`` are *costs* (distance to the ideal), so the score
     returned is ``1 - Q_i`` to keep the module convention "higher = more
-    vulnerable" (D-16). Strictly monotone for ``w > 0`` and ``v > 0``.
+    vulnerable". Strictly monotone for ``w > 0`` and ``v > 0``.
 
     A degenerate blending denominator (``S⁺ = S⁻``, or ``R⁺ = R⁻``, i.e. a
     cloud where every product carries the same utility or the same regret)
@@ -355,7 +353,7 @@ def rank_mean_score(
         between two products counts exactly as much as an epsilon).
         Equivalent to a weighted sum applied to a ``RankScaler`` output,
         exposed here under its own name for the readability of the
-        configuration (A-02).
+        configuration.
 
     Args:
         X: Metric matrix of shape ``(n, d)``, positive polarity.
@@ -410,7 +408,7 @@ def mahalanobis_score(
     Whitens the metric space by the (robust) covariance of the cloud before
     measuring the distance, so that correlated metrics no longer count the
     same underlying information twice. The result is a **norm in the whitened
-    space**, not a weighted sum (M-06): it is not oriented, and a product
+    space**, not a weighted sum: it is not oriented, and a product
     lying *below* the anti-ideal on every metric sits at a positive distance
     just like a genuinely vulnerable one. Use
     :func:`whitened_projection_score` for the oriented linear counterpart.
@@ -424,8 +422,8 @@ def mahalanobis_score(
       covariance estimator. This is the one that matters theoretically: for
       an elliptical distribution, ``d_Mah(x, mu)`` is a strictly increasing
       transformation of the *center-outward* rank ``||T(x)||`` of the Brenier
-      map, hence the natural linear reference of the elliptical diagnostic
-      (M-06). It measures *atypicality*, not vulnerability: a product extreme
+      map, hence the natural linear reference of the elliptical diagnostic.
+      It measures *atypicality*, not vulnerability: a product extreme
       in the low tail scores as high as one extreme in the high tail.
 
     Args:
@@ -433,7 +431,7 @@ def mahalanobis_score(
         weights: Ignored; present only for signature uniformity (the
             weighting here is entirely carried by the covariance structure).
         covariance_estimator: ``"mcd"`` (minimum covariance determinant,
-            robust — the note's recommendation, but slow beyond a few tens of
+            robust — the recommended choice, but slow beyond a few tens of
             thousands of rows), ``"ledoit_wolf"`` (shrinkage, preferable when
             ``d`` is large relative to ``n`` or when ``n`` is large) or
             ``"empirical"`` (plain sample covariance).
@@ -505,7 +503,7 @@ def whitened_projection_score(
     normalised to unit length, and ``mu``, ``Sigma`` estimated robustly.
     Decorrelates the metrics exactly like :func:`mahalanobis_score`, but keeps
     an **orientation**: unlike a distance, it is signed, so a product in the
-    low tail scores below the centre instead of far from it (M-06, A-04).
+    low tail scores below the centre instead of far from it.
 
     Note:
         This is the exact linear counterpart of the oriented Kantorovich
@@ -516,7 +514,7 @@ def whitened_projection_score(
         ``<T(z), u*>`` equals ``h(r) / r`` times this projection — the same
         object up to a radial modulation. It is therefore both a method in its
         own right and the reference term of the ellipticity diagnostic
-        ``tau_b(s_OT_proj, s_white)`` (I-10).
+        ``tau_b(s_OT_proj, s_white)``.
 
     Args:
         X: Metric matrix of shape ``(n, d)``, positive polarity; a
@@ -718,7 +716,7 @@ def cone_quantile_score(
 
     Weakly monotone for Pareto dominance by construction: ``x_i > x_k`` for
     the dominance order implies ``w'x_i >= w'x_k`` for every ``w >= 0``, hence
-    a higher rank under every single draw (A-01).
+    a higher rank under every single draw.
 
     Args:
         X: Metric matrix of shape ``(n, d)``, positive polarity.

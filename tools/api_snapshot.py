@@ -1,4 +1,4 @@
-"""Capture et comparaison de l'API publique des packages de données.
+"""Capture et comparaison de l'API publique des packages.
 
 Ce script parcourt récursivement le package ``tradestat.storage`` (chargeurs
 tabulaires conservés localement ; le reste est fourni par ``statflows``), ou les packages
@@ -12,7 +12,10 @@ Avec ``--public-without-all``, un module sans ``__all__`` est aussi décrit : se
 publics (sans tiret bas initial) **définis** dans le module lui-même, et non importés.
 
 Le snapshot obtenu sert de garde-fou : un mode ``--compare`` affiche le diff avec
-un snapshot antérieur et sort en code 1 dès que l'API publique a bougé.
+un snapshot antérieur et sort en code 1 dès que l'API publique a bougé. Avec
+``--normalize``, les parties des représentations qui changent d'une exécution ou d'un
+système à l'autre (adresses mémoire, classes de chemin, ordre des ensembles) sont
+neutralisées : sans cela, un snapshot versionné ne peut pas être comparé.
 
 Examples:
     Génération d'un snapshot::
@@ -23,6 +26,16 @@ Examples:
 
         $ python tools/api_snapshot.py tools/api_snapshot_after.json \\
             --compare tools/api_snapshot_before.json
+
+    Contrôle de l'API de tout le paquet contre la référence versionnée (les
+    signatures dépendent de la version de Python : celle de la CI fait foi)::
+
+        $ python tools/api_snapshot.py api.json --packages tradestat \\
+            --public-without-all --normalize \\
+            --compare tests/golden/api-tradestat.json
+
+    La même commande, avec la référence pour fichier de sortie et sans
+    ``--compare``, la réécrit après un changement d'API voulu.
 """
 
 from __future__ import annotations
@@ -33,6 +46,7 @@ import importlib
 import inspect
 import json
 import pkgutil
+import re
 import sys
 from typing import Any, Dict, List, Tuple
 
@@ -43,6 +57,12 @@ TRACKED_PACKAGES: Tuple[str, ...] = (
 
 # Longueur maximale par défaut de la représentation d'une constante
 MAX_REPR_LENGTH = 200
+
+# Parties d'une représentation propres à une exécution ou à un système
+_MEMORY_ADDRESS = re.compile(r" at 0x[0-9A-Fa-f]+")
+_PATH_CLASS = re.compile(r"\b(?:Windows|Posix)Path\(")
+# Ensemble de chaînes, dont l'ordre d'affichage dépend de la graine de hachage
+_SET_REPR = re.compile(r"(frozenset\(\{|(?<![\w)])\{)((?:'[^'\\]*'(?:, )?)+)(\})")
 
 # Type alias pour la structure de snapshot : {module: {symbole: description}}
 Snapshot = Dict[str, Dict[str, Any]]
@@ -257,6 +277,69 @@ def build_snapshot(
     return dict(sorted(snapshot.items()))
 
 
+def _normalize_text(text: str) -> str:
+    """Neutralise the run- and system-dependent parts of a representation.
+
+    Args:
+        text: Signature, ``repr`` or any other string of a snapshot.
+
+    Returns:
+        The string with memory addresses elided, ``WindowsPath`` and
+        ``PosixPath`` written ``Path`` and the elements of string sets sorted.
+
+    Examples:
+        >>> _normalize_text("<object at 0x7F3A>")
+        '<object at 0x…>'
+        >>> _normalize_text("(PosixPath('a'), frozenset({'b', 'a'}))")
+        "(Path('a'), frozenset({'a', 'b'}))"
+    """
+    text = _MEMORY_ADDRESS.sub(" at 0x…", text)
+    text = _PATH_CLASS.sub("Path(", text)
+
+    def _sorted_set(match: re.Match[str]) -> str:
+        items = sorted(re.findall(r"'[^'\\]*'", match.group(2)))
+        return f"{match.group(1)}{', '.join(items)}{match.group(3)}"
+
+    return _SET_REPR.sub(_sorted_set, text)
+
+
+def normalize_snapshot(node: Any, max_repr_length: int = MAX_REPR_LENGTH) -> Any:
+    """Make a snapshot comparable across runs and operating systems.
+
+    Constant representations are truncated **after** normalisation: cutting the
+    raw ``repr`` would stop at a place depending on the length of the memory
+    addresses it contains. The snapshot must therefore be built without
+    truncation (``max_repr_length=0``).
+
+    Args:
+        node: Snapshot, or any part of it (dict, list, string or scalar).
+        max_repr_length: Maximum length of a ``value`` string (0: no limit).
+
+    Returns:
+        A normalised copy of ``node``.
+
+    Examples:
+        >>> normalize_snapshot({"value": "abcdefgh"}, max_repr_length=6)
+        {'value': 'abc...'}
+        >>> normalize_snapshot({"signature": "(x=<f at 0x1A>)"})
+        {'signature': '(x=<f at 0x…>)'}
+    """
+    if isinstance(node, str):
+        return _normalize_text(node)
+    if isinstance(node, list):
+        return [normalize_snapshot(item, max_repr_length) for item in node]
+    if not isinstance(node, dict):
+        return node
+
+    normalized = {}
+    for key, value in node.items():
+        value = normalize_snapshot(value, max_repr_length)
+        if key == "value" and isinstance(value, str) and max_repr_length and len(value) > max_repr_length:
+            value = value[: max_repr_length - 3] + "..."
+        normalized[key] = value
+    return normalized
+
+
 def _diff_symbol(module: str, name: str, before: Dict[str, Any], after: Dict[str, Any]) -> List[str]:
     """Return the human-readable diff lines for a single symbol.
 
@@ -340,7 +423,7 @@ def _parse_args(argv: List[str] | None = None) -> argparse.Namespace:
 
     Returns:
         Parsed namespace with ``output``, ``packages``, ``public_without_all``,
-        ``max_repr_length`` and ``compare`` attributes.
+        ``max_repr_length``, ``normalize`` and ``compare`` attributes.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output", help="Chemin du fichier JSON de sortie du snapshot.")
@@ -364,6 +447,14 @@ def _parse_args(argv: List[str] | None = None) -> argparse.Namespace:
         type=int,
         default=MAX_REPR_LENGTH,
         help="Longueur maximale des représentations de constantes, 0 sans limite (défaut : %(default)s).",
+    )
+    parser.add_argument(
+        "--normalize",
+        action="store_true",
+        help=(
+            "Neutraliser ce qui dépend de l'exécution ou du système (adresses mémoire, "
+            "classes de chemin, ordre des ensembles), avant troncature."
+        ),
     )
     parser.add_argument(
         "--compare",
@@ -391,8 +482,11 @@ def main(argv: List[str] | None = None) -> int:
     snapshot = build_snapshot(
         tuple(args.packages),
         public_without_all=args.public_without_all,
-        max_repr_length=args.max_repr_length,
+        # Troncature différée après la normalisation, le cas échéant
+        max_repr_length=0 if args.normalize else args.max_repr_length,
     )
+    if args.normalize:
+        snapshot = normalize_snapshot(snapshot, args.max_repr_length)
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(snapshot, handle, indent=2, ensure_ascii=False, sort_keys=True)
         handle.write("\n")

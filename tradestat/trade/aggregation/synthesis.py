@@ -2,18 +2,18 @@
 
 The estimators of the module score **one** ``(n, d)`` matrix; the pipeline needs
 a score for every cell ``reporter x product`` of a context
-``(freq, flow, indicators, TIME_PERIOD)``, at the three comparison levels of
-D-09: ``by_product`` (one group per product, countries ordered),
+``(freq, flow, indicators, TIME_PERIOD)``, at three comparison levels:
+``by_product`` (one group per product, countries ordered),
 ``by_reporter`` (one group per country, products ordered) and ``global`` (every
 cell of the context). Methods with endogenous weights are fitted **on each
 group**.
 
-:func:`run_synthesis` is a pure ``DataFrame -> DataFrames + report`` function
-(D-17): no DuckLake connection, no S3, no side effect beyond the optional
-tracker, so it becomes a Kedro node without a rewrite. It returns the long
-score table of S-2.4 (one row per cell and per method, including the consensus
-pseudo-methods), the fit diagnostics of S-2.5.c in the long format of S-2.6,
-and a :class:`SynthesisReport`.
+:func:`run_synthesis` is a pure ``DataFrame -> DataFrames + report`` function:
+no DuckLake connection, no S3, no side effect beyond the optional tracker,
+reading and writing being left to the caller. It returns the long score table
+(one row per cell and per method, including the consensus pseudo-methods), the
+fit diagnostics in the long diagnostic format, and a
+:class:`SynthesisReport`.
 """
 # Importation des modules
 from __future__ import annotations
@@ -47,21 +47,21 @@ from .weights import AutoWeightingReport
 # Initialisation du logger
 logger = logging.getLogger(__name__)
 
-# Niveaux de comparaison (D-09) : règle de constitution des groupes d'un contexte
+# Niveaux de comparaison : règle de constitution des groupes d'un contexte
 LEVELS: Tuple[str, ...] = ("by_product", "by_reporter", "global")
 
-# Sentinelle de groupe absent dans les tables longues (S-2.6, jamais NULL)
+# Sentinelle de groupe absent dans les tables longues (colonnes de clé : jamais NULL)
 GROUP_SENTINEL = "ALL"
 # Sentinelle d'objet absent (`item_a` / `item_b`) dans les tables longues
 ITEM_SENTINEL = ""
 
-# Préfixe des pseudo-méthodes de consensus dans la colonne `method` (S-2.4)
+# Préfixe des pseudo-méthodes de consensus dans la colonne `method`
 CONSENSUS_PREFIX = "consensus_"
 
-# Famille de diagnostics émise par ce runner (S-2.5.c)
+# Famille de diagnostics émise par ce runner
 FIT_FAMILY = "fit"
 
-# Colonnes de la table longue de diagnostics (S-2.6)
+# Colonnes de la table longue de diagnostics
 DIAGNOSTIC_COLUMNS: Tuple[str, ...] = (
     "level",
     "reporter",
@@ -83,10 +83,10 @@ _CONSENSUS_FUNCTIONS = {
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Configuration (S-1.2) et liste de méthodes par défaut (S-2.2)
+# Configuration et liste de méthodes par défaut
 # ──────────────────────────────────────────────────────────────────────
 
-# Liste de méthodes par défaut, identique au bloc `methods` de S-2.2
+# Liste de méthodes par défaut, retenue quand l'appelant n'en fournit aucune
 DEFAULT_METHODS: Tuple[MethodSpec, ...] = (
     MethodSpec(
         name="pareto",
@@ -172,7 +172,7 @@ DEFAULT_METHODS: Tuple[MethodSpec, ...] = (
 # Paramètres de la synthèse multiniveau
 @dataclass(frozen=True)
 class SynthesisConfig:
-    """Parameters of the multi-level synthesis (S-1.2).
+    """Parameters of the multi-level synthesis.
 
     Attributes:
         context_columns: Keys defining a comparison universe; two contexts are
@@ -185,28 +185,32 @@ class SynthesisConfig:
         levels: Levels the synthesis is run at, a subset of :data:`LEVELS`.
         methods: Configured methods; defaults to :data:`DEFAULT_METHODS`.
         normalization: Default normalisation scheme, applied to every method
-            admitting it (D-13).
+            admitting it.
         winsorize_quantile: Upper quantile of the winsorisation; ``None``
-            disables it (M-08, D-12).
-        min_group_size: Floor applied on top of the per-method default of
-            table S-1.4.
+            disables it. Disabled by default, as capping before a scaling ties
+            the most vulnerable cells at the maximum of every metric.
+        min_group_size: Floor applied on top of the per-method default of the
+            method registry.
         rank_ties: Tie-handling of ``scipy.stats.rankdata``.
         consensus: Consensus rules turned into pseudo-methods
             (``borda``, ``copeland``, ``kemeny``).
         consensus_top_n: Borda preselection the Copeland and Kemeny consensus
-            are solved on (I-17).
+            are solved on, their pairwise comparisons being intractable on
+            large groups.
         smaa_n_draws: Number of Dirichlet draws shared by SMAA and the cone
             quantile inside a group.
         smaa_k: Depth of the SMAA confidence factor.
         bootstrap_methods: Names of the methods a rank interval is bootstrapped
-            for (D-08).
+            for.
         bootstrap_n: Number of bootstrap draws.
         bootstrap_ci: Width of the reported rank interval.
         bootstrap_levels: Levels the bootstrap runs at; the global level is
-            excluded by default (D-11).
+            excluded by default, one refit per draw on every cell of a context
+            being costly.
         random_state: Seed the per-group seeds are derived from.
         ot_dimension_limit: Dimension above which the Kantorovitch score is
-            skipped (D-07).
+            skipped, the estimation of the transport map degrading with the
+            dimension.
         artifact_top_n: Number of rows kept in the ``top_*`` artifacts.
 
     Examples:
@@ -239,7 +243,7 @@ class SynthesisConfig:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Rapport d'exécution (S-2.7)
+# Rapport d'exécution
 # ──────────────────────────────────────────────────────────────────────
 
 # Résumé d'un niveau de comparaison
@@ -265,13 +269,13 @@ class LevelReport:
 # Résumé d'une exécution de synthèse
 @dataclass
 class SynthesisReport:
-    """Summary of a synthesis run (S-2.7).
+    """Summary of a synthesis run.
 
     Attributes:
         n_contexts: Number of contexts scored.
         n_cells: Number of cells (rows of the input table).
-        created: Whether the result schema was created; set by the calling
-            script, the runner performing no I/O (D-17).
+        created: Whether the result schema was created; set by the caller, the
+            runner performing no I/O.
         levels: One :class:`LevelReport` per level, keyed by level name.
 
     Examples:
@@ -284,14 +288,14 @@ class SynthesisReport:
     created: bool = False
     levels: Dict[str, LevelReport] = field(default_factory=dict)
 
-    # Mise en forme des métriques (la seule à connaître les contraintes MLflow)
+    # Mise en forme des métriques (la seule à connaître les contraintes du suivi)
     def to_metrics(self, prefix: str = "synthesis") -> Dict[str, float]:
         """Flatten every numeric field into a dotted metric mapping.
 
         Produces ``…n_contexts``, ``…created`` and, per level,
         ``…by_reporter.n_groups``, ``…by_reporter.median_group_size`` and
-        ``…by_reporter.seconds_{method}`` (S-2.7). ``NaN`` and infinite values
-        are dropped, MLflow rejecting them.
+        ``…by_reporter.seconds_{method}``. ``NaN`` and infinite values are
+        dropped, tracking backends rejecting them.
 
         Args:
             prefix: Prefix prepended to every metric name.
@@ -329,7 +333,7 @@ class SynthesisReport:
                     prefix=level_prefix,
                 )
             )
-            # Temps par méthode : nomenclature `seconds_{méthode}` de S-2.7
+            # Temps par méthode : nomenclature `seconds_{méthode}`
             metrics.update(
                 flatten_metrics(
                     {f"seconds_{name}": value
@@ -413,7 +417,7 @@ def iter_groups(
 
 # Fonction de description des colonnes de la table des scores
 def score_columns(config: SynthesisConfig) -> Tuple[str, ...]:
-    """Return the columns of the score table, in the order of S-2.4.
+    """Return the ordered columns of the score table.
 
     Args:
         config: Synthesis configuration.
@@ -422,7 +426,7 @@ def score_columns(config: SynthesisConfig) -> Tuple[str, ...]:
         Context keys, cell keys, ``method``, then the ``score_``, ``rank_``,
         ``n_``, ``alert_`` and ``rank_low_`` / ``rank_high_`` blocks, one entry
         per level of :data:`LEVELS` — the schema is fixed, whatever the levels
-        the run covers, so the target table never migrates (D-01).
+        the run covers, so the target table never migrates.
 
     Examples:
         >>> score_columns(SynthesisConfig())[:7]
@@ -455,7 +459,7 @@ def _group_seed(
     """Derive the deterministic seed of one group.
 
     The seed drives the Dirichlet draws of SMAA and of the cone quantile — the
-    two methods share it, and therefore share their draws (A-01) — and the
+    two methods share it, and therefore share their draws — and the
     bootstrap resampling. Deriving it from the group identity rather than
     reusing ``config.random_state`` everywhere keeps the runs reproducible
     while leaving the draws of two groups independent. The key values enter
@@ -598,7 +602,7 @@ def _diagnostic_row(
     item_b: str = ITEM_SENTINEL,
     n: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """Build one long-format diagnostic row of the ``fit`` family (S-2.6).
+    """Build one long-format diagnostic row of the ``fit`` family.
 
     Args:
         group: Execution context of the group.
@@ -632,7 +636,7 @@ def _fit_diagnostics(
     pipeline: Pipeline,
     n_scored: int,
 ) -> List[Dict[str, Any]]:
-    """Collect the ``fit``-family diagnostics of one fitted method (S-2.5.c).
+    """Collect the ``fit``-family diagnostics of one fitted method.
 
     Args:
         estimator: Last step of the fitted pipeline.
@@ -649,8 +653,8 @@ def _fit_diagnostics(
     """
     rows: List[Dict[str, Any]] = []
 
-    # Poids partagés : une ligne par métrique (S-2.5.c). Les pondérations
-    # individualisées du BoD sont une matrice (n, d) et n'y figurent pas (D-04)
+    # Poids partagés : une ligne par métrique. Les pondérations individualisées
+    # du BoD sont une matrice (n, d), pas un vecteur commun : elles n'y figurent pas
     weights = getattr(estimator, "weights_", None)
     if weights is not None and np.ndim(weights) == 1:
         for name, value in zip(metrics, np.asarray(weights, dtype=float)):
@@ -660,7 +664,7 @@ def _fit_diagnostics(
                 )
             )
 
-    # Méta-sélection de la pondération (A-05) : schéma retenu et ses diagnostics
+    # Méta-sélection de la pondération : schéma retenu et ses diagnostics
     report = getattr(estimator, "weighting_report_", None)
     if isinstance(report, AutoWeightingReport):
         rows.append(
@@ -700,7 +704,7 @@ def _fit_diagnostics(
     return rows
 
 
-# Fonction de calcul des bornes bootstrap d'une méthode sur un groupe (D-08)
+# Fonction de calcul des bornes bootstrap d'une méthode sur un groupe
 def _bootstrap_bounds(
     spec: MethodSpec,
     config: SynthesisConfig,
@@ -708,7 +712,7 @@ def _bootstrap_bounds(
     X_complete: np.ndarray,
     seed: int,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Bootstrap the rank interval of one method on one group (D-08).
+    """Bootstrap the rank interval of one method on one group.
 
     Args:
         spec: Configured method, already carrying the group seed.
@@ -741,7 +745,7 @@ def _bootstrap_bounds(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Runner de synthèse (S-1.6)
+# Runner de synthèse
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction d'exécution de la synthèse multiniveau
@@ -761,9 +765,9 @@ def run_synthesis(
     positions, so a single frame is built per context and a single
     concatenation closes the run.
 
-    Per method and per group (D-15), only the rows complete over the metrics
-    of the method are fitted and scored; the others carry ``NaN`` on both the
-    score and the rank (D-16). A method whose group holds fewer scored rows
+    Per method and per group, only the rows complete over the metrics of the
+    method are fitted and scored; the others carry ``NaN`` on both the score
+    and the rank. A method whose group holds fewer scored rows
     than its ``min_group_size`` is skipped with a ``skipped_min_group_size``
     diagnostic, and so is the Kantorovitch score when ``jax`` is missing
     (``skipped_missing_dependency``) or when the dimension exceeds
@@ -796,12 +800,13 @@ def run_synthesis(
             methods alone.
         tracker: Experiment tracker receiving the artifacts; the null tracker
             by default, so the runner stays side-effect free.
-        log_artifacts: Whether to send the artifacts of S-2.7 to the tracker.
+        log_artifacts: Whether to send the run artifacts to the tracker (see
+            :func:`log_synthesis_artifacts`).
 
     Returns:
-        Tuple ``(df_scores, df_fit_diagnostics, report)``: the long score table
-        of S-2.4, the ``fit``-family diagnostics of S-2.5.c in the long format
-        of S-2.6, and the :class:`SynthesisReport`.
+        Tuple ``(df_scores, df_fit_diagnostics, report)``: the long score
+        table, the ``fit``-family diagnostics in the long diagnostic format,
+        and the :class:`SynthesisReport`.
 
     Raises:
         KeyError: If a configured column is absent from ``df_metrics``, or a
@@ -1158,7 +1163,7 @@ def _diagnostic_base(
     Returns:
         Mapping of the context columns plus ``level``, ``reporter`` and
         ``product``, the latter two carrying :data:`GROUP_SENTINEL` when they
-        do not identify the group (S-2.6: never ``NULL``).
+        do not identify the group (never ``NULL``, both being key columns).
     """
     base: Dict[str, Any] = dict(zip(config.context_columns, context))
     base["level"] = level
@@ -1212,7 +1217,7 @@ def _score_method(
         matrices[metrics] = df_context.loc[:, list(metrics)].to_numpy(dtype=float)
     X_group = matrices[metrics][group.positions]
 
-    # Lignes complètes sur les métriques de la méthode (D-15)
+    # Lignes complètes sur les métriques de la méthode
     complete = np.isfinite(X_group).all(axis=1)
     n_scored = int(complete.sum())
     n_incomplete = int(group.n_rows - n_scored)
@@ -1229,7 +1234,7 @@ def _score_method(
 
     positions_scored = group.positions[complete]
     # Taille minimale : surcharge de la méthode, sinon défaut de la méthode
-    # (S-1.4) relevé au plancher global de la configuration
+    # (registre) relevé au plancher global de la configuration
     minimum = (
         spec.min_group_size
         if spec.min_group_size is not None
@@ -1277,7 +1282,7 @@ def _score_method(
     )
     level_report.n_cells_scored += n_scored
 
-    # Rangs : 1 = plus vulnérable, ex aequo moyennés, NaN propagés (D-16)
+    # Rangs : 1 = plus vulnérable, ex aequo selon `rank_ties`, NaN propagés
     ranks = stats.rankdata(-scores, method=config.rank_ties)
     buffers[f"score_{level}"][positions_scored] = scores
     buffers[f"rank_{level}"][positions_scored] = ranks
@@ -1299,7 +1304,7 @@ def _score_method(
         )
     )
 
-    # Intervalle de rang par bootstrap (D-08), méthodes à état ajusté seulement
+    # Intervalle de rang par bootstrap, méthodes à état ajusté seulement
     if spec.name in config.bootstrap_methods and level in config.bootstrap_levels:
         if not entry.has_fitted_state:
             diagnostic_rows.append(
@@ -1322,12 +1327,12 @@ def _score_consensus(
     buffers: Dict[str, Dict[str, np.ndarray]],
     scores_of_group: Mapping[str, np.ndarray],
 ) -> None:
-    """Compute the consensus rankings of one group (S-2.4).
+    """Compute the consensus rankings of one group.
 
     The consensus runs on the methods actually scored in the group, restricted
     to the rows every one of them scored; its score is the opposite of its
     rank, so that the convention "higher = more vulnerable" holds for the
-    pseudo-methods too (D-16).
+    pseudo-methods too.
 
     Args:
         config: Synthesis configuration (rules and preselection size).
@@ -1402,15 +1407,15 @@ def _context_frame(
 def _concat_scores(
     frames: Sequence[pd.DataFrame], config: SynthesisConfig
 ) -> pd.DataFrame:
-    """Concatenate the per-context frames and enforce the S-2.4 schema.
+    """Concatenate the per-context frames and enforce the score-table schema.
 
     Args:
         frames: One frame per context.
         config: Synthesis configuration.
 
     Returns:
-        The score table, columns ordered as in S-2.4, ``n_*`` as nullable
-        integers and ``alert_*`` as nullable booleans.
+        The score table, columns ordered as in :func:`score_columns`, ``n_*``
+        as nullable integers and ``alert_*`` as nullable booleans.
     """
     columns = list(score_columns(config))
     if not frames:
@@ -1426,7 +1431,7 @@ def _concat_scores(
 def _diagnostics_frame(
     rows: Sequence[Mapping[str, Any]], config: SynthesisConfig
 ) -> pd.DataFrame:
-    """Build the ``fit``-family diagnostic table (S-2.6).
+    """Build the ``fit``-family diagnostic table.
 
     Args:
         rows: Accumulated diagnostic rows.
@@ -1434,8 +1439,8 @@ def _diagnostics_frame(
 
     Returns:
         A frame carrying the context columns then the columns of
-        :data:`DIAGNOSTIC_COLUMNS`, with the sentinels of S-2.6 in place of
-        every missing group or item.
+        :data:`DIAGNOSTIC_COLUMNS`, with :data:`GROUP_SENTINEL` and
+        :data:`ITEM_SENTINEL` in place of every missing group or item.
     """
     columns = [*config.context_columns, *DIAGNOSTIC_COLUMNS]
     # Les colonnes de groupe portent les noms configurés, pas les noms canoniques
@@ -1452,7 +1457,7 @@ def _diagnostics_frame(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Artefacts (S-2.7)
+# Artefacts
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction d'envoi des artefacts de synthèse au suivi d'expérience
@@ -1462,7 +1467,7 @@ def log_synthesis_artifacts(
     df_fit_diagnostics: pd.DataFrame,
     config: SynthesisConfig,
 ) -> None:
-    """Send the artifacts of S-2.7 to the tracker.
+    """Send the synthesis artifacts to the tracker.
 
     Four families: the ``artifact_top_n`` most vulnerable cells per level and
     per method, the fitted weights, the ``auto`` selection reports and the

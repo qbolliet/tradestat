@@ -2,7 +2,7 @@
 
 ``tradestat`` doit pouvoir s'installer et s'exécuter seul : aucun de ses modules
 n'importe Kedro, MLflow, argo-kedro, le socle ``armature`` ni le projet
-``kedro_pipeline``, même paresseusement à l'import. Le contrôle statique est fait
+``trade_analysis``, même paresseusement à l'import. Le contrôle statique est fait
 par ``lint-imports`` ; ce test le complète à l'exécution : un sous-processus
 importe ``tradestat`` et tous ses sous-modules derrière un chercheur de modules
 qui refuse ces paquets.
@@ -18,7 +18,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # Préfixes des modules interdits à la méthodologie
-FORBIDDEN_PREFIXES = ("kedro", "mlflow", "argo_kedro", "armature", "kedro_pipeline")
+FORBIDDEN_PREFIXES = ("kedro", "mlflow", "argo_kedro", "armature", "trade_analysis")
 
 # Script du sous-processus : chercheur refusant les modules interdits, puis import exhaustif
 _SCRIPT = textwrap.dedent(

@@ -1,9 +1,9 @@
 """Tests des estimateurs sklearn (``tradestat.trade.aggregation.estimators``).
 
 Couverture des deux estimateurs qui refusent de choisir une pondération et
-explorent le simplexe entier — :class:`ConeQuantileScorer` (A-01) et
+explorent le simplexe entier — :class:`ConeQuantileScorer` et
 :class:`SmaaScorer` — et des registres qu'ils partagent avec
-:class:`WeightedAggregator` (A-02, A-03, A-04).
+:class:`WeightedAggregator` (rang moyen, VIKOR, projection blanchie).
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ def test_weighted_aggregator_skips_weights_for_whitened_projection(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# ConeQuantileScorer (A-01)
+# ConeQuantileScorer
 # ──────────────────────────────────────────────────────────────────────
 
 

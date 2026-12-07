@@ -1,14 +1,14 @@
 """Declarative method layer: from a YAML entry to a fit-ready pipeline.
 
-The configuration files list methods as mappings (``kind``, ``params``,
+A configuration lists methods as mappings (``kind``, ``params``,
 ``normalization``, ...); the runner of
 :mod:`~tradestat.trade.aggregation.synthesis` needs ``sklearn`` estimators.
 This module is the single translation point:
 
-* :class:`MethodSpec` -- one configured method, frozen (S-1.2);
-* :data:`METHOD_REGISTRY` -- table S-1.4 of the architecture note, mapping a
-  ``kind`` to its estimator factory, its admissible normalisation schemes, its
-  default group size, and whether it defines an alert or a fitted state;
+* :class:`MethodSpec` -- one configured method, frozen;
+* :data:`METHOD_REGISTRY` -- the registry mapping a ``kind`` to its estimator
+  factory, its admissible normalisation schemes, its default group size, and
+  whether it defines an alert or a fitted state;
 * :func:`build_method` -- assembly of the ``orient -> winsorize -> scale ->
   estimate`` pipeline, with validation of the requested normalisation;
 * :func:`method_spec_from_mapping` -- YAML mapping to :class:`MethodSpec`.
@@ -47,28 +47,29 @@ logger = logging.getLogger(__name__)
 # Nom conventionnel de l'absence de normalisation (étape `passthrough` du pipeline)
 NO_NORMALIZATION = "none"
 
-# Étapes du pipeline d'une méthode, dans l'ordre imposé par S-1.4
+# Étapes du pipeline d'une méthode, dans l'ordre imposé : orientation avant
+# winsorisation (seule la queue haute est plafonnée), normalisation, estimation
 PIPELINE_STEPS: Tuple[str, ...] = ("orient", "winsorize", "scale", "estimate")
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Spécification d'une méthode configurée (S-1.2)
+# Spécification d'une méthode configurée
 # ──────────────────────────────────────────────────────────────────────
 
 # Description gelée d'une méthode telle qu'elle est écrite dans la configuration
 @dataclass(frozen=True)
 class MethodSpec:
-    """One configured method, as a frozen record (S-1.2).
+    """One configured method, as a frozen record.
 
     Attributes:
         name: Value written in the ``method`` column of the score table; also
             the key used by ``bootstrap_methods`` and by the artifacts.
-        kind: Key of :data:`METHOD_REGISTRY` (table S-1.4).
+        kind: Key of :data:`METHOD_REGISTRY`.
         metrics: Subset of the metric columns the method is fitted on;
             ``None`` means every metric of the configuration.
-        normalization: Overrides the default normalisation of the ``kind``
-            (D-13); ``None`` resolves to the configuration default when that
-            one is admissible, and to the default of the ``kind`` otherwise.
+        normalization: Overrides the default normalisation of the ``kind``;
+            ``None`` resolves to the configuration default when that one is
+            admissible, and to the default of the ``kind`` otherwise.
         params: Extra keyword arguments forwarded to the estimator factory.
         min_group_size: Overrides the default minimum group size of the
             ``kind``.
@@ -93,19 +94,20 @@ class MethodSpec:
 # Entrée du registre : tout ce que le runner doit savoir d'un `kind`
 @dataclass(frozen=True)
 class MethodRegistryEntry:
-    """Everything the runner needs to know about one ``kind`` (table S-1.4).
+    """Everything the runner needs to know about one ``kind``.
 
     Attributes:
         factory: Callable turning the ``params`` of a :class:`MethodSpec` into
             a fresh, unfitted estimator exposing ``fit`` and ``predict``.
         normalizations: Admissible normalisation schemes, the first being the
-            default of the ``kind`` (in bold in table S-1.4).
+            default of the ``kind``.
         min_group_size: Default minimum number of scored rows below which the
             method is skipped.
         supports_alert: Whether the estimator exposes ``alert(X) -> bool[n]``.
         has_fitted_state: Whether the method estimates something on the group
-            (weights, covariance, transport map) -- the condition for the
-            bootstrap of D-08 to have any meaning.
+            (weights, covariance, transport map) -- the condition for a rank
+            bootstrap (fit on a resample, rank the full population) to have
+            any meaning.
 
     Examples:
         >>> METHOD_REGISTRY["mpi"].default_normalization
@@ -190,7 +192,7 @@ def _build_pareto(**params: Any) -> ParetoScorer:
     return ParetoScorer(**params)
 
 
-# Fabrique de la moyenne des rangs normalisés (A-02)
+# Fabrique de la moyenne des rangs normalisés
 def _build_rank_mean(**params: Any) -> WeightedAggregator:
     """Build the rank-mean aggregator (equal weights on rank-scaled data).
 
@@ -241,7 +243,7 @@ def _fixed_aggregation_factory(
 ) -> Callable[..., WeightedAggregator]:
     """Build the factory of a ``kind`` whose aggregation function is imposed.
 
-    The YAML of S-2.2 writes the arguments of the aggregation function flat
+    A YAML method entry writes the arguments of the aggregation function flat
     (``{weighting: "critic", v: 0.5}``); the factory routes the weighting keys
     to the weighting scheme and every other key to the aggregation function,
     so that a configuration file never has to mirror the internal signature of
@@ -315,10 +317,11 @@ def _build_kantorovich(**params: Any) -> BaseEstimator:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Registre des méthodes (S-1.4)
+# Registre des méthodes
 # ──────────────────────────────────────────────────────────────────────
 
-# Table S-1.4 : estimateur, normalisations admissibles, taille minimale, alerte, état
+# Par `kind` : estimateur, normalisations admissibles (la première par défaut),
+# taille minimale du groupe, alerte, état ajusté
 METHOD_REGISTRY: Mapping[str, MethodRegistryEntry] = MappingProxyType(
     {
         "pareto": MethodRegistryEntry(
@@ -480,13 +483,13 @@ def method_metrics(spec: MethodSpec, config: "SynthesisConfig") -> Tuple[str, ..
     return tuple(spec.metrics)
 
 
-# Fonction de résolution de la normalisation d'une méthode (D-13)
+# Fonction de résolution de la normalisation d'une méthode
 def resolve_normalization(spec: MethodSpec, config: "SynthesisConfig") -> str:
-    """Resolve the normalisation scheme of a method (D-13).
+    """Resolve the normalisation scheme of a method.
 
     Resolution order: the explicit override of the method; failing that the
     configuration-wide default when the ``kind`` admits it; failing that the
-    default of the ``kind`` (table S-1.4). A method is thus never silently
+    default of the ``kind``. A method is thus never silently
     fitted on an input its own construction forbids.
 
     Args:
@@ -515,7 +518,7 @@ def resolve_normalization(spec: MethodSpec, config: "SynthesisConfig") -> str:
             raise ValueError(
                 f"The normalisation {spec.normalization!r} is not admissible for "
                 f"the method kind {spec.kind!r} (method {spec.name!r}). Admissible "
-                f"schemes (table S-1.4): {list(entry.normalizations)}."
+                f"schemes: {list(entry.normalizations)}."
             )
         return spec.normalization
     # Défaut de configuration retenu seulement s'il est admissible pour la méthode
@@ -572,7 +575,8 @@ def build_method(spec: MethodSpec, config: "SynthesisConfig") -> Pipeline:
     metrics = method_metrics(spec, config)
     normalization = resolve_normalization(spec, config)
 
-    # Winsorisation désactivée par défaut (M-08, D-12) : étape neutre
+    # Winsorisation désactivée par défaut (elle créerait des ex æquo au sommet
+    # du classement) : étape neutre
     quantile = getattr(config, "winsorize_quantile", None)
     winsorize: Any = (
         "passthrough" if quantile is None else Winsorizer(quantile=quantile)
@@ -602,10 +606,9 @@ def build_method(spec: MethodSpec, config: "SynthesisConfig") -> Pipeline:
 def method_spec_from_mapping(mapping: Mapping[str, Any]) -> MethodSpec:
     """Convert one YAML method entry into a :class:`MethodSpec`.
 
-    Same contract as the ``*_config_from_params`` helpers of the pipeline
-    scripts: lists are coerced to the tuple types of the frozen dataclass and
-    an unknown key is dropped with a warning rather than raising, so that a
-    configuration written for a later version still runs.
+    The conversion is lenient: lists are coerced to the tuple types of the
+    frozen dataclass and an unknown key is dropped with a warning rather than
+    raising, so that a configuration written for a later version still runs.
 
     Args:
         mapping: Mapping read from the YAML ``methods`` list; ``name`` and

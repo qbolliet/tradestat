@@ -1,7 +1,9 @@
 """Suite de tests unitaires du module ``tradestat.trade.aggregation``.
 
-Fige les comportements corrects (proprietes mathematiques, invariants S-4 de
-``AGREGATION_ARCHITECTURE.md``) et documente, par des tests ``xfail(strict=True)``,
-les bugs connus (identifiants ``I-xx`` / ``M-xx`` de la section 4 de l ARCHITECTURE)
-que les prompts suivants corrigeront.
+Verifie les proprietes mathematiques et les invariants des briques de la
+synthese multicritere (pretraitement, dominance de Pareto, ponderations,
+fonctions d agregation, transport optimal, diagnostics), des non-regressions
+sur des defauts corriges, ainsi que le comportement des runners de synthese et
+de coherence sur des donnees fictives. Les tests du solveur de transport
+optimal sont ignores sans l extra ``optimal-transport``.
 """

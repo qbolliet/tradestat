@@ -394,7 +394,7 @@ class HsHarmonizationReport:
     """Summary of one HS harmonisation run.
 
     Diagnostics are returned as data rather than logged, so the caller can push
-    them to MLflow or persist them next to the result.
+    them to an experiment tracker or persist them next to the result.
 
     Attributes:
         n_input_rows: Rows handed to :meth:`HsHarmonizer.transform`.
@@ -442,7 +442,8 @@ class HsHarmonizationReport:
 
         ``relationship_distribution`` is excluded: being a distribution over
         relationship labels, it belongs to a JSON artifact rather than to the
-        metrics. ``NaN`` and infinite values are dropped, MLflow rejecting them.
+        metrics. ``NaN`` and infinite values are dropped, experiment trackers
+        rejecting them.
 
         Args:
             prefix: Prefix prepended to every metric name.

@@ -1,31 +1,31 @@
 """Oriented Kantorovitch score (optimal transport).
 
-Implements §6 of the methodological note. The empirical distribution of the
-metrics is transported onto the **spherical uniform** measure ``U_d`` of the
-unit ball (the *center-outward* distribution/rank/sign of Hallin et al. 2021
-and Chernozhukov et al. 2017), which normalises scale, skew and correlation
-in one shot, without a single per-coordinate normalisation decision. The raw
-rank ``‖T(z)‖`` is not orientable — it grows from the centre of the cloud
-towards its periphery in *every* direction at once, so it measures
-atypicality, not vulnerability — hence the reorientation of §6.3: the
-transported points are projected on the image of a synthetic "maximally
-vulnerable" product, which restores a meaningful direction.
+The empirical distribution of the metrics is transported onto the
+**spherical uniform** measure ``U_d`` of the unit ball (the *center-outward*
+distribution/rank/sign of Hallin et al. 2021 and Chernozhukov et al. 2017),
+which normalises scale, skew and correlation in one shot, without a single
+per-coordinate normalisation decision. The raw rank ``‖T(z)‖`` is not
+orientable — it grows from the centre of the cloud towards its periphery in
+*every* direction at once, so it measures atypicality, not vulnerability —
+hence a reorientation: the transported points are projected on the image of a
+synthetic "maximally vulnerable" product, which restores a meaningful
+direction.
 
 Reference measure:
     ``U_d`` = (uniform direction on ``S^{d-1}``) × (**uniform** radius on
     ``[0, 1]``), *not* the Lebesgue-uniform measure of the ball. Only under
     ``U_d`` are the transported norms uniform on ``[0, 1]`` and the quantile
     regions of coverage ``1 - α`` — the two properties the convergence
-    control and the alert threshold rely on (M-01).
+    control and the alert threshold rely on.
 
 Expected input:
-    A standardising normalisation (``quantile_gaussian``, the default of
-    D-13, or ``standard``). The entropic regularisation ``epsilon`` is
+    A standardising normalisation (``quantile_gaussian``, the default of the
+    method registry, or ``standard``). The entropic regularisation ``epsilon`` is
     relative to the mean transport cost (``scale_cost="mean"``), so it no
     longer depends on the absolute scale of the metrics, but the *relative*
     dispersion of the columns still shapes the map.
 
-Scaling (D-11):
+Scaling:
     The Sinkhorn solve is run on a subsample of at most ``fit_sample_size``
     rows and every point is transported in batches of ``batch_size``, the
     entropic map being defined out of sample. A group of ``n ≈ 2·10^5`` rows
@@ -43,7 +43,7 @@ Optional dependency:
     :func:`~tradestat.trade.processing.baci` for ``dt-ducklake-manager``.
 
 The ellipticity diagnostic (:func:`ellipticity_screen`) is **reported, not a
-gate** (D-07): it says whether the transport added anything to its linear
+gate**: it says whether the transport added anything to its linear
 counterpart on this group, it does not decide whether the score is computed.
 """
 # Importation des modules
@@ -130,7 +130,7 @@ def spherical_uniform_grid(
       ``P(‖u‖ ≤ r) = r``, so the ball ``B(0, 1-α)`` carries mass ``1-α``
       exactly. This is what makes the Kolmogorov-Smirnov control of
       :meth:`OrientedKantorovichScorer.fit_report` and the radial alert
-      threshold legitimate (M-01).
+      threshold legitimate.
     * ``radial="lebesgue"`` — the Lebesgue-uniform law *in* the ball
       (radii in ``ρ^{1/dim}``), kept for comparison only: its norms follow a
       ``Beta(dim, 1)`` law and ``P(‖u‖ ≤ r) = r^dim``.
@@ -204,9 +204,9 @@ class OrientedKantorovichReport:
         converged: Whether the Sinkhorn solve converged.
         uniformity_ks_statistic: Kolmogorov-Smirnov statistic comparing the
             transported norms ``‖T̄(x_i)‖`` to the uniform distribution on
-            ``[0, 1]`` — the control the note recommends: under the spherical
-            uniform reference, a converged transport map leaves the norms
-            approximately uniform (M-01).
+            ``[0, 1]`` — the convergence control: under the spherical uniform
+            reference, a converged transport map leaves the norms
+            approximately uniform.
         uniformity_ks_p_value: Associated p-value.
         direction_cos: Cosine between the vulnerability direction estimated at
             the ``pole_quantile`` pole and the one estimated at a less
@@ -243,7 +243,7 @@ class OrientedKantorovichScorer(BaseEstimator):
     Note:
         The constructor argument selecting the non-conformity score is named
         ``alert_score`` rather than ``alert``: ``alert`` is the name of the
-        method (the estimator protocol of S-1.4), and sklearn requires
+        method of the estimator protocol, and sklearn requires
         ``__init__`` to store every parameter under its own name, so an
         argument named ``alert`` would shadow the method on the instance.
 
@@ -259,8 +259,8 @@ class OrientedKantorovichScorer(BaseEstimator):
             forwarded to ``ott``'s ``PointCloud`` to *measure* the scaling
             (``"mean"``, ``"max_cost"``, ``"median"`` or a float), never to
             the solved geometry — see :meth:`fit`.
-        n_target: Size of the reference grid on the unit ball (``2**12`` to
-            ``2**15`` in the note, growing with the dimension).
+        n_target: Size of the reference grid on the unit ball (typically
+            ``2**12`` to ``2**15``, growing with the dimension).
         pole_quantile: Marginal quantile defining the synthetic "maximally
             vulnerable" pole ``x⁺`` used to fix the orientation — the same
             construction as
@@ -280,7 +280,7 @@ class OrientedKantorovichScorer(BaseEstimator):
             degrees.
         conformal: ``"split"`` for a genuine split-conformal threshold
             (calibrated on rows the map never saw, the only variant with a
-            finite-sample guarantee, M-07) or ``"fit"`` for a descriptive
+            finite-sample guarantee) or ``"fit"`` for a descriptive
             empirical quantile on the fitting sample.
         calibration_fraction: Share of the subsample **held out for
             calibration** under ``conformal="split"``.
@@ -371,7 +371,7 @@ class OrientedKantorovichScorer(BaseEstimator):
         # potentiels duaux d'`ott` supposent le coût quadratique *non* redimensionné, et
         # `transport` renvoie une carte distordue si la géométrie porte un `scale_cost`.
         # Résoudre `(C/κ, ε)` équivaut à résoudre `(C, κ·ε)`, d'où un `epsilon` relatif au
-        # coût moyen (I-03) et une carte valide.
+        # coût moyen (indépendant de l'échelle absolue des métriques) et une carte valide.
         self.epsilon_ = self.epsilon / float(
             pointcloud.PointCloud(source, target, scale_cost=self.scale_cost).inv_scale_cost
         )
@@ -468,7 +468,7 @@ class OrientedKantorovichScorer(BaseEstimator):
     def predict(self, X: np.ndarray) -> np.ndarray:
         """Score the rows with the oriented variant selected by ``score``.
 
-        The three variants of §6.3 trade orientation against radial
+        The three variants trade orientation against radial
         information: ``"projection"`` reads as a weighted sum in the
         transported space, with ``u*`` as estimated coefficients; ``"cone"``
         keeps the rank but zeroes out every point outside the vulnerability
@@ -643,7 +643,7 @@ class OrientedKantorovichScorer(BaseEstimator):
 
         Under ``conformal="split"``, the threshold is the
         ``⌈(1-α)(n_cal+1)⌉``-th smallest non-conformity score, the
-        finite-sample conformal quantile (M-07). Under ``conformal="fit"``, it
+        finite-sample conformal quantile. Under ``conformal="fit"``, it
         is the plain empirical quantile of the fitting sample — descriptive,
         with no coverage guarantee.
 
@@ -742,11 +742,11 @@ def ellipticity_screen(
     ``r = ‖Σ^{-1/2}(z-μ)‖`` and ``h`` increasing. So the **rank** ``‖T(z)‖`` is
     a monotone transformation of the Mahalanobis distance **to the centre**,
     and the **oriented score** is the whitened projection modulated radially.
-    Neither reduces to the Mahalanobis distance to the anti-ideal pole, which
-    is what the previous implementation compared them to: two non-comparable
-    objects, whose ``τ`` could be low on a perfectly elliptical cloud (M-06).
+    Neither reduces to the Mahalanobis distance to the anti-ideal pole: it is
+    not comparable with either of them, and its ``τ`` could be low on a
+    perfectly elliptical cloud.
 
-    The two ``τ_b`` are a **diagnostic, not a gate** (D-07): they say whether
+    The two ``τ_b`` are a **diagnostic, not a gate**: they say whether
     the transport added anything to its linear counterpart on this group
     (``τ`` close to ``1``: it did not), they do not decide whether the score is
     computed.

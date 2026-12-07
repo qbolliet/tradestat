@@ -107,7 +107,7 @@ def test_dominance_violation_rate_zero_when_score_respects_order() -> None:
 
 
 def test_dominance_violation_rate_separates_ties_from_inversions() -> None:
-    """M-10 : un ex æquo entre deux produits comparables alimente ``tie``, pas
+    """Un ex æquo entre deux produits comparables alimente ``tie``, pas
     ``strict`` ; les deux taux se partagent les paires dominantes."""
     # Trois points totalement ordonnés : (0, 1), (0, 2) et (1, 2) sont dominantes
     X = np.array([[3.0, 3.0], [2.0, 2.0], [1.0, 1.0]])
@@ -150,7 +150,7 @@ def test_front_rank_summary_reads_front_members_ranks() -> None:
 
 
 def test_weighted_tau_matrix_is_symmetric_and_penalises_head_swaps() -> None:
-    """A-06 : matrice symétrique de diagonale 1 ; un désaccord en tête pèse plus
+    """τ pondéré : matrice symétrique de diagonale 1 ; un désaccord en tête pèse plus
     lourd qu'un désaccord en queue."""
     base = np.arange(20.0)[::-1]
     head_swap = base.copy()
@@ -169,7 +169,7 @@ def test_weighted_tau_matrix_is_symmetric_and_penalises_head_swaps() -> None:
 
 
 def test_smaa_rank_acceptability_is_stored_on_k_ranks_only() -> None:
-    """I-09 : la matrice d'acceptabilité est ``(n, k)`` et chaque ligne somme à
+    """La matrice d'acceptabilité est ``(n, k)`` et chaque ligne somme à
     au plus 1, la masse manquante étant les tirages au-delà du rang ``k``."""
     rng = np.random.default_rng(0)
     X = rng.random((6, 3))
@@ -247,7 +247,7 @@ def test_bootstrap_rank_stability_columns_and_bounds(df_metrics_toy) -> None:
 
 
 def test_bootstrap_gives_every_identifier_exactly_n_boot_ranks(df_metrics_toy) -> None:
-    """D-08 : chaque produit est classé sur la population complète à chaque
+    """Chaque produit est classé sur la population complète à chaque
     tirage, donc reçoit exactement ``n_boot`` rangs comparables — y compris
     ceux absents d'un rééchantillon, dont l'écart-type reste défini."""
     clean = df_metrics_toy.dropna().reset_index(drop=True)
@@ -304,7 +304,7 @@ def test_borda_rank_follows_unanimous_order() -> None:
 
 
 def test_copeland_preselection_matches_full_copeland() -> None:
-    """I-17 : sur un petit cas, la présélection de Borda couvrant tout le groupe
+    """Sur un petit cas, la présélection de Borda couvrant tout le groupe
     redonne exactement le Copeland complet."""
     rng = np.random.default_rng(1)
     scores = {name: rng.random(12) for name in ("a", "b", "c")}
@@ -340,7 +340,7 @@ def test_kemeny_rank_on_small_preselection() -> None:
 
 
 def test_coherence_report_dispute_threshold_scales_with_group_size() -> None:
-    """I-08 : le seuil de litige est une fraction de la taille du groupe, avec
+    """Le seuil de litige est une fraction de la taille du groupe, avec
     un plancher d'un rang."""
     rng = np.random.default_rng(0)
     n = 300

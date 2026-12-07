@@ -1,7 +1,8 @@
 """Tests de l'orchestration (``tradestat.trade.aggregation.runner``).
 
-I-01 est corrigé : ``run_aggregation`` oriente ``X`` une seule fois en tête et
-utilise cette matrice pour le front, le comptage et le rapport de cohérence.
+``run_aggregation`` oriente ``X`` une seule fois en tête et utilise cette
+matrice pour le front et le rapport de cohérence : calculée sur la matrice
+brute, la dominance serait fausse dès qu'une métrique est de polarité ``-1``.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from tradestat.trade.aggregation.runner import default_pipeline, run_aggregation
 
 @pytest.fixture
 def _polarised_frame():
-    """Table à deux métriques dont une de polarité ``-1`` (cas I-01)."""
+    """Table à deux métriques dont une de polarité ``-1`` : le front orienté
+    compte trois produits, le front de la matrice brute un seul."""
     df = pd.DataFrame(
         {
             "id": ["a", "b", "c", "d"],
@@ -47,8 +49,8 @@ def test_run_aggregation_scores_every_method(_polarised_frame) -> None:
 
 
 def test_run_aggregation_front_size_uses_oriented_matrix(_polarised_frame) -> None:
-    """I-01 : ``pareto_front_size`` doit correspondre au front de la matrice
-    orientée en polarité positive."""
+    """``pareto_front_size`` doit correspondre au front de la matrice orientée
+    en polarité positive."""
     df, config = _polarised_frame
     methods = {"sum": default_pipeline(config, weighting="equal")}
     _, report = run_aggregation(df, config, methods)

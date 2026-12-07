@@ -596,8 +596,8 @@ class VulnerabilityReport:
     """Summary of a vulnerability run.
 
     Composite report built on the ``BaciReport`` model: nested step reports plus
-    a :meth:`to_metrics` knowing the MLflow formatting, so that the report stays
-    usable on its own.
+    a :meth:`to_metrics` knowing the flat metric formatting, so that the report
+    stays usable on its own.
 
     Attributes:
         cells: Number of output cells (distinct key combinations) scored.
@@ -630,16 +630,17 @@ class VulnerabilityReport:
     # Rapports par sens
     flows: Dict[str, "VulnerabilityReport"] = field(default_factory=dict)
 
-    # Mise en forme des métriques (la seule à connaître les contraintes MLflow)
+    # Mise en forme des métriques, seule à connaître la contrainte des outils de
+    # suivi d'expériences (valeurs finies uniquement)
     def to_metrics(self, prefix: str = "vulnerabilities") -> Dict[str, float]:
         """Flatten every numeric field into a dotted metric mapping.
 
         Produces the nomenclature : ``…cells.n_total``, ``…input.*``,
         ``…coverage.share_non_null.HHI``, ``…quality.*``, ``…HHI.median`` (each
         metric prefixes its own distribution) and ``…drift.spearman_HHI``.
-        ``NaN`` and infinite values are dropped, MLflow rejecting them. Keeping
-        this formatting here rather than in the runner leaves the report usable
-        on its own.
+        ``NaN`` and infinite values are dropped, experiment trackers rejecting
+        them. Keeping this formatting here rather than in the runner leaves the
+        report usable on its own.
 
         Args:
             prefix: Prefix prepended to every metric name.
@@ -679,7 +680,7 @@ class NetworkVulnerabilityReport:
     """Summary of a network-vulnerability run.
 
     Same composite shape as :class:`VulnerabilityReport` — nested step reports
-    plus a :meth:`to_metrics` knowing the MLflow formatting — with the graph
+    plus a :meth:`to_metrics` knowing the flat metric formatting — with the graph
     diagnostics in place of the partner-aggregate ones, which do not apply to a
     BACI flow table.
 
@@ -715,14 +716,16 @@ class NetworkVulnerabilityReport:
     # Rapports par sens
     flows: Dict[str, "NetworkVulnerabilityReport"] = field(default_factory=dict)
 
-    # Mise en forme des métriques (la seule à connaître les contraintes MLflow)
+    # Mise en forme des métriques, seule à connaître la contrainte des outils de
+    # suivi d'expériences (valeurs finies uniquement)
     def to_metrics(self, prefix: str = "network_vulnerabilities") -> Dict[str, float]:
         """Flatten every numeric field into a dotted metric mapping.
 
         Produces the nomenclature ``…cells.n_total``, ``…input.*``,
         ``…coverage.share_non_null.SPOF``, ``…graph.*``, ``…SPOF.median`` (each
         metric prefixes its own distribution) and ``…drift.spearman_SPOF``.
-        ``NaN`` and infinite values are dropped, MLflow rejecting them.
+        ``NaN`` and infinite values are dropped, experiment trackers rejecting
+        them.
 
         Args:
             prefix: Prefix prepended to every metric name.

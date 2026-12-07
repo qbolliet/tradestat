@@ -166,8 +166,6 @@ venv.bak/
 
 # mkdocs documentation
 /site
-# Page écrite par `kedro trade docs-config` (le site la génère lui-même : plugin `armature`)
-/docs/configuration.md
 # Captures du navigateur de test
 .playwright-mcp/
 
@@ -224,18 +222,8 @@ __marimo__/
 # Claude
 .claude/
 
-# Configuration Kedro locale (surcharges de poste, secrets éventuels) : seul le
-# .gitkeep est versionné
-config/local/*
-!config/local/.gitkeep
-
-# Sorties locales des nœuds Kedro (métriques, artefacts)
+# Données locales
 data/
-# Statistiques de datasets écrites par le hook kedro-viz à chaque `kedro run`
-.viz/
 
 # Répertoires temporaires locaux (ex. basetemp pytest)
 /tmp/
-
-# Dépendances téléchargées des charts Helm (reconstruites par `helm dependency build`)
-helm/*/charts/

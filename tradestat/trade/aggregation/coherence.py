@@ -1,31 +1,32 @@
 """Coherence runner: how much do the metrics, and the syntheses, agree?
 
 :func:`~tradestat.trade.aggregation.synthesis.run_synthesis` produces one
-score and one rank per cell and per method (S-2.4); it never says whether those
+score and one rank per cell and per method; it never says whether those
 methods rank the cells alike, nor whether the input metrics measure the same
-thing. This module answers both questions and writes the answers into the long
-diagnostic table of S-2.6, in a schema of its own (D-02), at the group
-granularity: ``context x level x group x family x statistic x item_a x item_b``.
+thing. This module answers both questions and gathers the answers into a long
+diagnostic table of its own, distinct from the score table since its
+granularity is the group, not the cell:
+``context x level x group x family x statistic x item_a x item_b``.
 
-Two families are emitted. ``metrics`` (S-2.5.a) measures the coherence of the
+Two families are emitted. ``metrics`` measures the coherence of the
 vulnerability metrics with one another: rank correlations, factorial structure
 (KMO, Bartlett, share of the first axis) and the share of the Pareto front,
-compared with its expected value under independence. ``methods`` (S-2.5.b)
-measures the coherence of the syntheses: Kendall's ``tau_b`` and Vigna's
+compared with its expected value under independence. ``methods`` measures the
+coherence of the syntheses: Kendall's ``tau_b`` and Vigna's
 weighted ``tau``, rank-biased overlap, top-``k`` overlap, the concordance ``W``,
-the strict and tie dominance-violation rates (M-10), where each method places
+the strict and tie dominance-violation rates, where each method places
 the front members, the share of disputed cells, the width of the bootstrap rank
 intervals, the leave-one-metric-out sensitivity, the score-metric ``tau``, the
 ellipticity diagnostic and the method clusters.
 
-:func:`run_coherence` is a pure ``DataFrames -> DataFrame + report`` function
-(D-17): no DuckLake connection, no S3, no side effect beyond the optional
-tracker, so it becomes a Kedro node without a rewrite.
+:func:`run_coherence` is a pure ``DataFrames -> DataFrame + report`` function:
+no DuckLake connection, no S3, no side effect beyond the optional tracker,
+reading and writing being left to the caller.
 
 Not to be confused with
 :class:`~tradestat.trade.aggregation.diagnostics.CoherenceReport`, which
 summarises **one** group in memory; :class:`CoherenceRunReport` summarises a
-whole run and only carries the aggregates MLflow needs (S-2.7).
+whole run and only carries the aggregates an experiment tracker needs.
 """
 # Importation des modules
 from __future__ import annotations
@@ -67,12 +68,12 @@ from .synthesis import (
 # Initialisation du logger
 logger = logging.getLogger(__name__)
 
-# Familles de diagnostics émises par ce runner (S-2.5.a et S-2.5.b)
+# Familles de diagnostics émises par ce runner
 METRICS_FAMILY = "metrics"
 METHODS_FAMILY = "methods"
 COHERENCE_FAMILIES: Tuple[str, ...] = (METRICS_FAMILY, METHODS_FAMILY)
 
-# Seuil de coupure de la CAH sur `1 - tau_b`, exprimé en distance (S-2.5.b)
+# Seuil de coupure de la CAH sur `1 - tau_b`, exprimé en distance
 CLUSTER_THRESHOLD = 0.2
 
 # Nombre de lignes au-delà duquel le coût du leave-one-metric-out est signalé
@@ -92,13 +93,13 @@ ELLIPTICITY_STATISTICS: Mapping[str, str] = {
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Configuration (S-1.2)
+# Configuration
 # ──────────────────────────────────────────────────────────────────────
 
-# Paramètres du script de cohérence
+# Paramètres de l'analyse de cohérence
 @dataclass(frozen=True)
 class CoherenceConfig:
-    """Parameters of the coherence run (S-1.2).
+    """Parameters of the coherence run.
 
     Attributes:
         topk_depths: Depths ``k`` at which the top-``k`` overlaps are reported;
@@ -127,7 +128,7 @@ class CoherenceConfig:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Rapport d'exécution (S-2.7)
+# Rapport d'exécution
 # ──────────────────────────────────────────────────────────────────────
 
 # Résumé de la cohérence d'un niveau de comparaison
@@ -157,13 +158,13 @@ class CoherenceLevelReport:
 # Résumé d'une exécution de cohérence
 @dataclass
 class CoherenceRunReport:
-    """Summary of a coherence run (S-2.7).
+    """Summary of a coherence run.
 
     Attributes:
         n_contexts: Number of contexts analysed.
         n_groups: Total number of groups analysed, every level together.
-        created: Whether the result schema was created; set by the calling
-            script, the runner performing no I/O (D-17).
+        created: Whether the result schema was created; set by the caller, the
+            runner performing no I/O.
         levels: One :class:`CoherenceLevelReport` per level, keyed by level.
 
     Examples:
@@ -176,14 +177,15 @@ class CoherenceRunReport:
     created: bool = False
     levels: Dict[str, CoherenceLevelReport] = field(default_factory=dict)
 
-    # Mise en forme des métriques (la seule à connaître les contraintes MLflow)
+    # Mise en forme des métriques (la seule à connaître les contraintes du suivi)
     def to_metrics(self, prefix: str = "coherence") -> Dict[str, float]:
         """Flatten every numeric field into a dotted metric mapping.
 
         Produces ``...n_contexts``, ``...n_groups``, ``...created`` and, per
         level, ``...global.kendall_w``, ``...global.disputed_share``,
-        ``...global.mean_abs_rho`` and ``...global.violation_strict_{method}``
-        (S-2.7). ``NaN`` and infinite values are dropped, MLflow rejecting them.
+        ``...global.mean_abs_rho`` and ``...global.violation_strict_{method}``.
+        ``NaN`` and infinite values are dropped, tracking backends rejecting
+        them.
 
         Args:
             prefix: Prefix prepended to every metric name.
@@ -277,8 +279,8 @@ class _GroupData:
 
         Computed on first access by
         :func:`~tradestat.trade.aggregation.pareto.pareto_front_sweep`
-        (linear in memory, D-11) and cached: a group whose methods were all
-        skipped never pays for it.
+        (linear in memory, hence usable on the largest groups) and cached: a
+        group whose methods were all skipped never pays for it.
 
         Returns:
             Boolean mask of shape ``(n_complete,)``.
@@ -314,7 +316,7 @@ def _polarities(config: SynthesisConfig) -> np.ndarray:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Émission des lignes du format long (S-2.6)
+# Émission des lignes du format long
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction d'émission d'une ligne de diagnostic de cohérence
@@ -378,7 +380,7 @@ def _append(rows: List[Dict[str, Any]], row: Optional[Dict[str, Any]]) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Famille `metrics` (S-2.5.a)
+# Famille `metrics`
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction de calcul de la part attendue du front sous indépendance
@@ -388,7 +390,7 @@ def pareto_front_share_expected(n: int, d: int) -> float:
     For ``n`` points drawn independently with continuous, mutually independent
     coordinates, the expected number of maxima is asymptotically
     ``(ln n)^(d-1) / (d-1)!``, hence a share of
-    ``(ln n)^(d-1) / ((d-1)! * n)`` (S-2.5.a). Read next to the observed
+    ``(ln n)^(d-1) / ((d-1)! * n)``. Read next to the observed
     ``pareto_front_share``: a much larger observed share signals metrics that
     disagree far more than chance, a much smaller one signals redundancy.
 
@@ -420,7 +422,7 @@ def pareto_front_share_expected(n: int, d: int) -> float:
 def _metrics_family(
     data: _GroupData, metrics: Sequence[str], config: CoherenceConfig
 ) -> List[Dict[str, Any]]:
-    """Compute the ``metrics`` statistics of one group (S-2.5.a).
+    """Compute the ``metrics`` statistics of one group.
 
     Every statistic carries its own degeneracy guard: pairwise correlations
     need three complete rows, the factorial diagnostics need more rows than
@@ -477,7 +479,7 @@ def _metrics_family(
                         item_b=item_b,
                     ),
                 )
-        # Redondance moyenne : moyenne des |rho| hors diagonale (S-2.5.a)
+        # Redondance moyenne : moyenne des |rho| hors diagonale
         off_diagonal = ~np.eye(d, dtype=bool)
         _append(
             rows,
@@ -498,7 +500,7 @@ def _metrics_family(
                 kendall_w({name: data.X[:, index] for index, name in enumerate(metrics)}),
             ),
         )
-        # Part de variance du premier axe, sur la corrélation de `Z` (A-05)
+        # Part de variance du premier axe, sur la corrélation de `Z`
         _append(
             rows, _row(data, METRICS_FAMILY, "axis1_share", _axis1_share(data.X))
         )
@@ -576,7 +578,7 @@ def _axis1_share(X: np.ndarray) -> float:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Famille `methods` (S-2.5.b)
+# Famille `methods`
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction de conversion d'un score en classement d'indices
@@ -584,7 +586,7 @@ def _ranking(scores: np.ndarray) -> List[int]:
     """Return the row indices ordered from most to least vulnerable.
 
     Args:
-        scores: Score vector, higher meaning more vulnerable (D-10).
+        scores: Score vector, higher meaning more vulnerable.
 
     Returns:
         Row indices, the most vulnerable first.
@@ -607,7 +609,7 @@ def _methods_family(
     ellipticity: Mapping[Tuple[str, str], float],
     state: "_RunState",
 ) -> List[Dict[str, Any]]:
-    """Compute the ``methods`` statistics of one group (S-2.5.b).
+    """Compute the ``methods`` statistics of one group.
 
     Args:
         data: Group data carrying the oriented matrix, the front and the
@@ -691,7 +693,7 @@ def _methods_family(
             ),
         )
 
-        # Largeur médiane de l'intervalle de rang bootstrap (D-08, Q4)
+        # Largeur médiane de l'intervalle de rang bootstrap
         if name in bounds:
             low, high = bounds[name]
             widths = high - low
@@ -707,7 +709,7 @@ def _methods_family(
                     ),
                 )
 
-        # Sensibilité du score à chaque métrique prise isolément (Q5)
+        # Sensibilité du score à chaque métrique prise isolément
         if n_scored >= MIN_ROWS_CORRELATION:
             for index, metric in enumerate(metrics):
                 tau, _ = stats.kendalltau(scores, X_scored[:, index])
@@ -726,7 +728,7 @@ def _methods_family(
 
     # Facteur de confiance SMAA : part des cellules au-dessus du seuil
     rows.extend(_smaa_rows(data, synthesis_config))
-    # Diagnostic d'ellipticité : lecture, sinon recalcul (M-06, D-07)
+    # Diagnostic d'ellipticité : lecture, sinon recalcul
     rows.extend(
         _ellipticity_rows(data, synthesis_config, ellipticity, state)
     )
@@ -748,7 +750,7 @@ def _methods_family(
     weighted = weighted_tau_matrix(scores_by_method)
     rankings = {name: _ranking(values) for name, values in scores_by_method.items()}
     for item_a, item_b in combinations(names, 2):
-        # `names` est trié : `item_a < item_b` par construction (P08)
+        # `names` est trié : `item_a < item_b` par construction
         for statistic, matrix in (
             ("kendall_tau_b", tau_matrix),
             ("weighted_tau", weighted),
@@ -842,7 +844,7 @@ def _methods_family(
 def _smaa_rows(
     data: _GroupData, synthesis_config: SynthesisConfig
 ) -> List[Dict[str, Any]]:
-    """Emit ``smaa_confidence_top{k}_share`` for every SMAA method (S-2.5.b).
+    """Emit ``smaa_confidence_top{k}_share`` for every SMAA method.
 
     The SMAA score is the confidence factor ``p_i``, the share of weight draws
     placing the cell in the top ``k``; the share of cells whose ``p_i`` reaches
@@ -870,7 +872,8 @@ def _smaa_rows(
         if not scores.size:
             continue
         share = float((scores >= SMAA_CONFIDENCE_THRESHOLD).mean())
-        # `item_a` vide dans le cas nominal (S-2.5.b), nommé s'il y a ambiguïté
+        # `item_a` vide dans le cas nominal (une seule méthode SMAA), nommé s'il
+        # y a ambiguïté
         item_a = ITEM_SENTINEL if len(smaa_names) == 1 else name
         _append(rows, _row(data, METHODS_FAMILY, statistic, share, item_a=item_a))
     return rows
@@ -883,11 +886,11 @@ def _ellipticity_rows(
     ellipticity: Mapping[Tuple[str, str], float],
     state: "_RunState",
 ) -> List[Dict[str, Any]]:
-    """Emit ``ellipticity_tau_proj`` / ``ellipticity_tau_rank`` (M-06, D-07).
+    """Emit ``ellipticity_tau_proj`` / ``ellipticity_tau_rank``.
 
     The two ``tau`` say whether the transport-based score added anything to its
-    linear counterpart on this group; they are a diagnostic, never a gate
-    (D-07). They are read from the fit diagnostics when the synthesis run
+    linear counterpart on this group; they are a diagnostic, never a gate.
+    They are read from the fit diagnostics when the synthesis run
     provided them, and recomputed otherwise — which needs the optional
     ``jax`` / ``ott`` stack and a group at least as large as the Kantorovitch
     ``min_group_size``.
@@ -958,7 +961,7 @@ def _ellipticity_rows(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Leave-one-metric-out (S-2.5.b, Q5)
+# Leave-one-metric-out
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction de ré-ajustement des méthodes privées d'une métrique
@@ -968,7 +971,7 @@ def _lomo_family(
     config: CoherenceConfig,
     state: "_RunState",
 ) -> List[Dict[str, Any]]:
-    """Refit the ``lomo_methods`` without each metric in turn (Q5).
+    """Refit the ``lomo_methods`` without each metric in turn.
 
     The cost is one refit per method, per metric and per group, so the
     perimeter is held by ``config.lomo_methods`` rather than by a global
@@ -995,7 +998,7 @@ def _lomo_family(
             f"{data.level!r}: one refit per method and per metric.",
             RuntimeWarning,
         )
-    # Profondeur du recouvrement : deuxième entrée de `topk_depths` (P08)
+    # Profondeur du recouvrement : deuxième entrée de `topk_depths`
     depth = (
         config.topk_depths[1]
         if len(config.topk_depths) > 1
@@ -1109,7 +1112,7 @@ class _RunState:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Runner de cohérence (S-1.7)
+# Runner de cohérence
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction d'exécution de l'analyse de cohérence
@@ -1123,14 +1126,14 @@ def run_coherence(
     tracker: RunTracker = NULL_TRACKER,
     log_artifacts: bool = True,
 ) -> Tuple[pd.DataFrame, CoherenceRunReport]:
-    """Measure the coherence of the metrics and of the syntheses (S-1.7).
+    """Measure the coherence of the metrics and of the syntheses.
 
     The loop runs context -> level -> group, the same groups
     :func:`~tradestat.trade.aggregation.synthesis.run_synthesis` scored.
     Each group is extracted **once**: one oriented matrix and one Pareto front
-    serve both the ``metrics`` family (S-2.5.a) and the ``methods`` family
-    (S-2.5.b). The scores are read from ``df_scores`` through a single pivot
-    per context and per level, so no join runs inside the group loop.
+    serve both the ``metrics`` family and the ``methods`` family. The scores
+    are read from ``df_scores`` through a single pivot per context and per
+    level, so no join runs inside the group loop.
 
     A statistic whose value is not finite emits no row (a ``tau`` on a constant
     column, a KMO on a singular matrix, a violation rate over an empty
@@ -1139,7 +1142,7 @@ def run_coherence(
 
     Args:
         df_metrics: Cells by metrics, the table the synthesis was run on.
-        df_scores: Long score table of S-2.4.
+        df_scores: Long score table produced by the synthesis run.
         synthesis_config: Configuration the scores were produced with.
         config: Coherence configuration.
         df_fit_diagnostics: ``fit``-family diagnostics of the synthesis run;
@@ -1147,16 +1150,17 @@ def run_coherence(
             is absent and the optional transport stack is installed.
         tracker: Experiment tracker receiving the artifacts; the null tracker
             by default, so the runner stays side-effect free.
-        log_artifacts: Whether to send the artifacts of S-2.7 to the tracker.
+        log_artifacts: Whether to send the run artifacts to the tracker (see
+            :func:`log_coherence_artifacts`).
 
     Returns:
-        Tuple ``(df_diagnostics, report)``: the long diagnostic table of S-2.6,
-        families ``metrics`` and ``methods``, and the
-        :class:`CoherenceRunReport`.
+        Tuple ``(df_diagnostics, report)``: the long diagnostic table, families
+        ``metrics`` and ``methods``, and the :class:`CoherenceRunReport`.
 
     Raises:
         KeyError: If a configured column is absent from either table.
-        AssertionError: If the primary key of S-2.6 is not unique.
+        AssertionError: If the primary key of the diagnostic table is not
+            unique.
 
     Examples:
         >>> from tradestat.trade.aggregation.methods import MethodSpec
@@ -1271,8 +1275,8 @@ def _check_inputs(
     """Check that both tables carry every configured column.
 
     Args:
-        df_metrics: Metric table (S-2.3).
-        df_scores: Score table (S-2.4).
+        df_metrics: Metric table, cells by metrics.
+        df_scores: Long score table.
         config: Synthesis configuration.
 
     Raises:
@@ -1437,7 +1441,7 @@ def _group_bounds(
 
 # Fonction de réduction des accumulateurs de niveau en médianes
 def _reduce_levels(report: CoherenceRunReport, state: _RunState) -> None:
-    """Reduce the per-level accumulators to the medians of S-2.7.
+    """Reduce the per-level accumulators to the medians of the run report.
 
     Args:
         report: Report whose level summaries are filled in place.
@@ -1459,7 +1463,7 @@ def _reduce_levels(report: CoherenceRunReport, state: _RunState) -> None:
 def _diagnostics_frame(
     rows: Sequence[Mapping[str, Any]], config: SynthesisConfig
 ) -> pd.DataFrame:
-    """Build the ``metrics`` and ``methods`` diagnostic table (S-2.6).
+    """Build the ``metrics`` and ``methods`` diagnostic table.
 
     Args:
         rows: Accumulated diagnostic rows.
@@ -1481,7 +1485,7 @@ def _diagnostics_frame(
 
 # Fonction de description des colonnes de la table longue
 def _diagnostic_columns(config: SynthesisConfig) -> List[str]:
-    """Return the columns of the diagnostic table, in the order of S-2.6.
+    """Return the ordered columns of the diagnostic table.
 
     Args:
         config: Synthesis configuration, whose ``reporter_col`` and
@@ -1501,11 +1505,13 @@ def _diagnostic_columns(config: SynthesisConfig) -> List[str]:
     ]
 
 
-# Fonction de vérification de l'unicité de la clé primaire (S-2.6)
+# Fonction de vérification de l'unicité de la clé primaire
 def _assert_primary_key(
     df_diagnostics: pd.DataFrame, config: SynthesisConfig
 ) -> None:
-    """Check that no two rows share the primary key of S-2.6.
+    """Check that no two rows share the primary key of the diagnostic table.
+
+    The key is made of every column but ``value`` and ``n``.
 
     Args:
         df_diagnostics: Assembled diagnostic table.
@@ -1522,20 +1528,20 @@ def _assert_primary_key(
     duplicated = df_diagnostics.duplicated(subset=key)
     n_duplicated = int(duplicated.sum())
     assert n_duplicated == 0, (
-        f"The primary key of S-2.6 is not unique: {n_duplicated} duplicated row(s). "
+        f"The primary key of the diagnostic table is not unique: {n_duplicated} duplicated row(s). "
         f"First occurrences:\n{df_diagnostics.loc[duplicated, key].head()}"
     )
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Artefacts (S-2.7)
+# Artefacts
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction d'envoi des artefacts de cohérence au suivi d'expérience
 def log_coherence_artifacts(
     tracker: RunTracker, df_diagnostics: pd.DataFrame, config: SynthesisConfig
 ) -> None:
-    """Send the artifacts of S-2.7 to the tracker.
+    """Send the coherence artifacts to the tracker.
 
     Two families: the square ``tau_b`` matrix of the methods, per level, for
     the **first** context only — the matrix of every context would reproduce

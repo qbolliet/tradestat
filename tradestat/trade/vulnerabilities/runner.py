@@ -1423,8 +1423,8 @@ def run_network_vulnerabilities(
 
     One vintage per call, deliberately: the BACI vintages live in one schema
     each, they overlap in time, and running them separately is what lets a
-    failure on one leave the others alone (see
-    ``scripts/compute_network_vulnerabilities.py``).
+    failure on one leave the others alone. Looping over the vintages (and
+    isolating their failures) is up to the caller.
 
     Connections are passed in and are **never opened or closed here**: their
     lifecycle belongs to the caller. Source (the BACI catalog) and result (the

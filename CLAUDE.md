@@ -4,18 +4,37 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Je suis en train de développer un pipeline permettant de calculer des scores de vulnérabilités automatiquement du téléchargement des données sources au calcul des métriques en passant par leur preprocessing.
+Ce dépôt contient `tradestat`, la méthodologie d'analyse du commerce international : redressement des flux bilatéraux (BACI), métriques de vulnérabilité (partenaires et réseau) et synthèse multicritère de ces métriques. Il ne contient ni orchestration, ni configuration d'exécution, ni déploiement.
 
-Le projet est structuré comme suit :
-- le dossier "macroforecast/" contient le package. Je ne souhaite pas qu'il y ait de valeurs hardcodées qui présagent de l'exécution des différentes méthodologies implémentées ici, je préfères qu'il y ait des arguments qui seront valorisés à travers les valeurs dans des fichiers de configuration lors de l'exécution. Le sous-dossier "trade/" contient les logiques de preprocessing des données et de calcul des vulnérabilités. C'est dans ce dossier que je veux appliquer la majorité des changements que je prévois.
-- le téléchargement des données sources depuis les différents providers (conventions SDMX, rate limiting, clients Comtrade / Eurostat / UNSD, orchestration des mises à jour) ainsi que le stockage générique (JSON, tables DuckLake, connexion S3) sont désormais fournis par la dépendance externe `statflows`. La frontière est la suivante : `statflows` s'occupe de l'acquisition et de la persistance des données brutes ; `macroforecast` ne contient plus que la méthodologie (preprocessing, redressement BACI, métriques de vulnérabilité). Seule l'écriture DuckLake (`write_dataframe`) requiert `dt-ducklake-manager` : son absence lève une `ImportError` explicite, le reste du package s'importe et s'exécute sans lui.
-- le sous-dossier "macroforecast/storage/" ne conserve qu'un rôle résiduel : les chargeurs / sauveurs tabulaires (`Loader`, `Saver` — lecture `.xls` / `.xlsx` / `.parquet`, écriture `.parquet`, en local ou sur S3 via `statflows`). Toute logique de stockage générique appartient à `statflows`.
-- le sous-dossier "macroforecast/trade/aggregation/" contient la synthèse multicritère : combinaison des métriques de vulnérabilité (partenaires + réseau) en scores agrégés, à trois niveaux de comparaison (`by_product`, `by_reporter`, `global`), via un registre déclaratif de méthodes (`methods.py`) qui construit des pipelines sklearn. Deux scripts en consomment la méthodologie : `scripts/compute_synthetic_scores.py` (scores synthétiques, schéma DuckLake `synthesis`) et `scripts/compute_synthesis_coherence.py` (contrôle de cohérence entre métriques et entre méthodes, schéma `synthesis_diagnostics`). Convention partagée par tout le module : **rang 1 = unité la plus vulnérable**. Les références méthodologiques de ce module sont la note `Methodologie synthese multicritere.tex` (et sa bibliographie `bibliography.bib`) ; l'ancien fichier `Documentation agregation metriques.tex` est conservé à titre historique mais n'est plus la référence à jour.
-- le dossier "scripts/" contient les scripts du pipeline qui sont paramétrisés à partir des fichiers de configuration dans "config/". A terme de souhaite migrer ces étapes vers kedro (en utilisant kedro-viz pour documenter le pipeline, argo-kedro pour l'ordonnancement et kedro-mlflow pour le stockage des métriques (j'aurai dans ce cas un serveur mlflow précis)). 
+Frontières avec les autres dépôts :
+- `statflows` (dépendance) : acquisition des données sources (conventions SDMX, rate limiting, clients Comtrade / Eurostat / UNSD) et stockage générique (JSON, tables DuckLake, connexion S3). Toute logique de stockage générique lui appartient.
+- `armature` : socle de mise en production de pipelines. Aucune dépendance, dans un sens ni dans l'autre.
+- `trade-analysis` : projet qui exploite `tradestat` (étapes, pipelines, configuration, déploiement, tableau de bord). Il dépend de `tradestat`, jamais l'inverse. Le verrou méthodologique (décision de recalculer la production après un changement de formule) vit dans ce projet, pas ici.
+
+`tradestat` n'importe ni Kedro, ni MLflow, ni argo-kedro, ni plotly, ni `armature`, ni `trade_analysis` : contrôle par `.importlinter` et `tests/test_tradestat_isolation.py`.
+
+Le paquet est structuré comme suit :
+- "tradestat/trade/processing/" : redressement BACI et harmonisation des nomenclatures HS.
+- "tradestat/trade/vulnerabilities/" : métriques partenaires et de réseau, diagnostics, runners.
+- "tradestat/trade/aggregation/" : synthèse multicritère à trois niveaux de comparaison (`by_product`, `by_reporter`, `global`), via un registre déclaratif de méthodes (`methods.py`) qui construit des pipelines sklearn, et contrôle de cohérence entre métriques et entre méthodes. Convention partagée par tout le module : **rang 1 = unité la plus vulnérable**.
+- "tradestat/trade/methodology.py" : paramètres méthodologiques d'une configuration, ceux qui influencent les valeurs calculées.
+- "tradestat/storage/" : rôle résiduel de chargeurs / sauveurs tabulaires (`Loader`, `Saver` — lecture `.xls` / `.xlsx` / `.parquet`, écriture `.parquet`, en local ou sur S3 via `statflows`).
+- "tradestat/tracking.py" : protocole minimal de suivi d'exécution (`RunTracker`, `NullTracker`), sans dépendance à un outil ; les implémentations sont fournies par l'appelant.
+
+La documentation méthodologique est dans "docs/methodologie.md" : la tenir à jour avec le code.
+
+Je ne souhaite pas qu'il y ait de valeurs hardcodées qui présagent de l'exécution des différentes méthodologies implémentées ici : je préfère qu'il y ait des arguments, valorisés par l'appelant (en pratique à partir de ses fichiers de configuration) lors de l'exécution.
 
 A des fins de lisibilité, j'aimerais respecter autant que possible dans les étapes de processing et de modélisation des données les conventions de l'API sklearn.
 
-Actuellement les différentes étapes du pipeline qui sont dans "scripts" ne peuvent pas être exécutées car je n'ai pas accès à mon bucket S3 et ne suis plus sur le cloud. En cas de besoin u pourras créer des exemples ad hoc sur des données fictives pour t'assurer du bon fonctionnement du code.
+Seule l'écriture DuckLake (`write_dataframe`) requiert `dt-ducklake-manager` (extra `ducklake`) : son absence lève une `ImportError` explicite, le reste du package s'importe et s'exécute sans lui. De même, `jax` et `ott-jax` (extra `optimal-transport`) sont importés paresseusement.
+
+## Commandes
+
+- `uv sync` puis `uv run pytest` : tests, sur des données fictives (aucun accès réseau ni bucket S3 requis). En cas de besoin, créer des exemples ad hoc sur des données fictives pour vérifier le code.
+- `uv run lint-imports` : contrat d'import.
+- `uv run python tools/api_snapshot.py api.json --packages tradestat --public-without-all --normalize --compare tests/golden/api-tradestat.json` : API publique (référence calculée avec Python 3.13). Un changement d'API voulu s'accompagne de la réécriture de la référence.
+- Messages de commit au format Conventional Commits : release-please en déduit les versions.
 
 
 ## Conventions de Code

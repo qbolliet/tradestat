@@ -8,13 +8,13 @@ Two entry points:
   instances) to the same metric matrix and assemble the coherence dashboard
   (:mod:`~tradestat.trade.aggregation.diagnostics`) comparing them —
   the generic building block.
-* :func:`recommended_workflow` — the priority-ordered sequence of §7 of the
-  methodological note: the Pareto front and dominance count first (free, no
+* :func:`recommended_workflow` — a priority-ordered sequence, by decreasing
+  marginal value: the Pareto front and dominance count first (free, no
   assumption), SMAA on a weighted sum, two or three contrasted scores with
   the coherence dashboard, a bootstrap of rank stability, and the oriented
   Kantorovitch score last, whenever the group is large enough and
   low-dimensional enough for its estimation to make sense — its ellipticity
-  diagnostic being reported rather than used as a gate (D-07).
+  diagnostic being reported rather than used as a gate.
 """
 # Importation des modules
 from __future__ import annotations
@@ -52,7 +52,7 @@ class AggregationReport:
     Attributes:
         n_products: Number of rows (products) scored.
         methods: Names of the methods compared.
-        coherence: Comparison-and-robustness dashboard (§6 of the note).
+        coherence: Comparison-and-robustness dashboard.
         pareto_front_size: Number of products on the Pareto front.
         bootstrap: Rank-stability intervals
             (:func:`~tradestat.trade.aggregation.diagnostics.bootstrap_rank_stability`),
@@ -64,7 +64,7 @@ class AggregationReport:
         ellipticity_tau_rank: Kendall τ_b between the center-outward rank and
             the Mahalanobis distance to the robust centre; ``None`` when the
             optimal-transport step was skipped. Both are reported for
-            interpretation, neither gates the score (D-07).
+            interpretation, neither gates the score.
     """
     n_products: int = 0
     methods: List[str] = field(default_factory=list)
@@ -133,8 +133,8 @@ def default_pipeline(
     ``"minmax"`` is the default rather than ``"robust"`` (median/MAD, which
     can be negative) because it is the one scheme every default weighting and
     aggregation choice here tolerates: entropy and CRITIC weighting are only
-    valid on non-negative, min-max-normalised data (§4.1's warning in the
-    note), and the geometric mean needs non-negative values too. Passing
+    valid on non-negative, min-max-normalised data, and the geometric mean
+    needs non-negative values too. Passing
     ``normalization="robust"`` is still fine for a Mahalanobis- or
     PCA-only pipeline, which place no such constraint on their input.
 
@@ -148,7 +148,7 @@ def default_pipeline(
             ``None`` (the default) disables the capping: winsorising before a
             min-max scaling ties the top 1% of every metric at the value 1,
             i.e. 50 products out of 5 000 tied at the maximum, precisely
-            where the ranking matters most (M-08, D-12).
+            where the ranking matters most.
         weighting: Name forwarded to
             :class:`~tradestat.trade.aggregation.estimators.WeightedAggregator`.
         aggregation: Name forwarded to
@@ -208,9 +208,9 @@ def run_aggregation(
             :func:`default_pipeline`, or any ``sklearn.pipeline.Pipeline`` /
             :class:`~tradestat.trade.aggregation.estimators.WeightedAggregator`.
         dispute_fraction: Fraction of the group size above which a rank
-            spread flags a product as disputed in the coherence report
-            (M-10); the effective threshold is
-            ``max(1, round(dispute_fraction * n))``.
+            spread flags a product as disputed in the coherence report; the
+            effective threshold is ``max(1, round(dispute_fraction * n))``,
+            relative to the group size since groups differ widely in size.
         random_state: Seed of the pair sampler used by the
             dominance-violation rates on large groups.
 
@@ -235,7 +235,7 @@ def run_aggregation(
         3
     """
     X, index = split_frame(df_data, config)
-    # I-01 : dominance et cohérence exigent la matrice orientée (haut = vulnérable) ;
+    # Dominance et cohérence : matrice orientée requise (haut = vulnérable) ;
     # les estimateurs, eux, reçoivent X brut et s'orientent via leur propre étape
     X_oriented = PolarityOrienter(polarity_vector(config)).fit_transform(X)
 
@@ -264,7 +264,7 @@ def run_aggregation(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Démarche recommandée (§7 de la note)
+# Démarche recommandée
 # ──────────────────────────────────────────────────────────────────────
 
 # Fonction d'exécution de la démarche recommandée par ordre de priorité
@@ -285,7 +285,7 @@ def recommended_workflow(
     ot_min_group_size: int = 500,
     random_state: Optional[int] = None,
 ) -> Tuple[pd.DataFrame, AggregationReport]:
-    """Run the note's priority-ordered workflow (§7): decreasing marginal value.
+    """Run the priority-ordered workflow: decreasing marginal value.
 
     1. Pareto front and dominance count — zero cost, zero assumption.
     2. SMAA on a weighted sum over the whole weight simplex — answers the
@@ -298,7 +298,7 @@ def recommended_workflow(
     5. The oriented Kantorovitch score, as soon as the group is large enough
        (``n >= ot_min_group_size``) and low-dimensional enough
        (``d <= ot_dimension_limit``) — the ellipticity diagnostic is
-       *reported*, not a gate (D-07). Skipped silently (both
+       *reported*, not a gate. Skipped silently (both
        ``report.ellipticity_tau_*`` stay ``None``) when the optional
        ``jax``/``ott-jax`` dependency is not installed.
 
@@ -307,22 +307,25 @@ def recommended_workflow(
         config: Column conventions.
         normalization: Scheme forwarded to :func:`default_pipeline`.
         winsorize_quantile: Quantile forwarded to :func:`default_pipeline`;
-            ``None`` by default (M-08).
+            ``None`` by default, so that no ties are created at the top of the
+            ranking.
         weighting: Pivot weighting scheme shared by the three contrasted
             scores of step 3 and by the bootstrap of step 4; ``"auto"`` by
-            default, the meta-selection of S-1.5, so the contrast between the
-            three lies in the aggregation function alone.
+            default, the meta-selection of
+            :func:`~tradestat.trade.aggregation.weights.auto_weights`. Being
+            shared, it leaves the aggregation function as the contrast between
+            the three.
         smaa_n_draws: Number of Dirichlet weight draws for step 2.
         smaa_k: Rank depth stored and reported by the SMAA step.
         smaa_batch_size: Number of SMAA draws scored and ranked at once.
         bootstrap_n: Number of bootstrap draws for step 4.
         dispute_fraction: Fraction of the group size above which a rank
-            spread flags a product as disputed (M-10).
+            spread flags a product as disputed.
         consider_optimal_transport: Whether to attempt step 5 at all.
         ot_dimension_limit: Maximum ``d`` for which optimal transport is
-            attempted — the map degrades with the dimension (M-17).
+            attempted — the map degrades with the dimension.
         ot_min_group_size: Minimum number of rows below which the transport is
-            not estimated (D-11).
+            not estimated.
         random_state: Seed shared by the SMAA and bootstrap draws.
 
     Returns:
@@ -345,7 +348,7 @@ def recommended_workflow(
         True
     """
     X, index = split_frame(df_data, config)
-    # I-01 : orientation unique, préalable à tout calcul de dominance
+    # Orientation unique, préalable à tout calcul de dominance
     X_oriented = PolarityOrienter(polarity_vector(config)).fit_transform(X)
 
     # Etape 1 : front de Pareto et comptage de dominance, sans coût ni hypothèse
@@ -407,7 +410,7 @@ def recommended_workflow(
     )
 
     # Etape 5 : transport optimal, dès que la taille et la dimension du groupe le
-    # permettent (D-07 : l'ellipticité est un diagnostic) — dépendance optionnelle
+    # permettent (l'ellipticité est un diagnostic) — dépendance optionnelle
     n, d = X.shape
     if consider_optimal_transport and d <= ot_dimension_limit and n >= ot_min_group_size:
         try:

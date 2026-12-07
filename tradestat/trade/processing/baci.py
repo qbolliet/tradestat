@@ -1,12 +1,13 @@
 """BACI reconstruction of bilateral trade flows from raw COMTRADE data.
 
-Implements, step by step, the CEPII *BACI* reconciliation methodology described in
-``BACI - Méthodologie détaillée succinte.tex``. Starting from the two mirror
+Implements, step by step, the CEPII *BACI* reconciliation methodology (Gaulier
+and Zignago, *BACI: International Trade Database at the Product-Level*, CEPII
+Working Paper 2010-23). Starting from the two mirror
 declarations of each elementary flow ``(exporter i, importer j, product k, year t)``
 — the exporter's FOB declaration and the importer's CIF declaration — the pipeline
 produces a single reconciled **value** and **quantity** on an FOB basis.
 
-The chain follows the note's synthesis order:
+The chain applies the following steps, in this order:
 
 1. :class:`TonnageConverter` — convert heterogeneous quantities to tonnes.
 2. :class:`CifGravityModel` — estimate CIF (freight) rates by a gravity equation.
@@ -18,8 +19,9 @@ The chain follows the note's synthesis order:
 The public entry point :func:`run_baci` applies the whole pipeline to an
 already-loaded COMTRADE fact table and returns the reconciled flows. Every
 function and class here consumes eager dataframes, column names and parameter
-values only — all I/O (DuckLake catalogs, CEPII files, YAML configuration)
-belongs to the caller (see ``scripts/process_baci.py``).
+values only — all I/O (DuckLake catalogs, CEPII files, configuration files)
+belongs to the caller, which loads the inputs, builds a :class:`BaciConfig` and
+persists the returned flows.
 
 Each methodological step takes its parameters as keyword-only arguments with
 explicit defaults, following the scikit-learn convention: ``__init__`` stores every
@@ -585,7 +587,7 @@ def build_mirror_flows(
     """Reshape COMTRADE declarations into a mirror-flow table.
 
     Keeps only import/export declarations between individual countries, applies
-    the geographic exclusions of the note (re-exports of Hong Kong/USA are
+    the geographic exclusions of the methodology (re-exports of Hong Kong/USA are
     already excluded by keeping only ``M``/``X`` flows; *World* and
     ``nes_skip_codes`` aggregates dropped upfront; internal ``excluded_pairs``
     dropped), and pivots each direction so both mirror declarations of a flow
@@ -1418,7 +1420,8 @@ class TonnageConverter:
         # absents ferait de share_tonnage_missing une mesure de la couverture des
         # déclarations — déjà portée par MirrorReport — et non de l'échec de
         # conversion, et rendrait share_converted_from_other_units incomparable
-        # aux 8,5 % de la note.
+        # à la part de référence d'environ 8,5 %, rapportée aux seules
+        # quantités déclarées.
         declared_x = self._is_declared(df_out["q_x"], df_out["nw_x"])
         declared_m = self._is_declared(df_out["q_m"], df_out["nw_m"])
         source = pd.concat([source_x, source_m], ignore_index=True)
@@ -2327,8 +2330,8 @@ class FobisationReport:
             for either reason — it widened the mirror gap, or no mirror
             declaration allowed it to be tested at all.
         share_fas_unverifiable: Subset of the above left uncorrected purely for
-            lack of a mirror declaration. The note conditions the FAS correction
-            on it *reducing* the mirror gap, which cannot be established without
+            lack of a mirror declaration. The FAS correction is conditional on
+            it *reducing* the mirror gap, which cannot be established without
             a mirror; a value close to ``share_reverted_fas`` means the FAS
             treatment is driven by untestable cases rather than by measured
             deterioration.
@@ -2414,7 +2417,7 @@ class _FobisationTally:
 class Fobizer:
     """Strip the estimated freight from CIF import values.
 
-    Computes ``V_m_fob = V_m / (1 + cif_rate)`` under the note's safeguards, in
+    Computes ``V_m_fob = V_m / (1 + cif_rate)`` under three safeguards, in
     strict priority order: conditional correction for FAS importers (kept only
     when it *demonstrably* reduces the mirror gap), no correction for importers
     whose inferred valuation regime is FOB, unconditional correction floored at
@@ -2423,8 +2426,8 @@ class Fobizer:
     The FAS condition is read strictly: an import declaration with no export
     mirror offers nothing to compare, so the correction is abandoned rather than
     presumed beneficial. Applying it there would mean correcting precisely where
-    the note's own criterion cannot be evaluated — and on a reporter the note
-    singles out because the correction is *not* systematically an improvement.
+    the criterion cannot be evaluated — and on a regime (FAS) for which the
+    correction is *not* systematically an improvement.
 
     The regime itself is no longer a parameter: it is inferred from the data by
     :func:`infer_import_valuation_regime` and handed to :meth:`transform`.
@@ -2500,7 +2503,7 @@ class Fobizer:
 
         # Priorité 1 — importateurs FAS : traitement conditionnel appliqué quel
         # que soit le régime inféré (FAS n'est pas distinguable de FAB dans les
-        # colonnes COMTRADE, alors que la note lui réserve ce traitement)
+        # colonnes COMTRADE, alors qu'il appelle une correction conditionnelle)
         fas = df_out[_IMP].isin(list(self.fas_countries))
 
         # Priorité 2 — régime inféré FAB hors pays FAS : aucune correction
@@ -2516,7 +2519,7 @@ class Fobizer:
             gap_before = np.abs(np.log(df_out["v_x"] / v_m))
             gap_after = np.abs(np.log(df_out["v_x"] / candidate.replace(0.0, np.nan)))
             # Ne garder la correction FAS que lorsqu'elle réduit l'écart. Faute
-            # de flux miroir, le critère de la note est intestable : la
+            # de flux miroir, ce critère est intestable : la
             # correction est alors abandonnée plutôt que présumée bénéfique —
             # « que si elle réduit l'écart » exclut d'agir sans pouvoir vérifier.
             unverifiable = fas & ~has_mirror
@@ -2567,7 +2570,8 @@ class QualityReport:
         n_countries_scored: Number of countries carrying a ``σ̂`` estimate.
         sigma_floor: Strictly positive floor applied to ``σ̂``, derived from the
             fit (see :class:`ReportingQualityModel`). Countries sitting on it
-            are those equation (13) drove below zero; comparing it to
+            are those the calibration on the best declarant drove to zero or
+            below (see :class:`ReportingQualityModel`); comparing it to
             ``sigma_*_median`` says how much of the ranking it flattens.
         sigma_export_median: Median ``σ̂`` of the exporter dimension.
         sigma_import_median: Median ``σ̂`` of the importer dimension.
@@ -2610,19 +2614,19 @@ class ReportingQualityModel:
     ``AbsorbingLS``). A single fit yields both the exporter and importer
     effects, re-expressed in sum-to-zero coding with proper contrast standard
     errors. Observations are weighted by ``ln(V_i + V_j)`` computed on the
-    declared *values* for both targets, as in the note. Per-country marginal
+    declared *values* for both targets, as in BACI. Per-country marginal
     means are turned into standard deviations ``σ̂``.
 
     Args:
         min_sigma_ratio: Floor applied to ``σ̂``, expressed as a fraction of the
             median strictly positive ``σ̂`` of the fit (so it follows the scale
-            the data actually produces instead of hard-coding one). Equation (13)
-            of the note, ``K_i = min_i LS_RD_i + 2·stderr_i``, drives every
+            the data actually produces instead of hard-coding one). The
+            calibration ``K_i = min_i LS_RD_i + 2·stderr_i`` drives every
             country within two standard errors of the best declarant below zero;
             flooring them at exactly zero gives them a null error variance, hence
             a weight of exactly ``1`` against any partner with ``σ̂ > 0``. A
             strictly positive floor removes that mass point. It only *softens*
-            the asymmetry — the note's optimal weight behaves like
+            the asymmetry — the optimal reconciliation weight behaves like
             ``σ_j² / (σ_i² + σ_j²)``, so raising the ratio is what makes the
             reconciliation less winner-takes-all; the value belongs in
             configuration and is worth revisiting once the ``σ̂`` distribution is
@@ -2812,7 +2816,7 @@ class ReportingQualityModel:
         sigma_export = _ls_mean_to_sigma(ls_exp, se_exp)
         sigma_import = _ls_mean_to_sigma(ls_imp, se_imp)
 
-        # Plancher strictement positif : l'équation (13) ramène sous zéro tout
+        # Plancher strictement positif : le calage K_i ramène sous zéro tout
         # pays situé à moins de deux écarts-types du meilleur déclarant, et une
         # variance d'erreur exactement nulle lui vaudrait un poids de 1 face à
         # n'importe quel partenaire. Calé sur l'échelle des σ̂ observés.
@@ -2897,9 +2901,9 @@ def _absorbed_anova_effects(
     The ANOVA ``RD ~ exporter + importer + year`` (weights ``ln(V_i + V_j)``,
     product absorbed) is estimated in reference coding: a country's coefficient
     is that of its dummy, the reference level (the first in string order)
-    counting as zero. Following the note's sum-to-zero coding (eq. 11), a
-    country's effect is its coefficient minus the mean coefficient of its
-    dimension, and its standard error is that of the corresponding contrast
+    counting as zero. In sum-to-zero coding (the effects of a dimension adding
+    up to zero), a country's effect is its coefficient minus the mean
+    coefficient of its dimension, and its standard error is that of the corresponding contrast
     ``c = e_i − (1/L)·1``, derived from the full (robust) covariance — including
     a proper, non-zero standard error for the reference level.
 
@@ -2956,7 +2960,7 @@ def _absorbed_anova_effects(
 
 # Fonction de conversion des moyennes marginales en écarts-types σ̂
 def _ls_mean_to_sigma(ls_mean: pd.Series, std_error: pd.Series) -> pd.Series:
-    """Turn least-square means of ``RD`` into per-country ``σ̂`` (eq. 12–13).
+    """Turn least-square means of ``RD`` into per-country ``σ̂``.
 
     Applies ``K_i = min_i LS_RD + 2·stderr_i`` and
     ``σ̂_i = (π/2)·(LS_RD_i - K_i)``, floored at zero so the best declarant carries
@@ -3021,10 +3025,11 @@ def _sigma_floor(
 
 # Fonction de calcul du poids optimal à partir des variances log-normales
 def _optimal_weight(sigma_i: np.ndarray, sigma_j: np.ndarray) -> np.ndarray:
-    """Return the variance-minimising weight ``w`` on declaration ``i`` (eq. 10).
+    """Return the variance-minimising weight ``w`` on declaration ``i``.
 
-    Uses the log-normal error variance ``Var(E) = e^{σ²}(e^{σ²} - 1)``; when both
-    variances are zero (perfect declarants) the weight defaults to ``0.5``.
+    Uses the log-normal error variance ``Var(E) = e^{σ²}(e^{σ²} - 1)`` and
+    ``w = Var(E_j) / (Var(E_i) + Var(E_j))``; when both variances are zero
+    (perfect declarants) the weight defaults to ``0.5``.
 
     Args:
         sigma_i: Exporter declaration standard deviations.
@@ -3296,18 +3301,17 @@ class AreaNesReallocator:
     per-partner missing imports and added to the reconciled flows — but only
     when this reduces the group's overall mirror gap (safeguard). The residual
     NES value is then confronted with the imports declared *without* an export
-    mirror, following the note's double-counting rule.
+    mirror, to avoid counting twice a value already recorded there.
 
     This is the most heuristic step of the methodology and is therefore optional
     (``apply_nes`` in :func:`run_baci`). "Other Asia, nes" partners are excluded
     upfront by :func:`build_mirror_flows` (``nes_skip_codes``).
 
-    The note also asks for "Commodities NES" to be left aside. That exclusion is
-    **not** enforced here: it happens further upstream, at extraction time, via
-    the ``products.exclude`` list of the ``comtrade`` parameters (HS code
-    ``999999``, alongside the ``00``/``0090``/``009000`` aggregates). Should that
-    extraction filter change, the exclusion has to be reinstated — either there or
-    in this step.
+    The methodology also leaves "Commodities NES" aside. That exclusion is
+    **not** enforced here: the caller must apply it further upstream, when
+    extracting the COMTRADE data, by excluding the HS code ``999999``
+    (alongside the ``00``/``0090``/``009000`` aggregates) from the products it
+    downloads or loads.
 
     The complete list of Areas not elsewhere specified is available at https://uncomtrade.org/docs/areas-not-elsewhere-specified/
 
@@ -3637,13 +3641,14 @@ class BaciReport:
     quality_quantity: QualityReport = field(default_factory=QualityReport)
     nes: NesReport = field(default_factory=NesReport)
 
-    # Mise en forme des métriques (la seule à connaître les contraintes MLflow)
+    # Mise en forme des métriques, seule à connaître la contrainte des outils de
+    # suivi d'expériences (valeurs finies uniquement)
     def to_metrics(self, prefix: str = "baci") -> Dict[str, float]:
         """Flatten every numeric field into a dotted metric mapping.
 
         Walks the step reports recursively, producing keys such as
         ``baci.tonnage.share_converted_from_other_units``. ``NaN`` and infinite
-        values are dropped, MLflow rejecting them. Keeping this formatting here
+        values are dropped, experiment trackers rejecting them. Keeping this formatting here
         rather than in :func:`run_baci` leaves the report usable on its own.
 
         Args:
@@ -3700,7 +3705,7 @@ def required_columns(config: BaciConfig = DEFAULT_CONFIG) -> List[str]:
                 # Sans cette colonne, _assert_homogeneous_classification se
                 # contente d'un avertissement : le garde-fou d'homogénéité HS
                 # serait un no-op chez tout appelant projetant exactement cette
-                # liste (cas de scripts/process_baci.py)
+                # liste
                 config.schema.classification_col,
             ]
         )
@@ -3771,8 +3776,8 @@ def run_baci(
     Assembles the CEPII gravity variables, builds the mirror-flow table, applies
     the six methodological steps in order, and returns the reconciled value and
     quantity per ``(exporter, importer, product, year)``. The function performs
-    no I/O: reading the COMTRADE fact table and persisting the result belong to
-    the caller (see ``scripts/process_baci.py``).
+    no I/O: reading the COMTRADE fact table (projected on
+    :func:`required_columns`) and persisting the result belong to the caller.
 
     This is the only place where :class:`BaciConfig` is read: each step receives
     the values it needs as explicit keyword arguments.
@@ -4030,9 +4035,10 @@ class BaciPassIO(Protocol):
     The methodology never touches a file: reading the source declarations,
     storing and re-reading the intermediate mirror flows, the two statistics
     computed out of core (median unit values and freight-rate quantiles) and the
-    year-by-year persistence of the result all go through this object. A DuckDB
-    implementation lives in ``kedro_pipeline.steps.baci``; :class:`InMemoryPassIO`
-    keeps everything in memory (tests, small data).
+    year-by-year persistence of the result all go through this object. For data
+    larger than memory, the caller must supply its own implementation backed by
+    disk or a database; :class:`InMemoryPassIO` keeps everything in memory
+    (tests, small data).
 
     Kinds of intermediate data (``kind``): ``"mirror"`` (mirror flows of a
     chunk), ``"nes"`` (its "Areas NES" declarations) and ``"freight"`` (its
