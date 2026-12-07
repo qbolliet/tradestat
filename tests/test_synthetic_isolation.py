@@ -47,7 +47,7 @@ def test_demo_profile_is_isolated_and_production_is_not() -> None:
     """L'environnement demo passe la garde configurée ; la production la refuse."""
     import yaml
 
-    from kedro_pipeline.config import load_parameters
+    from armature.kedro.config import load_parameters
 
     safety = yaml.safe_load((ROOT / "config/profiles/demo/synthetic.yaml").read_text())["synthetic"]["SAFETY"]
     for name in ("comtrade", "eurostat"):

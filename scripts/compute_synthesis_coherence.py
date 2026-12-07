@@ -22,9 +22,10 @@ from __future__ import annotations
 import logging
 from typing import Optional, Sequence
 
-from kedro_pipeline.io.ducklake import workflow_run_id
-from kedro_pipeline.io.freshness import ForceSpec
-from kedro_pipeline.parallel import resolve_n_jobs
+from armature.ducklake import workflow_run_id
+from kedro_pipeline.freshness_scope import FORCE_SCOPE_FILTERS
+from armature.freshness import ForceSpec
+from armature.parallel import resolve_n_jobs
 from kedro_pipeline.config import experiment_name
 # Étape de cohérence (ré-exportée : configuration, requêtes, calcul, écriture)
 from kedro_pipeline.steps.coherence import (  # noqa: F401
@@ -77,7 +78,7 @@ from scripts.compute_synthetic_scores import (  # noqa: F401
 )
 # Paramètres d'exécution partagés (forçage ponctuel)
 from scripts.download_comtrade import load_runtime_config
-from tradestat.tracking import CapturingTracker, get_tracker
+from armature.tracking import CapturingTracker, get_tracker
 from scripts._run_report import RunScope, guarded_run, run_name, timestamp
 
 # Configuration de logging
@@ -126,7 +127,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         result = run_coherence_step(
             scores, diagnostics, state, synthesis_state, params=synthesis_file,
             vulnerability_params=vulnerability_config, runtime=runtime_config, tracker=tracker,
-            n_jobs=resolve_n_jobs(block.get("N_JOBS")), force=ForceSpec.from_runtime(runtime_config),
+            n_jobs=resolve_n_jobs(block.get("N_JOBS")),
+            force=ForceSpec.from_runtime(runtime_config, scope_filters=FORCE_SCOPE_FILTERS),
             cadence_check=cadence_check_requested(args.cadence_check), run_id=workflow_run_id(),
         )
         scope.publish_result(tracker, result)

@@ -125,7 +125,7 @@ def test_buffered_sharded_download_is_read_by_the_view(
     Les options sont celles que ``scripts/download_comtrade.py`` déduit de la configuration ;
     le résultat (lots par année, part de complétude) doit être celui du mode non tamponné.
     """
-    from kedro_pipeline.io.ducklake import download_buffering_options
+    from armature.ducklake import download_buffering_options
     from scripts.download_comtrade import registry_shard_key
 
     conn, alias = ducklake_conn

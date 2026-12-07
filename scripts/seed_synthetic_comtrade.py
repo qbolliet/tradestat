@@ -32,8 +32,8 @@ from statflows import ComtradeClient
 from statflows.core.download import download_updates, _schema_name
 
 # Fabrique de connecteur DuckLake (seul point de lecture des identifiants)
-from kedro_pipeline.io.download_report import check_download_report
-from kedro_pipeline.io.ducklake import (
+from armature.steps.downloads import check_download_report
+from armature.ducklake import (
     DuckLakeLocation,
     build_connector,
     pg_credentials_from_env,

@@ -2,7 +2,7 @@
 
 Transitional module: it holds what only scripts do (read the ``tracking`` parameters and
 the environment, measure the run, wrap the body of ``main()``). The pure logic lives in
-``tradestat.tracking`` and the publication in ``kedro_pipeline.io.tracking``, both
+``armature.tracking`` and the publication in ``armature.tracking.publish``, both
 reused as is by the Kedro nodes, which will make this module obsolete with the scripts.
 
 Typical use in a script::
@@ -27,18 +27,20 @@ from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Seque
 # Modules de manipulation des données
 import pandas as pd
 # Modules du package
-from kedro_pipeline.config import load_parameters, read_config_file
-from kedro_pipeline.io.tracking import (  # noqa: F401  (flow_run_metrics ré-exportée)
+from armature.kedro.config import load_parameters
+from kedro_pipeline.config import read_config_file
+from kedro_pipeline.reporting.figures import SECTIONS
+from kedro_pipeline.reporting.metrics import flow_run_metrics  # noqa: F401  (ré-exportée)
+from armature.steps.result import StepResult, UnitRun, UnitRuns
+from armature.tracking import CapturingTracker, RunTracker, get_tracker
+from armature.tracking.publish import (
     build_step_report,
-    flow_run_metrics,
     peak_memory_mb,
     publish_failure,
     publish_run_report,
     run_metrics,
 )
-from kedro_pipeline.steps.result import StepResult, UnitRun, UnitRuns
-from tradestat.tracking import CapturingTracker, RunTracker, get_tracker
-from tradestat.tracking.report import (
+from armature.tracking.report import (
     Check,
     RunReport,
     Section,
@@ -111,7 +113,7 @@ class RunScope:
 
     Args:
         node: Node (script) name, e.g. ``"process_baci_HS2017"``; it selects the
-            configured checks (:func:`~tradestat.tracking.report.checks_for_node`).
+            configured checks (:func:`~armature.tracking.report.checks_for_node`).
         params: The ``tracking`` block; read from the Kedro parameters when ``None``.
         step: Last step reached; scripts update it as they progress so a failure
             report can name it.
@@ -165,7 +167,7 @@ class RunScope:
         """Return the checks configured for the node.
 
         Returns:
-            Checks of :func:`~tradestat.tracking.report.checks_for_node`.
+            Checks of :func:`~armature.tracking.report.checks_for_node`.
         """
         return checks_for_node(self.node, self.params)
 
@@ -198,7 +200,7 @@ class RunScope:
             title: Heading; the node name when empty.
 
         Returns:
-            The :class:`~tradestat.tracking.report.RunReport`.
+            The :class:`~armature.tracking.report.RunReport`.
         """
         context = self.context()
         all_metrics = {**metrics, **run_metrics(context)}
@@ -258,7 +260,9 @@ class RunScope:
             return
         self.step = "rapport de run"
         context = self.context()
-        report = build_step_report(result, node=self.node, params=self.params, context=context)
+        report = build_step_report(
+            result, node=self.node, params=self.params, sections=SECTIONS, context=context
+        )
         self.publish(tracker, report)
 
 

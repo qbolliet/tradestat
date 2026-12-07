@@ -1,11 +1,15 @@
 """Capture et comparaison de l'API publique des packages de données.
 
 Ce script parcourt récursivement le package ``tradestat.storage`` (chargeurs
-tabulaires conservés localement ; le reste est fourni par ``statflows``). Pour chaque module
-exposant un ``__all__``, il sérialise dans un JSON, pour chaque symbole réexporté :
+tabulaires conservés localement ; le reste est fourni par ``statflows``), ou les packages
+passés par ``--packages``. Pour chaque module exposant un ``__all__``, il sérialise dans
+un JSON, pour chaque symbole réexporté :
 le nom qualifié, le type (``class`` / ``function`` / ``constant`` / ``property``),
 la signature ``inspect.signature`` pour les callables, ainsi que les méthodes
 publiques des classes avec leur signature.
+
+Avec ``--public-without-all``, un module sans ``__all__`` est aussi décrit : ses noms
+publics (sans tiret bas initial) **définis** dans le module lui-même, et non importés.
 
 Le snapshot obtenu sert de garde-fou : un mode ``--compare`` affiche le diff avec
 un snapshot antérieur et sort en code 1 dès que l'API publique a bougé.
@@ -24,6 +28,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib
 import inspect
 import json
@@ -35,6 +40,9 @@ from typing import Any, Dict, List, Tuple
 TRACKED_PACKAGES: Tuple[str, ...] = (
     "tradestat.storage",
 )
+
+# Longueur maximale par défaut de la représentation d'une constante
+MAX_REPR_LENGTH = 200
 
 # Type alias pour la structure de snapshot : {module: {symbole: description}}
 Snapshot = Dict[str, Dict[str, Any]]
@@ -82,12 +90,13 @@ def _describe_class_methods(cls: type) -> Dict[str, Dict[str, Any]]:
     return dict(sorted(members.items()))
 
 
-def _describe_symbol(qualified_name: str, obj: Any) -> Dict[str, Any]:
+def _describe_symbol(qualified_name: str, obj: Any, max_repr_length: int) -> Dict[str, Any]:
     """Describe a single public symbol exported by a module.
 
     Args:
         qualified_name: Fully qualified name (``module.symbol``).
         obj: The object bound to that symbol.
+        max_repr_length: Maximum length of a constant ``repr`` (0: no limit).
 
     Returns:
         Description dict with keys ``qualified_name``, ``kind`` and, depending on
@@ -109,17 +118,17 @@ def _describe_symbol(qualified_name: str, obj: Any) -> Dict[str, Any]:
         description["signature"] = _safe_signature(obj)
     else:
         description["kind"] = "constant"
-        description["value"] = _safe_repr(obj)
+        description["value"] = _safe_repr(obj, max_repr_length)
 
     return description
 
 
-def _safe_repr(obj: Any, max_len: int = 200) -> str:
+def _safe_repr(obj: Any, max_len: int) -> str:
     """Return a truncated ``repr`` of an object, never raising.
 
     Args:
         obj: Object to represent.
-        max_len: Maximum length of the returned string.
+        max_len: Maximum length of the returned string (0: no limit).
 
     Returns:
         A ``repr`` string, truncated with an ellipsis when longer than ``max_len``.
@@ -128,7 +137,7 @@ def _safe_repr(obj: Any, max_len: int = 200) -> str:
         text = repr(obj)
     except Exception:  # noqa: BLE001 - un repr défaillant ne doit pas casser le snapshot
         text = f"<unrepresentable {type(obj).__name__}>"
-    if len(text) > max_len:
+    if max_len and len(text) > max_len:
         text = text[: max_len - 3] + "..."
     return text
 
@@ -152,15 +161,66 @@ def _iter_modules(package_name: str) -> List[str]:
     return sorted(names)
 
 
-def build_snapshot(packages: Tuple[str, ...] = TRACKED_PACKAGES) -> Snapshot:
+def _defined_public_names(module: Any) -> List[str]:
+    """Return the public names defined by a module itself (not imported into it).
+
+    A name is public when it has no leading underscore. Classes and functions
+    count when their ``__module__`` is the module; other objects (constants)
+    count when the module assigns them at top level, read from its source.
+
+    Args:
+        module: Imported module.
+
+    Returns:
+        Sorted public names.
+
+    Examples:
+        >>> import json
+        >>> "dumps" in _defined_public_names(json), "codecs" in _defined_public_names(json)
+        (True, False)
+    """
+    names = set()
+    for name, obj in vars(module).items():
+        if name.startswith("_") or inspect.ismodule(obj):
+            continue
+        if inspect.isclass(obj) or inspect.isfunction(obj):
+            if getattr(obj, "__module__", None) == module.__name__:
+                names.add(name)
+    # Constantes : affectations de premier niveau du source du module
+    try:
+        tree = ast.parse(inspect.getsource(module))
+    except (OSError, TypeError, SyntaxError):
+        tree = None
+    if tree is not None:
+        for node in tree.body:
+            targets = node.targets if isinstance(node, ast.Assign) else (
+                [node.target] if isinstance(node, ast.AnnAssign) else []
+            )
+            for target in targets:
+                if isinstance(target, ast.Name) and not target.id.startswith("_") and hasattr(module, target.id):
+                    obj = getattr(module, target.id)
+                    if not inspect.ismodule(obj):
+                        names.add(target.id)
+    return sorted(names)
+
+
+def build_snapshot(
+    packages: Tuple[str, ...] = TRACKED_PACKAGES,
+    public_without_all: bool = False,
+    max_repr_length: int = MAX_REPR_LENGTH,
+) -> Snapshot:
     """Build the public-API snapshot for the given packages.
 
     Args:
         packages: Dotted paths of the root packages to introspect.
+        public_without_all: Also describe the modules without ``__all__``, from
+            the public names they define themselves.
+        max_repr_length: Maximum length of a constant ``repr`` (0: no limit).
 
     Returns:
         Mapping ``{module_name: {symbol_name: description}}`` sorted by module and
-        by symbol. Only modules exposing a non-empty ``__all__`` are included.
+        by symbol. By default only modules exposing a non-empty ``__all__`` are
+        included.
     """
     snapshot: Snapshot = {}
 
@@ -173,6 +233,8 @@ def build_snapshot(packages: Tuple[str, ...] = TRACKED_PACKAGES) -> Snapshot:
                 continue
 
             exported = getattr(module, "__all__", None)
+            if not exported and public_without_all:
+                exported = _defined_public_names(module)
             if not exported:
                 continue
 
@@ -186,7 +248,7 @@ def build_snapshot(packages: Tuple[str, ...] = TRACKED_PACKAGES) -> Snapshot:
                     continue
                 obj = getattr(module, symbol_name)
                 module_entry[symbol_name] = _describe_symbol(
-                    f"{module_name}.{symbol_name}", obj
+                    f"{module_name}.{symbol_name}", obj, max_repr_length
                 )
 
             if module_entry:
@@ -277,10 +339,32 @@ def _parse_args(argv: List[str] | None = None) -> argparse.Namespace:
         argv: Optional argument list (defaults to ``sys.argv``).
 
     Returns:
-        Parsed namespace with ``output`` and ``compare`` attributes.
+        Parsed namespace with ``output``, ``packages``, ``public_without_all``,
+        ``max_repr_length`` and ``compare`` attributes.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("output", help="Chemin du fichier JSON de sortie du snapshot.")
+    parser.add_argument(
+        "--packages",
+        nargs="+",
+        metavar="PACKAGE",
+        default=list(TRACKED_PACKAGES),
+        help="Packages racines à décrire (défaut : %(default)s).",
+    )
+    parser.add_argument(
+        "--public-without-all",
+        action="store_true",
+        help=(
+            "Décrire aussi les modules sans __all__, à partir des noms publics qu'ils "
+            "définissent eux-mêmes."
+        ),
+    )
+    parser.add_argument(
+        "--max-repr-length",
+        type=int,
+        default=MAX_REPR_LENGTH,
+        help="Longueur maximale des représentations de constantes, 0 sans limite (défaut : %(default)s).",
+    )
     parser.add_argument(
         "--compare",
         metavar="FICHIER",
@@ -304,7 +388,11 @@ def main(argv: List[str] | None = None) -> int:
     """
     args = _parse_args(argv)
 
-    snapshot = build_snapshot()
+    snapshot = build_snapshot(
+        tuple(args.packages),
+        public_without_all=args.public_without_all,
+        max_repr_length=args.max_repr_length,
+    )
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(snapshot, handle, indent=2, ensure_ascii=False, sort_keys=True)
         handle.write("\n")

@@ -1,6 +1,6 @@
 """Script de téléchargement des données Comext (commerce extérieur) Eurostat.
 
-Enveloppe CLI de la fonction d'étape ``kedro_pipeline.steps.downloads.run_download``
+Enveloppe CLI de la fonction d'étape ``kedro_pipeline.steps.downloads.download_source``
 (source ``eurostat``) : le dataflow configuré (``DATAFLOW``, DS-045409) est
 téléchargé depuis l'API SDMX 3.0 d'Eurostat en scindant les requêtes par code
 produit x pays reporter, toutes les années dans une même requête à partir de
@@ -25,9 +25,10 @@ from typing import Any, Optional
 from statflows import EurostatClient
 
 # Module de suivi d'exécution
-from tradestat.tracking import CapturingTracker, get_tracker
-from kedro_pipeline.config import experiment_name, load_parameters, read_config_file
-from kedro_pipeline.io.ducklake import (
+from armature.tracking import CapturingTracker, get_tracker
+from kedro_pipeline.config import experiment_name, read_config_file
+from armature.kedro.config import load_parameters
+from armature.ducklake import (
     DuckLakeTable,
     build_connector,
     pg_credentials_from_env,
@@ -39,11 +40,11 @@ from kedro_pipeline.steps.downloads import (  # noqa: F401
     _PRODUCT_DIM,
     _ordered_codes,
     build_eurostat_queries as build_split_queries,
-    cap_queries,
     eurostat_shard_key as registry_shard_key,
     fetch_eurostat_codelist as fetch_dimension_codelists,
-    run_download,
+    download_source,
 )
+from armature.steps.downloads import cap_queries  # noqa: F401
 from scripts._run_report import RunScope, guarded_run, run_name, timestamp
 
 
@@ -121,7 +122,7 @@ def main() -> None:
     )
     scope = RunScope(NODE)
     with tracker, guarded_run(scope, tracker):
-        result = run_download(
+        result = download_source(
             EurostatClient, table, source="eurostat", params=config,
             runtime=runtime_config, tracker=tracker, progress=scope,
         )
