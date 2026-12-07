@@ -1,175 +1,178 @@
-# trade-analysis
+# tradestat
 
-Pipeline de calcul de scores de vulnérabilité du commerce international, du
-preprocessing des flux bilatéraux jusqu'aux métriques de dépendance et de réseau.
+Méthodes statistiques d'analyse du commerce international : redressement des flux
+bilatéraux, métriques de vulnérabilité des approvisionnements et synthèse multicritère de
+ces métriques en scores et en classements.
 
-## Structure
+Le paquet ne contient que la méthodologie. Il ne télécharge rien, n'ordonnance rien et ne
+fixe aucun choix d'exécution : les données et les paramètres sont fournis par l'appelant.
 
-- **`tradestat/`** — le package. Aucune valeur méthodologique n'y est
-  hardcodée : les paramètres sont fournis à l'exécution via les fichiers de
-  `config/`.
-  - `trade/processing/` — redressement des flux BACI (conversion tonnage, modèle
-    gravitaire CIF, fobisation, réconciliation miroir, réallocation « Areas NES »,
-    harmonisation des nomenclatures HS).
-  - `trade/vulnerabilities/` — métriques de vulnérabilité partenaires (HHI, indices
-    de concentration/dépendance) et de réseau (centralité, clustering, diamètre,
-    single point of failure), avec leurs diagnostics structurés.
-  - `trade/aggregation/` — synthèse multicritère des métriques de vulnérabilité
-    (partenaires + réseau) en scores agrégés, méthodologie pure sans I/O. Registre
-    déclaratif de méthodes (`methods.py`, configuration → pipeline sklearn) couvrant
-    six familles : ordres partiels (Pareto), pondérations endogènes (entropie,
-    CRITIC, ACP, *benefit of the doubt*), fonctions d'agrégation (somme pondérée,
-    moyenne géométrique, MPI, TOPSIS, VIKOR, Mahalanobis, projection blanchie),
-    rangs multivariés par transport optimal (score de Kantorovitch orienté, extra
-    `optimal-transport`), exploration des poids (SMAA, quantile de cône) et
-    comparaison/contrôle de cohérence (accord de classements, stabilité,
-    consensus). Orchestrée à **trois niveaux** de comparaison (`by_product`,
-    `by_reporter`, `global`) par deux scripts :
-    - `compute_synthetic_scores.py` (`vulnerabilities-synthesis-script`) — calcule
-      les scores synthétiques par méthode et niveau, écrits dans le schéma
-      DuckLake `synthesis` ;
-    - `compute_synthesis_coherence.py` (`vulnerabilities-coherence-script`) —
-      contrôle la cohérence entre métriques et entre méthodes de synthèse, écrit
-      dans le schéma `synthesis_diagnostics`.
+## Place dans l'écosystème
 
-    Convention de rang partagée par tout le module : **rang 1 = unité la plus
-    vulnérable**.
-  - `storage/` — rôle résiduel : chargeurs / sauveurs tabulaires (`Loader`,
-    `Saver`) pour `.xls` / `.xlsx` / `.parquet`, en local ou sur S3.
-  - `tracking/` — abstraction de suivi d'expériences (implémentation MLflow
-    optionnelle, `mlflow` importé paresseusement).
-- **`scripts/`** — étapes du pipeline, paramétrées par `config/`. Ordre
-  d'exécution : téléchargement (`comtrade-script` / `eurostat-script`) → redressement
-  BACI (`baci-script` / `baci-hs-script`) → vulnérabilités partenaires et de réseau
-  (`vulnerabilities-eurostat-script` / `vulnerabilities-network-script`) → synthèse
-  (`vulnerabilities-synthesis-script`) → cohérence (`vulnerabilities-coherence-script`).
-- **`kedro_pipeline/`** — projet Kedro du commerce : réglages (`settings.py`, construits par
-  `armature.kedro.settings.project_settings`), registre des pipelines, liaison des commandes
-  `kedro trade …` et logique d'étape. L'intégration Kedro générique (datasets DuckLake et
-  registres, hooks, commandes, rendu Argo) est dans `armature/`.
-- **`config/`** — configuration Kedro : `base/` (paramètres de production, un fichier
-  `parameters_<domaine>.yml` par clé racine, catalogue, identifiants par variables
-  d'environnement), `demo/` (surcharges du périmètre de démonstration), `cloud/`, `local/`
-  (non versionné). Les scripts la lisent par `armature.kedro.config.load_parameters()`,
-  environnement choisi par `KEDRO_ENV` (`local` par défaut).
-- **`helm/`** — charts Helm de déploiement : `trade-pipeline` (Argo Workflows ; DAG rendu
-  depuis Kedro dans `files/` par `kedro trade render-argo`), `trade-dashboard` (Superset),
-  `trade-analysis` (parapluie, commande unique ; préréglages Onyxia et générique). Voir
-  `helm/README.md`.
-- **`tests/`** — tests de caractérisation qui figent le comportement courant.
-  Certains tests de bout en bout (catalogue DuckLake temporaire) sont marqués
-  `slow` (cf. `pyproject.toml`) ; `pytest` seul les exécute, `pytest -m "not slow"`
-  les exclut pour une boucle de développement plus rapide.
+| Dépôt | Rôle | Relation avec `tradestat` |
+|---|---|---|
+| [`statflows`](https://github.com/qbolliet/statflows) | acquisition des données (Comtrade, Eurostat, UNSD) et persistance | dépendance de `tradestat` |
+| **`tradestat`** | méthodologie du commerce international | ce dépôt |
+| [`armature`](https://github.com/qbolliet/armature) | socle de mise en production de pipelines | aucune dépendance, dans un sens ni dans l'autre |
+| `trade-analysis` | projet de production : étapes, configuration, déploiement, tableau de bord | dépend de `tradestat`, `armature` et `statflows` |
 
-L'API publique du package expose les points d'entrée des pipelines :
-
-```python
-from tradestat import (
-    run_baci,
-    run_vulnerabilities,
-    run_network_vulnerabilities,
-    run_synthesis,
-    run_coherence,
-)
-```
-
-## Dépendance `statflows`
-
-L'acquisition des données sources (clients Comtrade / Eurostat / UNSD, conventions
-SDMX, rate limiting, orchestration des mises à jour) et le stockage générique
-(JSON, tables DuckLake, connexion S3) sont fournis par la dépendance externe
-**`statflows`** (tirée avec les extras `s3` et `ducklake`). Frontière :
-`statflows` gère l'acquisition et la persistance des données brutes,
-`tradestat` ne porte que la méthodologie.
-
-L'écriture DuckLake (`statflows.storage.ducklake.tables.write_dataframe`) est le
-seul point qui requiert `dt-ducklake-manager` : son absence lève une `ImportError`
-explicite, le reste du package s'importe et s'exécute sans lui.
+La règle est vérifiée à chaque exécution de la CI : `tradestat` n'importe aucun outil
+d'orchestration ou de suivi, ni `armature`, ni le projet.
 
 ## Installation
 
-```bash
-pip install -e .
-# suivi d'expériences MLflow
-pip install -e ".[tracking]"
-# score de Kantorovitch orienté (tradestat.trade.aggregation.optimal_transport) :
-# dépendance lourde jax/ott-jax, import paresseux, ImportError explicite en son absence
-pip install -e ".[optimal-transport]"
-```
-
-## Tests
+Python 3.13 ou 3.14. Le paquet s'installe depuis un tag git :
 
 ```bash
-pytest
-# exclut les tests de bout en bout marqués `slow` (catalogue DuckLake temporaire)
-pytest -m "not slow"
+uv add "tradestat @ git+https://github.com/qbolliet/tradestat@v0.2.0"
 ```
 
-## Image Docker
+Extras facultatifs :
 
-Une image de production (Python 3.13, dépendances figées par `uv.lock`, extensions
-DuckDB `ducklake` / `postgres` / `httpfs` préinstallées, utilisateur non root) est
-publiée sur GitHub Container Registry par le workflow `.github/workflows/image.yml` :
+| Extra | Apporte | Nécessaire pour |
+|---|---|---|
+| `ducklake` | `duckdb`, `dt-ducklake-manager` | écrire les vulnérabilités dans des tables DuckLake (écrivain par défaut de `run_vulnerabilities` et `run_network_vulnerabilities`) |
+| `optimal-transport` | `jax`, `ott-jax` | le score de Kantorovitch orienté |
+
+Sans ces extras, le reste du paquet s'importe et s'exécute ; les fonctions concernées
+lèvent une `ImportError` explicite.
+
+## Organisation
+
+```
+tradestat/
+├── trade/
+│   ├── processing/        # redressement BACI, harmonisation des nomenclatures HS
+│   ├── vulnerabilities/   # métriques partenaires et de réseau, diagnostics
+│   ├── aggregation/       # synthèse multicritère et contrôle de cohérence
+│   └── methodology.py     # paramètres méthodologiques d'une configuration
+├── storage/               # chargeurs et sauveurs tabulaires (local ou S3)
+└── tracking.py            # protocole minimal de suivi d'exécution
+```
+
+La méthodologie est décrite dans [`docs/methodologie.md`](docs/methodologie.md).
+
+## API
+
+Les points d'entrée et leurs configurations sont exposés à la racine :
+
+| Traitement | Fonction | Configuration |
+|---|---|---|
+| Redressement BACI | `run_baci` | `BaciConfig` |
+| Vulnérabilités partenaires | `run_vulnerabilities` | `VulnerabilityConfig` |
+| Vulnérabilités de réseau | `run_network_vulnerabilities` | `NetworkVulnerabilityConfig` |
+| Synthèse multicritère | `run_synthesis` | `SynthesisConfig` |
+| Cohérence des métriques et des synthèses | `run_coherence` | `CoherenceConfig` |
+
+Les transformateurs et estimateurs suivent les conventions de scikit-learn (`fit`,
+`transform`, `predict`). Les diagnostics d'une exécution sont renvoyés comme des données
+(rapports et tableaux), et non comme de simples journaux.
+
+Les exemples ci-dessous portent sur des données fictives.
+
+### Métriques de vulnérabilité partenaires
+
+```python
+import narwhals as nw
+import pandas as pd
+
+from tradestat.trade.vulnerabilities import (
+    HerfindahlHirschmanIndex,
+    VulnerabilityConfig,
+    compute_vulnerabilities,
+)
+
+# Importations d'une cellule : deux partenaires et le total « WORLD »
+flows = pd.DataFrame(
+    {
+        "flow": [1, 1, 1],
+        "partner": ["CN", "US", "WORLD"],
+        "OBS_VALUE": [60.0, 40.0, 100.0],
+    }
+)
+config = VulnerabilityConfig(key_columns=("flow",))
+
+scores, report = compute_vulnerabilities(
+    nw.from_native(flows, eager_only=True), [HerfindahlHirschmanIndex(config)], config
+)
+print(scores.to_native())  # HHI = 0,52 ; HHI_ALERT = True
+```
+
+### Synthèse multicritère
+
+```python
+import pandas as pd
+
+from tradestat import SynthesisConfig, run_synthesis
+from tradestat.trade.aggregation import MethodSpec
+
+cells = pd.DataFrame(
+    {
+        "freq": "A",
+        "flow": 1,
+        "indicators": "V",
+        "TIME_PERIOD": "2024",
+        "reporter": ["FR", "FR", "DE", "DE"],
+        "product": ["a", "b", "a", "b"],
+        "HHI": [0.8, 0.2, 0.5, 0.4],
+        "CDI2": [0.7, 0.3, 0.6, 0.1],
+    }
+)
+config = SynthesisConfig(
+    metric_columns=("HHI", "CDI2"),
+    levels=("global",),
+    methods=(
+        MethodSpec(name="mpi", kind="mpi"),
+        MethodSpec(name="rank_mean", kind="rank_mean"),
+    ),
+    # Petit jeu de démonstration : seuil d'effectif d'un groupe abaissé
+    min_group_size=3,
+    consensus=(),
+)
+
+df_scores, df_fit, report = run_synthesis(cells, config)
+# Rang 1 = unité la plus vulnérable
+print(df_scores[["reporter", "product", "method", "score_global", "rank_global"]])
+```
+
+### Chargement et écriture tabulaires
+
+```python
+from tradestat.storage import Loader, Saver
+
+# Lecture .xls, .xlsx ou .parquet ; écriture .parquet. Sans `bucket` : système local.
+Saver().save(filepath="scores.parquet", obj=df_scores)
+Loader().load(filepath="scores.parquet")
+```
+
+Avec `bucket=...`, les mêmes appels lisent et écrivent sur S3, via la connexion de
+`statflows`.
+
+## Développement
 
 ```bash
-docker pull ghcr.io/qbolliet/trade-analysis:latest
-# les scripts du pipeline s'appellent explicitement
-docker run --rm ghcr.io/qbolliet/trade-analysis:latest baci-hs-script --help
+uv sync                                  # environnement et dépendances de développement
+uv run pytest                            # suite de tests
+uv run lint-imports                      # contrat d'import
+uv run python tools/api_snapshot.py api.json --packages tradestat \
+    --public-without-all --normalize --compare tests/golden/api-tradestat.json
 ```
 
-Étiquettes : `sha-<court>` (immuable), nom de branche, `latest` (branche `main`) et
-`vX.Y.Z` sur tag git. Construction locale :
+Les tests du score de Kantorovitch sont ignorés sans l'extra `optimal-transport`
+(`uv sync --extra optimal-transport`).
 
-```bash
-docker build -f docker/Dockerfile --build-arg GIT_SHA=$(git rev-parse HEAD) -t trade-analysis .
-```
+L'API publique est suivie par la référence `tests/golden/api-tradestat.json`, calculée avec
+Python 3.13. Après un changement voulu, la même commande avec ce chemin pour fichier de
+sortie, sans `--compare`, la réécrit.
 
-> **Action manuelle unique** : après la première publication, le paquet est privé par
-> défaut. Le rendre public dans GitHub (*Packages* → `trade-analysis` → *Package
-> settings* → *Change visibility* → *Public*) pour permettre le `docker pull` sans
-> authentification.
+Les versions sont publiées par release-please à partir des messages
+[Conventional Commits](https://www.conventionalcommits.org/) : un tag `vX.Y.Z` par version.
 
-## Déploiement
+## Notebooks
 
-Pipeline (Argo Workflows) et tableau de bord (Superset) ont chacun leur chart :
-`helm/trade-analysis-pipeline` (backend, sur la bibliothèque `helm/armature-pipeline`) et
-`helm/trade-analysis-dashboard` (frontend). En production, ils sont déployés par ArgoCD
-depuis le dépôt `platform`. Sur un cluster sans ArgoCD, après création des secrets :
+Les notebooks de `notebooks/` sont des explorations historiques. Plusieurs importent des
+modules qui n'existent plus et ne s'exécutent pas en l'état.
 
-```bash
-helm dependency build helm/trade-analysis-pipeline && helm dependency build helm/trade-analysis-dashboard
-helm upgrade --install trade helm/trade-analysis-pipeline \
-  -f helm/trade-analysis-pipeline/values-onyxia.yaml --set image.tag=sha-<court>
-helm upgrade --install trade-dashboard helm/trade-analysis-dashboard \
-  -f helm/trade-analysis-dashboard/values-onyxia.yaml --set superset.ingress.hostname=<hôte>
-helm test trade --logs
-```
+## Licence
 
-Prérequis, valeurs, recette, mise à jour et désinstallation : `helm/README.md`.
-Les charts sont validés et publiés (`oci://ghcr.io/qbolliet/charts`) par
-`.github/workflows/helm.yml`.
-
-## Documentation
-
-Site de documentation (architecture, exploitation, supervision MLflow, tableaux de bord,
-référence de la configuration, méthodologie, visualisation interactive du pipeline avec
-kedro-viz) : <https://qbolliet.github.io/trade-analysis/>.
-
-Il est publié sur GitHub Pages par `.github/workflows/docs.yml` à chaque push sur `main`.
-Construction locale (aucun secret requis) :
-
-```bash
-uv run --extra docs armature docs build
-# puis, pour le consulter :
-python -m http.server --directory site 8000
-```
-
-La commande construit les pages (`mkdocs build --strict`) ; le plugin mkdocs `armature`
-y injecte la référence des paramètres (`configuration.md`, générée depuis `config/base`,
-jamais écrite dans `docs/`), puis construit kedro-viz (`kedro viz build`) et en copie le
-rendu dans `site/pipeline/`.
-
-## Feuille de route
-
-Migration des étapes de `scripts/` vers Kedro (kedro-viz pour la documentation,
-argo-kedro pour l'ordonnancement, kedro-mlflow pour le stockage des métriques).
+MIT, voir [`LICENSE`](LICENSE).
