@@ -3,8 +3,8 @@
 The methodology logs its parameters and metrics without knowing which
 experiment tracker, if any, receives them: it only relies on the structural
 :class:`RunTracker` protocol below. Any object exposing the same methods (an
-MLflow-backed tracker, a recording tracker, a test double) can be passed to
-the runners. Without tracker, :data:`NULL_TRACKER` discards every call.
+adapter to a tracking backend, a recording tracker, a test double) can be
+passed to the runners. Without tracker, :data:`NULL_TRACKER` discards every call.
 
 The module deliberately depends on no orchestration or tracking library, so
 that the methodology can be installed and run on its own.
@@ -33,9 +33,10 @@ __all__ = [
 # Initialisation du logger
 logger = logging.getLogger(__name__)
 
-# Caractères admis par MLflow dans un nom de métrique, de paramètre ou de tag
+# Caractères admis par le backend de suivi dans un nom de métrique, de paramètre
+# ou de tag (tout autre caractère étant à remplacer)
 _FORBIDDEN_KEY_CHARS = re.compile(r"[^0-9a-zA-Z_\-./ :]")
-# Longueur maximale d'une valeur de paramètre acceptée par MLflow
+# Longueur maximale d'une valeur de paramètre acceptée par le backend de suivi
 _MAX_PARAM_LENGTH = 500
 
 
@@ -47,9 +48,9 @@ _MAX_PARAM_LENGTH = 500
 class RunTracker(Protocol):
     """Minimal experiment-tracking surface used by the pipelines.
 
-    Deliberately kept to the operations ``kedro-mlflow`` itself relies on, so
-    that a Kedro-backed implementation can later be substituted without
-    touching a single caller. Implementations must never let a tracking
+    Deliberately kept to the elementary logging operations of an experiment
+    tracker, so that a backend-specific implementation can be substituted
+    without touching a single caller. Implementations must never let a tracking
     failure interrupt a computation: an unreachable server, a missing
     experiment or a non-finite metric warn and carry on.
     """
@@ -189,7 +190,7 @@ NULL_TRACKER: RunTracker = NullTracker()
 
 # Fonction auxiliaire : assainissement d'une clé
 def _clean_key(key: str) -> str:
-    """Replace the characters MLflow rejects in a key.
+    """Replace the characters tracking backends reject in a key.
 
     Args:
         key: Raw key, possibly holding brackets or accents.
@@ -240,13 +241,13 @@ def flatten_metrics(payload: Any, prefix: str = "", sep: str = ".") -> Dict[str,
 
     Walks dataclasses and mappings recursively. Booleans are cast to ``0``/``1``;
     strings, ``None``, sequences and pandas objects are dropped, as are ``NaN``
-    and infinities — MLflow rejects them.
+    and infinities — tracking backends reject them.
 
     Args:
         payload: Report (dataclass instance) or mapping to flatten.
         prefix: Prefix prepended to every key, e.g. ``"baci"``.
-        sep: Separator joining the levels of a key. ``"/"`` makes the MLflow
-            interface group the charts by section.
+        sep: Separator joining the levels of a key. ``"/"`` makes tracker
+            interfaces that group on it gather the charts by section.
 
     Returns:
         Mapping of metric names to finite floats.
@@ -269,7 +270,7 @@ def flatten_metrics(payload: Any, prefix: str = "", sep: str = ".") -> Dict[str,
             value = int(value)
         elif not isinstance(value, (int, float)):
             continue
-        # Exclusion des valeurs non finies, rejetées par MLflow
+        # Exclusion des valeurs non finies, rejetées par le backend de suivi
         numeric = float(value)
         if not math.isfinite(numeric):
             continue
@@ -282,7 +283,8 @@ def flatten_params(payload: Any, prefix: str = "") -> Dict[str, str]:
     """Flatten a configuration into dotted, string-valued parameter keys.
 
     Unlike :func:`flatten_metrics`, every leaf is kept and rendered as text —
-    MLflow stores parameters as strings — and truncated to the accepted length.
+    tracking backends store parameters as strings — and truncated to the
+    accepted length.
 
     Args:
         payload: Configuration (dataclass instance) or mapping to flatten.

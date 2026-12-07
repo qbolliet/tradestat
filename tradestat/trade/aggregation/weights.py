@@ -1,8 +1,8 @@
 """Endogenous weighting schemes.
 
-Implements §4 of the methodological note: weights entirely determined by the
-metric matrix ``X`` — none is fixed by expert judgement. Three kinds of object
-are produced here, and they are *not* interchangeable (M-05):
+Weights here are entirely determined by the metric matrix ``X`` — none is
+fixed by expert judgement. Three kinds of object are produced, and they are
+*not* interchangeable:
 
 * **Simplicial weightings** — :func:`entropy_weights`, :func:`critic_weights`,
   :func:`pca_weights` with ``rotate=True`` (OECD/JRC) and the meta-selection
@@ -52,10 +52,10 @@ def _safe_correlation(X: np.ndarray, method: str = "pearson") -> np.ndarray:
     """Compute a correlation matrix free of ``NaN`` on constant columns.
 
     ``numpy.corrcoef`` (and ``scipy.stats.spearmanr``) return ``NaN`` for a
-    column of zero variance, which propagates to every weight downstream
-    (I-06). The convention adopted here is the natural one: a constant column
-    is *uncorrelated* with everything (off-diagonal 0) and perfectly
-    correlated with itself (diagonal 1).
+    column of zero variance, which propagates to every weight downstream.
+    The convention adopted here is the natural one: a constant column is
+    *uncorrelated* with everything (off-diagonal 0) and perfectly correlated
+    with itself (diagonal 1).
 
     Args:
         X: Metric matrix of shape ``(n, d)``.
@@ -105,10 +105,10 @@ def entropy_weights(X: np.ndarray) -> np.ndarray:
     The scheme is **not invariant by translation**: it reads ``X`` as a set of
     per-column probability distributions, so only a normalisation mapping
     onto a common non-negative scale is admissible — **min-max** (the default
-    of the pipeline) or **ranks** (M-12). A standardised or median/MAD
+    of the pipeline) or **ranks**. A standardised or median/MAD
     normalisation would produce negative values and is rejected.
 
-    Degenerate columns (M-12): a column that is constant *and non-zero*
+    Degenerate columns: a column that is constant *and non-zero*
     spreads its mass uniformly, reaching maximal entropy, hence a weight of
     0; a column that is identically zero (a constant column *after* a min-max
     normalisation) carries no information either and is likewise given a
@@ -158,7 +158,7 @@ def entropy_weights(X: np.ndarray) -> np.ndarray:
     p_log_p[positive] = p[positive] * np.log(p[positive])
     entropy = -p_log_p.sum(axis=0) / np.log(n)
     divergence = 1.0 - entropy
-    # Colonne nulle : divergence conventionnellement nulle (poids nul, M-12)
+    # Colonne nulle : divergence conventionnellement nulle (poids nul)
     divergence[null_columns] = 0.0
 
     if divergence.sum() == 0:
@@ -186,7 +186,7 @@ def critic_weights(
     looks at one column at a time and would double-count two near-identical
     metrics.
 
-    Degenerate columns (I-06): a constant column has an undefined correlation
+    Degenerate columns: a constant column has an undefined correlation
     with every other; the convention of :func:`_safe_correlation` (0
     off-diagonal, 1 on the diagonal) applies, and since ``s_j = 0`` such a
     column receives a weight of exactly 0 rather than turning every weight
@@ -196,16 +196,16 @@ def critic_weights(
     Args:
         X: Metric matrix of shape ``(n, d)``, typically min-max normalised.
         method: ``"pearson"`` (the original CRITIC) or ``"spearman"`` (the
-            note's robust variant, monotone rather than linear).
+            robust variant, monotone rather than linear).
         scale: Dispersion statistic — ``"std"`` (standard deviation,
             ``ddof=1``) or ``"mad"`` (median absolute deviation, the robust
-            counterpart recommended with ``method="spearman"``, M-13).
+            counterpart recommended with ``method="spearman"``).
         abs_corr: When ``True``, originality is measured by
             ``Σ_k (1 - |r_jk|)`` instead of ``Σ_k (1 - r_jk)``: a strong
             *anti*-correlation is then treated as redundancy too (two metrics
             carrying the same information with opposite signs) rather than as
             maximal originality. An explicit modelling assumption, not a
-            correction (M-13).
+            correction.
 
     Returns:
         Weight vector of shape ``(d,)``, summing to 1.
@@ -263,8 +263,8 @@ class PcaWeightingReport:
     Attributes:
         explained_variance_ratio: Variance share of every retained axis.
         has_negative_loadings: Whether some loading is negative — such a
-            weighting *violates monotonicity* (property 1.5 of the note): a
-            higher vulnerability on that metric could lower the score.
+            weighting *violates monotonicity*: a higher vulnerability on that
+            metric could lower the score.
         variance_share_axis1: Variance share of the first axis alone; below
             ~0.5 there is no dominant factor and the axis is unstable under
             resampling.
@@ -315,7 +315,7 @@ def _correlation_eigen(X: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
 
     The correlation matrix rather than the covariance one: the weighting must
     not depend on whether the caller normalised in min-max, in ranks or by
-    standardisation (I-05).
+    standardisation.
 
     Args:
         X: Metric matrix of shape ``(n, d)``.
@@ -349,16 +349,17 @@ def pca_weights(
 
     The analysis always runs on the **correlation** matrix of ``X``
     (``numpy.corrcoef``), so the result does not depend on the upstream
-    normalisation — in particular it is no longer silently wrong when the
-    pipeline normalises in min-max rather than standardising (I-05).
+    normalisation — in particular it stays correct when the pipeline
+    normalises in min-max rather than standardising (a covariance-based PCA
+    would then be silently different).
 
     Two very different objects are returned depending on ``rotate``:
 
-    * ``rotate=False`` — a **direction** (§4.3's simple variant): the
+    * ``rotate=False`` — a **direction** (the simple variant): the
       unit-norm first-axis loadings, sign fixed so that they sum positive.
       Components may be negative: this is *not* a point of the simplex, it
       defines a linear score on *standardised* data and must not be handed to
-      a geometric mean or to TOPSIS (M-05). Use
+      a geometric mean or to TOPSIS. Use
       :class:`~tradestat.trade.aggregation.estimators.PcaProjectionScorer`,
       which standardises internally.
     * ``rotate=True`` — the **OECD/JRC weighting** (Nardo et al. 2008,
@@ -369,9 +370,9 @@ def pca_weights(
       ``w_j = (V_{m*} / Σ_m V_m) · ℓ'_{j m*}² / Σ_{k : m*(k) = m*} ℓ'_{k m*}²``
 
       with ``V_m = Σ_j ℓ'_{jm}²`` the variance of factor ``m`` **after**
-      rotation. Those weights sum to 1 without renormalisation — the earlier
-      implementation used the eigenvalues *before* rotation and skipped the
-      within-factor normalisation, which is a different formula (M-04).
+      rotation. Those weights sum to 1 without renormalisation — using the
+      eigenvalues *before* rotation and skipping the within-factor
+      normalisation would be a different formula.
       ``Σ_m V_m`` runs over the factors that actually receive a metric, so
       the unit sum holds even when a retained axis attracts none.
 
@@ -499,7 +500,8 @@ class AutoWeightingReport:
     max_weight: float
 
 
-# Ordre de repli de la méta-pondération (S-1.5, étape 6)
+# Ordre de repli de la méta-pondération en cas de candidat dégénéré, du schéma
+# le plus structurant au plus neutre
 _AUTO_FALLBACK_ORDER: Tuple[str, ...] = ("pca_oecd", "critic", "entropy", "equal")
 
 
@@ -513,7 +515,7 @@ def auto_weights(
     redundancy_rho: float = 0.3,
     max_weight: float = 0.6,
 ) -> Tuple[np.ndarray, AutoWeightingReport]:
-    """Select the shared weighting scheme best suited to the group (S-1.5).
+    """Select the shared weighting scheme best suited to the group.
 
     A **heuristic**, not a result: it formalises the reading order an analyst
     would follow — a genuine factorial structure justifies the OECD/JRC
@@ -533,7 +535,7 @@ def auto_weights(
        ``pca_oecd → critic → entropy → equal``.
 
     ``bod`` is deliberately out of the selection: it produces one weight
-    vector *per product*, not a shared one (D-04).
+    vector *per product*, not a shared one.
 
     Args:
         X: Metric matrix of shape ``(n, d)``, oriented and normalised as the
@@ -577,8 +579,8 @@ def auto_weights(
             max_weight=1.0,
         )
 
-    # Diagnostics sur la matrice standardisée (invariants d'échelle, mais la
-    # convention de S-1.5 est explicite)
+    # Diagnostics sur la matrice standardisée : ils sont invariants d'échelle,
+    # la standardisation explicite ne fait que fixer la convention
     center = X.mean(axis=0)
     spread = X.std(axis=0)
     Z = (X - center) / np.where(spread > 0, spread, 1.0)
@@ -707,7 +709,7 @@ def _restriction_rows(
         if delta <= 0.0:
             raise ValueError(
                 f"delta must be > 0 for the 'shares' restriction (got {delta}): "
-                "a null coordinate would otherwise force a null score (M-03)."
+                "a null coordinate would otherwise force a null score."
             )
         shifted = x_o + delta
         lower = kappa / d
@@ -784,11 +786,11 @@ def benefit_of_doubt_weights(
 
     Each product is scored under the weighting that makes it *as vulnerable
     as possible*, subject to that same weighting never scoring another
-    product above 1 (algorithm 3 of the note). Without any restriction the
+    product above 1. Without any restriction the
     programme puts all the weight on the single metric a product happens to
     shine on, hence the two variants below.
 
-    Restrictions (M-03 / D-05):
+    Restrictions:
 
     * ``"assurance_region"`` (default) -- bounded weight *ratios*,
       ``w_j / w_k`` in ``[1/rho, rho]`` for every pair, written as the linear
@@ -799,7 +801,7 @@ def benefit_of_doubt_weights(
       ``kappa/d <= w_j x_oj / sum_k w_k x_ok <= 1/(kappa d)``, applied to
       ``x_o + delta``. On raw min-max data those restrictions force a null
       score on every product holding a zero -- that is, at least the argmin of
-      every column (M-03); the floor ``delta > 0`` is what makes the variant
+      every column; the floor ``delta > 0`` is what makes the variant
       usable at all and is a genuine **sensitivity parameter**, not a
       numerical detail: the smaller it is, the closer the behaviour to the
       degenerate one.
@@ -862,7 +864,8 @@ def benefit_of_doubt_weights(
             "(apply a min-max or rank normalisation first)."
         )
     n, d = X.shape
-    # Front exact uniquement : le front epsilon (M-02) n'est pas valide ici
+    # Front exact uniquement : le front epsilon n'est qu'un sous-ensemble
+    # représentatif et ne garantit pas d'atteindre le maximum d'une forme linéaire
     constraint_rows = X[pareto_front(X)] if restrict_to_front else X
 
     # Programmes independants d'un produit a l'autre : parallelisation possible
@@ -903,7 +906,7 @@ def dirichlet_weights(
     """Draw weight vectors uniformly on the simplex, ``w ~ Dir(1, ..., 1)``.
 
     The exact formalisation of "no ability to rank the criteria" — the
-    building block of the SMAA protocol (§6.4 / algorithm 5 of the note).
+    building block of the SMAA protocol.
 
     Args:
         d: Number of metrics (simplex dimension).

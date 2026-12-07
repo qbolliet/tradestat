@@ -3,8 +3,8 @@
 Monotonie stricte sur les paires dominantes (somme pondérée, moyenne
 géométrique, TOPSIS, VIKOR, rang moyen), monotonie faible du quantile de
 cône, non-monotonie construite de l'indice MPI, validation ``X >= 0`` de la
-moyenne géométrique (I-07) et équivalence de la projection blanchie à la
-projection brute sur nuage gaussien isotrope (A-04).
+moyenne géométrique et équivalence de la projection blanchie à la
+projection brute sur nuage gaussien isotrope.
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ def test_topsis_scores_lie_in_unit_interval(X_minmax: np.ndarray) -> None:
 
 
 def test_geometric_mean_rejects_centered_data(X_uniform: np.ndarray) -> None:
-    """I-07 : sur des données centrées-réduites (valeurs négatives), la moyenne
+    """Sur des données centrées-réduites (valeurs négatives), la moyenne
     géométrique lève ``ValueError`` plutôt que de produire des ``NaN``."""
     Z = (X_uniform - X_uniform.mean(axis=0)) / X_uniform.std(axis=0)
     with pytest.raises(ValueError):
@@ -95,7 +95,7 @@ def test_geometric_mean_rejects_centered_data(X_uniform: np.ndarray) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# MPI : non-monotonie (M-08, propriété 1.5 de la note)
+# MPI : non-monotonie (effet intrinsèque de la pénalité de déséquilibre)
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -156,7 +156,7 @@ def test_mahalanobis_warns_when_weights_supplied() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# VIKOR (A-03)
+# VIKOR
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -202,7 +202,7 @@ def test_vikor_rejects_out_of_range_compromise() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Score de rang moyen (A-02)
+# Score de rang moyen
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -244,7 +244,7 @@ def test_rank_mean_averages_ties() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Projection blanchie orientée (A-04)
+# Projection blanchie orientée
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -260,7 +260,7 @@ def _isotropic_cloud(n: int, d: int) -> np.ndarray:
 
 
 def test_whitened_projection_matches_plain_projection_when_isotropic() -> None:
-    """A-04 : sur un nuage isotrope, ``Σ^{-1/2}`` est l'identité et le score se
+    """Sur un nuage isotrope, ``Σ^{-1/2}`` est l'identité et le score se
     réduit à la projection brute sur la direction de l'idéal, c'est-à-dire à la
     somme des coordonnées (``τ > 0.99``, l'écart résiduel étant celui du pôle
     idéal empirique à la première bissectrice)."""
@@ -302,7 +302,7 @@ def test_inverse_sqrt_squares_back_to_the_precision() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Mahalanobis : centre de référence (M-06)
+# Mahalanobis : centre de référence
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -328,7 +328,7 @@ def test_mahalanobis_rejects_unknown_center() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Quantile de cône (A-01)
+# Quantile de cône
 # ──────────────────────────────────────────────────────────────────────
 
 

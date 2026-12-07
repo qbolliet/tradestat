@@ -1,8 +1,8 @@
 """Tests du prétraitement (``tradestat.trade.aggregation.preprocessing``).
 
 Polarité, winsorisation, normalisations (rang, médiane/MAD) et diagnostics de
-corrélation (KMO, Bartlett). I-11 est corrigé : ``Winsorizer(quantile=None)``
-est l'identité, et c'est désormais le défaut (M-08 / D-12).
+corrélation (KMO, Bartlett). ``Winsorizer(quantile=None)`` est l'identité, et
+c'est le défaut : un plafonnement créerait des ex æquo au sommet.
 """
 
 from __future__ import annotations
@@ -93,7 +93,7 @@ def test_winsorizer_preserves_order_below_the_cap() -> None:
 
 
 def test_winsorizer_none_quantile_is_identity(X_uniform: np.ndarray) -> None:
-    """I-11 : ``Winsorizer(quantile=None)`` est une identité, et le défaut."""
+    """``Winsorizer(quantile=None)`` est une identité, et le défaut."""
     out = Winsorizer(quantile=None).fit_transform(X_uniform)
     np.testing.assert_array_equal(out, X_uniform)
     np.testing.assert_array_equal(Winsorizer().fit_transform(X_uniform), X_uniform)
@@ -203,8 +203,9 @@ def test_kmo_and_bartlett_separate_structured_from_independent(
 
 
 def test_split_frame_propagates_missing_values(df_metrics_toy) -> None:
-    """I-16 : ``split_frame`` transmet les ``NaN`` tels quels ; en aval un
-    estimateur sklearn les rejette (le runner devra filtrer par méthode)."""
+    """``split_frame`` transmet les ``NaN`` tels quels ; en aval un
+    estimateur sklearn les rejette (le filtrage des lignes complètes revient à
+    l'appelant, méthode par méthode)."""
     config = AggregationConfig(
         id_columns=("id",), metric_columns=("HHI", "CDI2", "CDI3")
     )

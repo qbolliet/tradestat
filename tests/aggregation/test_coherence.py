@@ -1,12 +1,12 @@
 """Tests du runner de cohérence (``tradestat.trade.aggregation.coherence``).
 
 ``run_coherence`` est une fonction pure : table de cellules + table longue de
-scores (S-2.4) → table longue de diagnostics (S-2.6, familles ``metrics`` et
-``methods``) et rapport (S-2.7). Les tests partent de la sortie de
-``run_synthesis`` sur la table jouet ``df_synthesis_toy`` et vérifient le
-contrat de sortie (colonnes, sentinelles, clé primaire), la présence de chaque
-statistique de S-2.5.a et S-2.5.b, les bornes mathématiques, l'absence de
-valeur non finie et le leave-one-metric-out. Aucun test ne dépend de ``jax``.
+scores → table longue de diagnostics (familles ``metrics`` et ``methods``) et
+rapport. Les tests partent de la sortie de ``run_synthesis`` sur la table jouet
+``df_synthesis_toy`` et vérifient le contrat de sortie (colonnes, sentinelles,
+clé primaire), la présence de chaque statistique attendue des deux familles,
+les bornes mathématiques, l'absence de valeur non finie et le
+leave-one-metric-out. Aucun test ne dépend de ``jax``.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ from tradestat.trade.aggregation.synthesis import (
     run_synthesis,
 )
 
-# Clé primaire de la table longue de diagnostics (S-2.6)
+# Clé primaire de la table longue de diagnostics
 PRIMARY_KEY = [
     "freq",
     "flow",
@@ -47,7 +47,7 @@ PRIMARY_KEY = [
     "item_b",
 ]
 
-# Colonnes de la table, dans l'ordre exact de S-2.6
+# Colonnes de la table, dans l'ordre exact attendu : clé puis valeur et effectif
 DIAGNOSTIC_SCHEMA = [*PRIMARY_KEY, "value", "n"]
 
 # Configuration réduite : huit méthodes, tirages courts, bootstrap au global
@@ -62,7 +62,7 @@ _METHODS = (
     MethodSpec(name="mpi", kind="mpi"),
 )
 
-# Statistiques attendues de la famille `metrics` (S-2.5.a)
+# Statistiques attendues de la famille `metrics`
 METRICS_STATISTICS = (
     "spearman",
     "kendall_tau_b",
@@ -77,7 +77,7 @@ METRICS_STATISTICS = (
     "n_complete",
 )
 
-# Statistiques attendues de la famille `methods` (S-2.5.b), hors ellipticité
+# Statistiques attendues de la famille `methods`, hors ellipticité
 METHODS_STATISTICS = (
     "kendall_tau_b",
     "weighted_tau",
@@ -178,16 +178,16 @@ def _run(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Contrat de sortie (S-2.6)
+# Contrat de sortie
 # ──────────────────────────────────────────────────────────────────────
 
 
 def test_schema_and_sentinels(_run) -> None:
-    """Colonnes exactement celles de S-2.6, sentinelles jamais nulles."""
+    """Colonnes exactement celles attendues, sentinelles jamais nulles."""
     df_diagnostics, _ = _run
     assert list(df_diagnostics.columns) == DIAGNOSTIC_SCHEMA
     assert set(df_diagnostics["family"]) <= set(COHERENCE_FAMILIES)
-    # Aucune valeur nulle sur les colonnes de la clé primaire (S-2.6)
+    # Aucune valeur nulle sur les colonnes de la clé primaire
     assert not df_diagnostics[PRIMARY_KEY].isna().any().any()
 
     # La colonne de groupe non identifiante porte la sentinelle 'ALL'
@@ -201,7 +201,7 @@ def test_schema_and_sentinels(_run) -> None:
 
 
 def test_primary_key_is_unique(_run) -> None:
-    """La clé primaire de S-2.6 ne porte aucun doublon."""
+    """La clé primaire de la table de diagnostics ne porte aucun doublon."""
     df_diagnostics, _ = _run
     assert int(df_diagnostics.duplicated(subset=PRIMARY_KEY).sum()) == 0
 
@@ -227,13 +227,13 @@ def test_volumetry_rows_always_emitted(_run) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Présence et bornes des statistiques (S-2.5)
+# Présence et bornes des statistiques
 # ──────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("statistic", METRICS_STATISTICS)
 def test_metrics_statistic_present(_run, statistic: str) -> None:
-    """Chaque statistique du tableau S-2.5.a est émise au moins une fois."""
+    """Chaque statistique de la famille `metrics` est émise au moins une fois."""
     df_diagnostics, _ = _run
     family = df_diagnostics[df_diagnostics["family"] == "metrics"]
     assert (family["statistic"] == statistic).any()
@@ -241,7 +241,7 @@ def test_metrics_statistic_present(_run, statistic: str) -> None:
 
 @pytest.mark.parametrize("statistic", METHODS_STATISTICS)
 def test_methods_statistic_present(_run, statistic: str) -> None:
-    """Chaque statistique du tableau S-2.5.b est émise au moins une fois."""
+    """Chaque statistique de la famille `methods` est émise au moins une fois."""
     df_diagnostics, _ = _run
     family = df_diagnostics[df_diagnostics["family"] == "methods"]
     assert (family["statistic"] == statistic).any()
@@ -315,7 +315,7 @@ def test_pareto_front_share_expected_formula() -> None:
 
 
 def test_lomo_covers_every_metric(_run, _synthesis_config: SynthesisConfig) -> None:
-    """`lomo=True` rapporte un `lomo_tau` par méthode listée et par métrique (Q5)."""
+    """`lomo=True` rapporte un `lomo_tau` par méthode listée et par métrique."""
     df_diagnostics, _ = _run
     lomo = df_diagnostics[df_diagnostics["statistic"] == "lomo_tau"]
     assert set(lomo["item_a"]) == {"rank_mean"}
@@ -337,7 +337,7 @@ def test_lomo_disabled_emits_nothing(
 
 
 def test_ellipticity_absent_without_kantorovich(_run) -> None:
-    """Sans méthode `kantorovich`, l'ellipticité est absente sans lever (D-07)."""
+    """Sans méthode `kantorovich`, l'ellipticité est absente sans lever."""
     df_diagnostics, _ = _run
     assert not df_diagnostics["statistic"].str.startswith("ellipticity_").any()
 
@@ -386,12 +386,12 @@ def test_degenerate_group_skips_undefined_statistics(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Rapport (S-2.7) et pureté (D-17)
+# Rapport et pureté
 # ──────────────────────────────────────────────────────────────────────
 
 
 def test_report_metrics_are_finite(_run, _synthesis_config: SynthesisConfig) -> None:
-    """`to_metrics()` est sans NaN ni infini et couvre chaque niveau (S-2.7)."""
+    """`to_metrics()` est sans NaN ni infini et couvre chaque niveau."""
     _, report = _run
     metrics = report.to_metrics()
     assert all(np.isfinite(value) for value in metrics.values())
@@ -408,7 +408,7 @@ def test_runner_is_pure(
     _synthesis_config: SynthesisConfig,
     _coherence_config: CoherenceConfig,
 ) -> None:
-    """Les tables d'entrée ne sont pas modifiées par l'exécution (D-17)."""
+    """Les tables d'entrée ne sont pas modifiées par l'exécution."""
     df_scores, df_fit, _ = run_synthesis(df_synthesis_toy, _synthesis_config)
     metrics_before, scores_before = df_synthesis_toy.copy(), df_scores.copy()
     run_coherence(

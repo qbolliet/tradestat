@@ -1,10 +1,10 @@
 """Tests du runner de synthèse (``tradestat.trade.aggregation.synthesis``).
 
 ``run_synthesis`` est une fonction pure : table de cellules → table longue de
-scores (S-2.4), diagnostics d'ajustement (S-2.5.c) et rapport (S-2.7). Les
-tests vérifient le contrat de sortie (colonnes, clé primaire, sentinelles), les
-règles de saut (D-15, ``min_group_size``) et la cohérence rang / score par
-groupe (D-16). Aucun test ne dépend de ``jax``.
+scores, diagnostics d'ajustement et rapport. Les tests vérifient le contrat de
+sortie (colonnes, clé primaire, sentinelles), les règles de saut (lignes
+incomplètes, ``min_group_size``) et la cohérence rang / score par groupe. Aucun
+test ne dépend de ``jax``.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from tradestat.trade.aggregation.synthesis import (
     score_columns,
 )
 
-# Clé primaire de la table des scores (S-2.4)
+# Clé primaire de la table des scores
 PRIMARY_KEY = [
     "freq",
     "flow",
@@ -80,7 +80,7 @@ def _run(df_synthesis_toy: pd.DataFrame, _config: SynthesisConfig):
 
 
 def test_group_keys_and_levels() -> None:
-    """Un groupe par produit, par pays, puis un groupe unique (D-09)."""
+    """Un groupe par produit, par pays, puis un groupe unique."""
     config = SynthesisConfig()
     assert LEVELS == ("by_product", "by_reporter", "global")
     assert group_keys("by_product", config) == ("product",)
@@ -106,12 +106,12 @@ def test_iter_groups_partitions_the_context(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Contrat de sortie (S-2.4)
+# Contrat de sortie
 # ──────────────────────────────────────────────────────────────────────
 
 
-def test_scores_carry_the_s24_columns(_run, _config: SynthesisConfig) -> None:
-    """Colonnes exactement celles de S-2.4, dans l'ordre."""
+def test_scores_carry_the_expected_columns(_run, _config: SynthesisConfig) -> None:
+    """Colonnes exactement celles de ``score_columns``, dans l'ordre."""
     df_scores, _, _ = _run
     assert list(df_scores.columns) == list(score_columns(_config))
     for level in LEVELS:
@@ -120,7 +120,7 @@ def test_scores_carry_the_s24_columns(_run, _config: SynthesisConfig) -> None:
 
 
 def test_primary_key_is_unique(_run, df_synthesis_toy: pd.DataFrame) -> None:
-    """Une ligne par cellule x méthode, clé primaire unique (S-2.4)."""
+    """Une ligne par cellule x méthode, clé primaire unique."""
     df_scores, _, _ = _run
     assert not df_scores.duplicated(PRIMARY_KEY).any()
     n_methods = len(_METHODS) + 2  # deux pseudo-méthodes de consensus
@@ -134,7 +134,7 @@ def test_consensus_pseudo_methods_are_present(_run) -> None:
     assert f"{CONSENSUS_PREFIX}borda" in methods
     assert f"{CONSENSUS_PREFIX}copeland" in methods
     assert f"{CONSENSUS_PREFIX}kemeny" not in methods
-    # Score du consensus : opposé du rang (D-16)
+    # Score du consensus : opposé du rang (convention « plus élevé = plus vulnérable »)
     consensus = df_scores[df_scores["method"] == f"{CONSENSUS_PREFIX}borda"]
     scored = consensus.dropna(subset=["rank_global"])
     assert not scored.empty
@@ -142,7 +142,7 @@ def test_consensus_pseudo_methods_are_present(_run) -> None:
 
 
 def test_rank_matches_score_within_every_group(_run, _config: SynthesisConfig) -> None:
-    """Par groupe et par méthode, ``rank = rankdata(-score)`` (D-16)."""
+    """Par groupe et par méthode, ``rank = rankdata(-score)``."""
     df_scores, _, _ = _run
     context = list(_config.context_columns)
     for level in LEVELS:
@@ -158,7 +158,7 @@ def test_rank_matches_score_within_every_group(_run, _config: SynthesisConfig) -
 def test_incomplete_rows_are_not_scored(
     _run, df_synthesis_toy: pd.DataFrame, _config: SynthesisConfig
 ) -> None:
-    """D-15 : une cellule incomplète reçoit ``NaN`` en score et en rang."""
+    """Une cellule incomplète reçoit ``NaN`` en score et en rang."""
     df_scores, df_fit, _ = _run
     incomplete = df_synthesis_toy[df_synthesis_toy["WORLD_HHI"].isna()]
     assert not incomplete.empty
@@ -167,7 +167,7 @@ def test_incomplete_rows_are_not_scored(
     for level in LEVELS:
         assert real_methods[f"score_{level}"].isna().all()
         assert real_methods[f"rank_{level}"].isna().all()
-    # Le nombre de lignes exclues est rapporté (S-2.5.c)
+    # Le nombre de lignes exclues est rapporté
     assert "n_skipped_incomplete" in set(df_fit["statistic"])
 
 
@@ -186,7 +186,7 @@ def test_group_size_columns_count_the_scored_rows(_run) -> None:
 def test_method_below_min_group_size_is_skipped(_run) -> None:
     """Sous ``min_group_size``, la méthode est sautée avec sa ligne de diagnostic."""
     df_scores, df_fit, report = _run
-    # `critic_sum` (défaut S-1.4 : 30) ne peut pas être ajustée sur 3 pays
+    # `critic_sum` (défaut du registre : 30) ne peut pas être ajustée sur 3 pays
     critic = df_scores[df_scores["method"] == "critic_sum"]
     assert critic["score_by_product"].isna().all()
     assert critic["n_by_product"].notna().all()
@@ -207,7 +207,7 @@ def test_alert_column_is_nullable_boolean(_run) -> None:
 
 
 def test_bootstrap_bounds_are_filled_where_requested(_run) -> None:
-    """D-08 : bornes de rang renseignées pour les méthodes et niveaux demandés."""
+    """Bornes de rang renseignées pour les méthodes et niveaux demandés."""
     df_scores, _, _ = _run
     critic = df_scores[df_scores["method"] == "critic_sum"]
     bounded = critic.dropna(subset=["rank_low_global"])
@@ -218,12 +218,12 @@ def test_bootstrap_bounds_are_filled_where_requested(_run) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Diagnostics (S-2.6) et rapport (S-2.7)
+# Diagnostics et rapport
 # ──────────────────────────────────────────────────────────────────────
 
 
 def test_fit_diagnostics_shape_and_sentinels(_run, _config: SynthesisConfig) -> None:
-    """Format long S-2.6, famille ``fit``, sentinelles ``'ALL'`` et ``''``."""
+    """Format long des diagnostics, famille ``fit``, sentinelles ``'ALL'`` et ``''``."""
     _, df_fit, _ = _run
     expected = [
         *_config.context_columns,
@@ -249,7 +249,7 @@ def test_fit_diagnostics_shape_and_sentinels(_run, _config: SynthesisConfig) -> 
 
 
 def test_auto_selection_is_reported(_run) -> None:
-    """La méta-pondération (A-05) persiste son schéma retenu."""
+    """La méta-pondération ``auto`` rapporte son schéma retenu."""
     _, df_fit, _ = _run
     selections = df_fit[df_fit["statistic"].str.startswith("auto_selected__")]
     assert not selections.empty
@@ -258,7 +258,7 @@ def test_auto_selection_is_reported(_run) -> None:
 
 
 def test_report_metrics_are_finite(_run) -> None:
-    """``to_metrics()`` ne renvoie ni ``NaN`` ni infini (contrainte MLflow)."""
+    """``to_metrics()`` ne renvoie ni ``NaN`` ni infini (contrainte du suivi)."""
     _, _, report = _run
     metrics = report.to_metrics()
     assert metrics["synthesis.n_contexts"] == 2.0

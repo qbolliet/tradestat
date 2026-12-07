@@ -1,6 +1,6 @@
 """Comparison and robustness protocol, and consensus rankings.
 
-Implements §6 of the methodological note: nothing guarantees that the
+Nothing guarantees that the
 scores produced by different weighting/aggregation choices agree, and that
 disagreement carries the most useful information — it delimits what the
 result owes to the data from what it owes to the methodological choice. Five
@@ -17,10 +17,10 @@ questions structure the protocol:
 * Q5 — is the score reducible to a single metric?
   (:func:`leave_one_metric_out`).
 
-:func:`compute_coherence_report` assembles the whole dashboard (algorithm 6
-of the note) into a :class:`CoherenceReport`, alongside the three
-weight-independent consensus rankings of §6.6 (:func:`borda_rank`,
-:func:`copeland_rank`, :func:`kemeny_rank`).
+:func:`compute_coherence_report` assembles the whole dashboard into a
+:class:`CoherenceReport`. The module also provides three weight-independent
+consensus rankings (:func:`borda_rank`, :func:`copeland_rank`,
+:func:`kemeny_rank`).
 
 Every ranking here follows the "rank 1 = most vulnerable" convention — the
 opposite of the "higher score = more vulnerable" convention used by
@@ -95,7 +95,7 @@ def weighted_tau_matrix(
     hyperbolic weight in the ranks of its two elements, so a disagreement
     among the most vulnerable products weighs far more than one deep in the
     tail — the same concern as the RBO, but symmetric and free of any depth
-    parameter (A-06). Reported alongside :func:`kendall_tau_b_matrix`, whose
+    parameter. Reported alongside :func:`kendall_tau_b_matrix`, whose
     uniform weighting answers the different, global question.
 
     Args:
@@ -277,7 +277,7 @@ class ViolationRates:
 
     Counting an equality as an inversion penalises every method producing
     legitimate ties (benefit of the doubt saturating at 1, discrete scores),
-    which is why the two are reported separately (M-10): only ``strict > 0``
+    which is why the two are reported separately: only ``strict > 0``
     invalidates a score on its own, ``tie > 0`` merely measures how much of
     the dominance order the score leaves undecided.
 
@@ -354,8 +354,8 @@ def dominance_violation_rate(
 
     The one control resting on no convention, capable of invalidating a
     method on its own: a strict violation reverses a pair on which *every*
-    metric agrees. Equalities are reported apart (:class:`ViolationRates`,
-    M-10).
+    metric agrees. Equalities are reported apart
+    (:class:`ViolationRates`).
 
     The exact computation materialises the ``(n, n)`` dominance matrix, out
     of reach at the global level (``n ≈ 2·10⁵`` → 40 Gb). Above
@@ -414,7 +414,7 @@ def front_rank_summary(
 ) -> Tuple[float, float]:
     """Summarise where a score places the members of the Pareto front.
 
-    The control associated with the dominance check (§7.3 of the note): a
+    The control associated with the dominance check: a
     non-dominated product deserves a high rank, and a front member ranked
     3 000th signals a score whose weighting has neutralised the very metric
     on which that product stands out. Reported rather than enforced — a
@@ -464,17 +464,17 @@ def bootstrap_rank_stability(
 
     Each draw resamples the rows with replacement, **fits** the whole chain
     on the resample — *including the weights*, since that they are estimated
-    is precisely the point (§6.4 of the note) — then **scores and ranks the
-    original, complete population** (D-08). Ranking inside the resample
-    instead, as an earlier version did, produces ranks living on a different
-    support from draw to draw and leaves the products absent from a draw
-    without any rank at all; here every identifier receives exactly
-    ``n_boot`` comparable ranks.
+    is precisely the point — then **scores and ranks the original, complete
+    population**. Ranking inside the resample instead would produce ranks
+    living on a different support from draw to draw and leave the products
+    absent from a draw without any rank at all; here every identifier
+    receives exactly ``n_boot`` comparable ranks.
 
     Only the estimation uncertainty of the method is covered. The uncertainty
     of the metrics themselves (``x_ij`` measured with error) would require
-    per-cell standard errors, unavailable at the aggregation step (M-11), and
-    is documented as an extension rather than implemented.
+    per-cell standard errors, unavailable at the aggregation step (which only
+    reads the metric table, not the underlying flows), and is documented as an
+    extension rather than implemented.
 
     A rank is a statistic of the whole sample, and its interval reads as in
     the *league tables* literature (Goldstein & Spiegelhalter, 1996): a
@@ -556,7 +556,7 @@ class SmaaResult:
             the share of weight draws under which product ``i`` ranked
             ``r + 1``. Only the first ``k`` ranks are stored — a full
             ``(n, n)`` matrix reaches 200 Mb at ``n = 5 000`` and is out of
-            reach at the global level (I-09) — so a row sums to *at most* 1,
+            reach at the global level — so a row sums to *at most* 1,
             the missing mass being the draws placing the product beyond rank
             ``k``.
         central_weight: Array of shape ``(n, d)``; row ``i`` is the average
@@ -593,7 +593,7 @@ def smaa_rank_acceptability(
     weight vectors are drawn uniformly on the simplex
     (:func:`~tradestat.trade.aggregation.weights.dirichlet_weights`), the
     induced ranking is computed for each, and the rank distribution of every
-    product is accumulated (algorithm 5 of the note).
+    product is accumulated.
 
     Draws are processed in batches: the scores of a batch form an
     ``(n, T_b)`` matrix ranked column by column by a single ``argsort``, and
@@ -620,7 +620,7 @@ def smaa_rank_acceptability(
             instead of drawing a fresh one — how
             :class:`~tradestat.trade.aggregation.estimators.SmaaScorer`
             keeps the draws fixed between ``fit`` and ``predict``, and how the
-            same sample is shared with the cone quantile (A-01).
+            same sample is shared with the cone quantile.
 
     Returns:
         The :class:`SmaaResult` of the exploration.
@@ -701,8 +701,7 @@ def leave_one_metric_out(
 
     A metric whose removal changes nothing is either redundant or neutralised
     by the weighting; one whose removal upends everything carries the result
-    on its own — both situations call for an explicit comment (§6.5 of the
-    note).
+    on its own — both situations call for an explicit comment.
 
     Args:
         df_data: Wide metric table.
@@ -802,7 +801,7 @@ def copeland_rank(
     won minus duels lost — more robust to extreme rank values than Borda.
 
     Every duel of the group is an entry of an ``(n, n)`` vote matrix, out of
-    reach at the global level (I-17), hence the same preselection contract as
+    reach at the global level, hence the same preselection contract as
     :func:`kemeny_rank`: with ``top_n`` set, the duels are solved exactly on
     the ``top_n`` first products of the Borda consensus and the remainder
     keeps its Borda order, appended after that core.
@@ -856,9 +855,9 @@ def kemeny_rank(scores_by_method: Mapping[str, np.ndarray], *, top_n: int = 100)
     Minimises the total Kendall distance to every input ranking — the best
     axiomatically-grounded consensus, but NP-hard: solved by mixed-integer
     programming (``scipy.optimize.milp``) restricted to the ``top_n``
-    products of the Borda consensus, as the note recommends for large ``n``
-    (§6.6). Products outside the preselection keep their Borda order,
-    appended after the MILP-solved core.
+    products of the Borda consensus, which keeps large ``n`` tractable.
+    Products outside the preselection keep their Borda order, appended after
+    the MILP-solved core.
 
     Args:
         scores_by_method: Mapping of method name to its score vector.
@@ -967,19 +966,18 @@ class CoherenceReport:
     Attributes:
         tau_matrix: Pairwise Kendall τ_b between methods (Q1).
         weighted_tau_matrix: Pairwise weighted Kendall τ between methods,
-            hyperbolically weighted towards the top of the ranking (Q2,
-            A-06) — the parameter-free complement of the RBO.
+            hyperbolically weighted towards the top of the ranking (Q2) —
+            the parameter-free complement of the RBO.
         kendall_w: Kendall's coefficient of concordance across methods (Q1).
         violation_rate: :class:`ViolationRates` per method — strict
-            inversions and ties told apart (Q3, M-10).
+            inversions and ties told apart (Q3).
         front_rank: Per method, the ``(median_rank, max_rank)`` of the Pareto
             front members (:func:`front_rank_summary`).
-        consensus_rank: Borda-consensus rank, indexed like the input scores
-            (§6.6).
+        consensus_rank: Borda-consensus rank, indexed like the input scores.
         disputed_ids: Ids whose rank spread across methods exceeds
-            ``dispute_threshold`` — the note's own most informative output,
-            not a weakness: it names exactly the products needing individual
-            human review.
+            ``dispute_threshold`` — a most informative output, not a
+            weakness: it names exactly the products needing individual human
+            review.
         dispute_threshold: Rank spread actually used to flag a product,
             derived from the requested fraction of the group size.
     """
@@ -1001,7 +999,7 @@ class CoherenceReport:
 
         Returns:
             Mapping of dotted metric names to finite floats (``NaN`` and
-            infinite values dropped, e.g. for an MLflow tracker).
+            infinite values dropped, e.g. for a metric tracker).
 
         Examples:
             >>> rates = ViolationRates(strict=0.0, tie=0.25, n_pairs=4)
@@ -1041,7 +1039,7 @@ def compute_coherence_report(
     n_pairs_sample: int = 1_000_000,
     random_state: Optional[int] = None,
 ) -> CoherenceReport:
-    """Assemble the coherence dashboard of algorithm 6 from a set of scores.
+    """Assemble the coherence dashboard from a set of scores.
 
     Args:
         scores_by_method: Mapping of method name to its score series, every
@@ -1053,7 +1051,7 @@ def compute_coherence_report(
             spread flags a product as disputed. Expressed as a fraction and
             not as an absolute number of ranks, groups ranging from 27
             (reporters) to 2·10⁵ rows (global) — a 50-rank spread means
-            everything in the first and nothing in the second (M-10). The
+            everything in the first and nothing in the second. The
             effective threshold is ``max(1, round(dispute_fraction · n))``.
         front_mask: Boolean mask of the non-dominated products; computed with
             :func:`~tradestat.trade.aggregation.pareto.pareto_front_sweep`
@@ -1115,7 +1113,8 @@ def compute_coherence_report(
     ranks = np.column_stack(
         [stats.rankdata(-scores, method="average") for scores in arrays.values()]
     )
-    # Seuil de litige relatif à la taille du groupe, plancher d'un rang (I-08)
+    # Seuil de litige relatif à la taille du groupe, plancher d'un rang : un
+    # seuil absolu n'aurait pas le même sens d'un niveau d'agrégation à l'autre
     dispute_threshold = max(1, int(round(dispute_fraction * len(index))))
     spread = ranks.max(axis=1) - ranks.min(axis=1)
     disputed_ids = list(index[spread > dispute_threshold])

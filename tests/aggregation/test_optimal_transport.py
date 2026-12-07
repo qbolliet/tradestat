@@ -2,11 +2,11 @@
 
 La grille de référence est testable sans ``jax`` ; le solveur de Sinkhorn est
 ignoré proprement en son absence (marqueur ``requires_ott``). Les tests de
-grille figent la correction M-01/I-03 : les rayons suivent désormais la loi
-sphérique uniforme (``ρ ~ U[0, 1]``), pour laquelle les normes sont uniformes,
-et non plus la loi de Lebesgue de la boule (``ρ^{1/d}``, normes en Beta(d, 1)).
-Les tests du solveur couvrent la calibration conforme (M-07/A-08), le
-sous-échantillonnage (D-11) et le diagnostic d'ellipticité corrigé (I-10).
+grille figent la loi des rayons : par défaut la loi sphérique uniforme
+(``ρ ~ U[0, 1]``), pour laquelle les normes sont uniformes, et non la loi de
+Lebesgue de la boule (``ρ^{1/d}``, normes en Beta(d, 1)).
+Les tests du solveur couvrent la calibration conforme, le sous-échantillonnage
+et le diagnostic d'ellipticité.
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ def test_spherical_grid_is_reproducible() -> None:
 
 
 def test_spherical_grid_norms_are_uniform() -> None:
-    """M-01 : sous la loi sphérique uniforme, ``‖U‖ ~ U[0, 1]`` — c'est la cible
+    """Sous la loi sphérique uniforme, ``‖U‖ ~ U[0, 1]`` — c'est la cible
     qui rend légitime le test KS de convergence de la carte de transport."""
     grid = spherical_uniform_grid(4096, 6, seed=0)
     norms = np.linalg.norm(grid, axis=1)
@@ -72,8 +72,8 @@ def test_spherical_grid_norms_are_uniform() -> None:
 
 
 def test_lebesgue_grid_norms_follow_a_beta_law() -> None:
-    """M-01 : l'ancienne loi (``ρ^{1/d}``) donne des normes en Beta(d, 1), d'où le
-    rejet systématique du contrôle d'uniformité qu'elle provoquait."""
+    """La loi de Lebesgue (``ρ^{1/d}``) donne des normes en Beta(d, 1) : comme
+    cible de transport, elle ferait rejeter à tort le contrôle d'uniformité."""
     grid = spherical_uniform_grid(4096, 6, seed=0, radial="lebesgue")
     norms = np.linalg.norm(grid, axis=1)
     assert stats.kstest(norms, "uniform").pvalue < 0.01
@@ -124,7 +124,7 @@ def fitted_scorer(X_gaussian: np.ndarray) -> OrientedKantorovichScorer:
 def test_transported_norms_are_uniform(
     fitted_scorer: OrientedKantorovichScorer, X_gaussian: np.ndarray
 ) -> None:
-    """Le contrôle de convergence de l'algorithme 4 : sous la loi sphérique
+    """Contrôle de convergence de la carte : sous la loi sphérique
     uniforme, une carte convergée laisse les rangs uniformes sur ``[0, 1]``."""
     report = fitted_scorer.fit_report(X_gaussian)
     assert report.converged
@@ -140,7 +140,7 @@ def test_projection_score_orders_like_the_coordinate_sum(
     coordonnées.
 
     La concordance est forte mais bornée : le score center-outward exact vaut
-    ``h(r)/r · ⟨z, u*⟩`` (M-06), donc une modulation radiale de la projection,
+    ``h(r)/r · ⟨z, u*⟩``, donc une modulation radiale de la projection,
     dont le τ_b avec la somme plafonne à ``0,93`` même pour la carte exacte.
     """
     tau, _ = stats.kendalltau(
@@ -160,8 +160,9 @@ def test_direction_is_stable_across_pole_quantiles(
 
 @requires_ott
 def test_score_variants_are_consistent(X_gaussian: np.ndarray) -> None:
-    """Les trois variantes de §6.3 : le cône annule hors du cône, la modulation
-    pondère le rang par l'alignement, toutes deux restent dans ``[0, 1]``."""
+    """Variantes de score autres que la projection : le cône annule hors du cône,
+    la modulation pondère le rang par l'alignement, toutes deux restent dans
+    ``[0, 1]``."""
     for variant in ("cone", "modulated"):
         scorer = OrientedKantorovichScorer(
             epsilon=_TEST_EPSILON, score=variant
@@ -183,7 +184,7 @@ def test_score_variants_are_consistent(X_gaussian: np.ndarray) -> None:
 def test_alert_share_matches_the_nominal_level(
     X_gaussian: np.ndarray, alert_score: str
 ) -> None:
-    """M-07 : le seuil split-conforme est le ``⌈(1-α)(n_cal+1)⌉``-ième plus petit
+    """Le seuil split-conforme est le ``⌈(1-α)(n_cal+1)⌉``-ième plus petit
     score de non-conformité, donc la part d'alertes sur la calibration vaut ``α``."""
     scorer = OrientedKantorovichScorer(
         epsilon=_TEST_EPSILON, alpha=0.05, alert_score=alert_score
@@ -221,7 +222,7 @@ def test_fit_is_reproducible(X_gaussian: np.ndarray) -> None:
 
 @requires_ott
 def test_subsampling_bounds_the_sinkhorn_problem() -> None:
-    """D-11 : au-delà de ``fit_sample_size``, l'ajustement porte sur un
+    """Au-delà de ``fit_sample_size``, l'ajustement porte sur un
     sous-échantillon, tous les points restant transportés par lots."""
     X = np.random.default_rng(1).normal(size=(30_000, 3))
     scorer = OrientedKantorovichScorer(
@@ -243,7 +244,7 @@ def test_rejects_unknown_categorical_parameters(X_gaussian: np.ndarray) -> None:
 
 @requires_ott
 def test_scorer_follows_the_sklearn_estimator_api() -> None:
-    """``BaseEstimator`` : ``get_params`` et ``clone`` (I-03)."""
+    """``BaseEstimator`` : ``get_params`` et ``clone``."""
     from sklearn.base import clone
 
     scorer = OrientedKantorovichScorer(epsilon=0.02, score="modulated")
@@ -260,10 +261,10 @@ def test_scorer_follows_the_sklearn_estimator_api() -> None:
 def test_ellipticity_screen_compares_with_the_linear_counterparts(
     fitted_scorer: OrientedKantorovichScorer, X_gaussian: np.ndarray
 ) -> None:
-    """I-10/M-06 : sur un nuage gaussien, le rang center-outward est une
+    """Sur un nuage gaussien, le rang center-outward est une
     transformation monotone de la distance de Mahalanobis au centre robuste, et
     le score orienté coïncide avec la projection blanchie — les deux τ sont donc
-    élevés, ce qui *décrit* la redondance sans interdire le calcul (D-07)."""
+    élevés, ce qui *décrit* la redondance sans interdire le calcul."""
     screen = ellipticity_screen(
         X_gaussian, fitted_scorer, covariance_estimator="empirical"
     )

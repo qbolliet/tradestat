@@ -24,23 +24,23 @@ scikit-learn estimator::
     scores = pipeline.fit(X).predict(X)
 
 Three estimators live here, matching the three kinds of weighting of
-:mod:`~tradestat.trade.aggregation.weights` (M-05):
+:mod:`~tradestat.trade.aggregation.weights`:
 
 * :class:`WeightedAggregator` — shared **simplicial** weights plus an
-  aggregation function. ``fit`` now checks that the weights really are a point
-  of the simplex whenever the aggregation requires it, so the first-axis PCA
+  aggregation function. ``fit`` checks that the weights really are a point of
+  the simplex whenever the aggregation requires it, so the first-axis PCA
   *direction* (the ``"pca"`` key) is rejected here rather than silently fed to
-  TOPSIS or to a geometric mean (I-05).
+  TOPSIS or to a geometric mean.
 * :class:`PcaProjectionScorer` — the **direction**, applied to internally
   standardised data.
 * :class:`BenefitOfDoubtScorer` — the **individual** weightings, with the
-  ``fit``/``predict`` separation the bare function cannot offer (I-04).
+  ``fit``/``predict`` separation the bare function cannot offer.
 
 Two more estimators refuse to pick a weighting at all and explore the whole
 simplex instead, drawing it once at ``fit`` time so that ``predict`` stays
-reproducible: :class:`ConeQuantileScorer` (worst-case one-dimensional rank,
-A-01) and :class:`SmaaScorer` (share of admissible weightings placing the
-product in the top ``k``).
+reproducible: :class:`ConeQuantileScorer` (worst-case one-dimensional rank)
+and :class:`SmaaScorer` (share of admissible weightings placing the product in
+the top ``k``).
 """
 # Importation des modules
 from __future__ import annotations
@@ -65,12 +65,13 @@ WEIGHTING_REGISTRY: Dict[str, Callable[..., Any]] = {
     "pca": weights.pca_weights,
     # Pondération OCDE-JRC (renvoie un couple) : vecteur du simplexe
     "pca_oecd": lambda X, **kwargs: weights.pca_weights(X, rotate=True, **kwargs),
-    # Méta-sélection S-1.5 (renvoie un couple `(w, AutoWeightingReport)`)
+    # Méta-sélection selon les diagnostics du groupe (renvoie un couple
+    # `(w, AutoWeightingReport)`)
     "auto": weights.auto_weights,
     "equal": lambda X: np.full(X.shape[1], 1.0 / X.shape[1]),
 }
 
-# Agrégations exigeant un vecteur du simplexe (poids >= 0 de somme 1, M-05)
+# Agrégations exigeant un vecteur du simplexe (poids >= 0 de somme 1)
 _SIMPLEX_AGGREGATIONS = frozenset(
     {"weighted_sum", "geometric_mean", "rank_mean", "topsis", "vikor"}
 )
@@ -224,15 +225,14 @@ class WeightedAggregator(BaseEstimator):
                 f"The fitted weights hold a negative component (min = "
                 f"{float(weight.min()):.6g}); the aggregations "
                 f"{sorted(_SIMPLEX_AGGREGATIONS)} require non-negative weights "
-                "summing to 1 (M-05)."
+                "summing to 1."
             )
         total = float(weight.sum())
         if abs(total - 1.0) > _SIMPLEX_TOLERANCE:
             raise ValueError(
                 f"The fitted weights sum to {total:.12g} instead of 1 (tolerance "
                 f"{_SIMPLEX_TOLERANCE:g}); the aggregations "
-                f"{sorted(_SIMPLEX_AGGREGATIONS)} require a point of the simplex "
-                "(M-05)."
+                f"{sorted(_SIMPLEX_AGGREGATIONS)} require a point of the simplex."
             )
 
     # Prédiction : application de la fonction d'agrégation avec les poids ajustés
@@ -271,8 +271,7 @@ class DominanceCountScorer(BaseEstimator):
 
     Same ``fit``/``predict`` contract as :class:`WeightedAggregator`, so it
     drops into the same pipeline slot as a parameter-free baseline — the
-    note's own recommendation as the zero-cost, zero-assumption first step
-    of the workflow (§7).
+    recommended zero-cost, zero-assumption first step of an analysis.
 
     Examples:
         >>> import numpy as np
@@ -312,14 +311,14 @@ class DominanceCountScorer(BaseEstimator):
 
 # Estimateur sklearn de projection sur l'axe 1 de l'ACP
 class PcaProjectionScorer(BaseEstimator):
-    """Score by projection on the first principal axis (a *direction*, M-05).
+    """Score by projection on the first principal axis (a *direction*).
 
     The first-axis loadings are not a point of the simplex: they may be
     negative, and the score they define is a linear form on **standardised**
     data. Handing them to :class:`WeightedAggregator` would therefore be
     wrong twice over -- the aggregation would apply them to whatever
     normalisation the pipeline produced, and a geometric mean or TOPSIS would
-    silently accept negative weights (I-05). This estimator closes both
+    silently accept negative weights. This estimator closes both
     holes: it standardises internally at ``fit`` time and reuses the fitted
     centre and scale at ``predict`` time.
 
@@ -426,12 +425,12 @@ class BenefitOfDoubtScorer(BaseEstimator):
     """Score every product under its own most favourable weighting (BoD).
 
     ``fit`` memorises the rows that carry the non-domination constraints (the
-    exact Pareto front of the training matrix, D-05); ``predict`` solves one
+    exact Pareto front of the training matrix); ``predict`` solves one
     linear programme per row **against those fixed constraints**, so a
     product can be scored outside the sample that defined the frontier -- the
     ``fit``/``predict`` separation the bare
     :func:`~tradestat.trade.aggregation.weights.benefit_of_doubt_weights`
-    function does not offer (I-04).
+    function does not offer.
 
     Args:
         restriction: ``"assurance_region"`` (default), ``"shares"`` or
@@ -575,7 +574,7 @@ class BenefitOfDoubtScorer(BaseEstimator):
 
 # Estimateur sklearn du quantile de cône (Hamel & Kostner)
 class ConeQuantileScorer(BaseEstimator):
-    """Score by the empirical cone distribution function (A-01).
+    """Score by the empirical cone distribution function.
 
     The weight-free, fully non-compensatory counterpart of
     :class:`WeightedAggregator`: instead of committing to one weight vector,
@@ -709,7 +708,7 @@ class SmaaScorer(BaseEstimator):
     into a method in its own right: the score of a product is the share of
     admissible weightings under which it ranks within the top ``k`` — the
     statement fit for an administrative report, and a genuine
-    "higher = more vulnerable" score (D-16).
+    "higher = more vulnerable" score.
 
     As for :class:`ConeQuantileScorer`, the simplex sample is drawn once at
     ``fit`` time and reused by ``predict``. ``predict`` stores the full

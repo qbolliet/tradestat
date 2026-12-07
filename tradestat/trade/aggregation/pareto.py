@@ -1,15 +1,14 @@
 """Pareto dominance : ordering without a single coefficient.
 
-Implements §3 of the methodological note — the only construction entirely
-free of assumption. Two products are only ordered when *every* metric
-agrees; the salient object is the Pareto front, the set of products no other
+This is the only construction entirely free of assumption: no weight and no
+scale. Two products are only ordered when *every* metric agrees; the salient object is the Pareto front, the set of products no other
 product dominates on every metric at once.
 
 Every function expects ``X`` already oriented in positive polarity (see
 :class:`~tradestat.trade.aggregation.preprocessing.PolarityOrienter`):
 dominance is only meaningful once "higher = more vulnerable" holds uniformly.
 
-Choosing an implementation (M-18, A-07): each pair of routines below returns
+Choosing an implementation: each pair of routines below returns
 *identical* results, only the cost differs.
 
 ======================  =========================  ==============================  ================
@@ -23,13 +22,13 @@ Dominance count         :func:`dominance_count`    :func:`dominance_count_chunke
 
 The matrix-based routines are the readable reference and stay usable up to
 ``n ~ 10**4``; past that the boolean matrix alone weighs ``n^2`` bytes
-(``2 * 10**10`` at the global level of the pipeline) and only the sweep and
+(``2 * 10**10`` at the global comparison level) and only the sweep and
 chunked variants are viable. Sorting sweeps remove the quadratic memory
 outright for the front and the layers; the dominance count is inherently
 ``O(n^2 d)`` in time and is merely streamed block by block.
 
 The ε-relation is *not* a widened dominance cone — that relation is symmetric
-and excludes the global maximum from its own front (M-02). It selects a
+and excludes the global maximum from its own front. It selects a
 representative subset of the exact front in the sense of Laumanns et al.
 (2002); see :func:`epsilon_pareto_set`.
 """
@@ -58,12 +57,11 @@ def pareto_dominance_matrix(X: np.ndarray) -> np.ndarray:
     """Compute the pairwise Pareto-dominance boolean matrix.
 
     ``D[i, k]`` is ``True`` when product ``i`` dominates product ``k``:
-    at least as vulnerable on every metric, strictly more on at least one
-    (definition 1.4 of the note).
+    at least as vulnerable on every metric, strictly more on at least one.
 
     The relation is exact; there is no ε variant here. Widening the cone into
     ``x_i >= x_k - eps`` makes it symmetric for any two points closer than
-    ``eps``, so both are excluded from their own front (M-02). The ε
+    ``eps``, so both are excluded from their own front. The ε
     construction lives in :func:`epsilon_pareto_set` instead.
 
     Args:
@@ -120,14 +118,14 @@ def pareto_front(X: np.ndarray) -> np.ndarray:
 
 # Fonction de calcul du front exact par balayage (grands n)
 def pareto_front_sweep(X: np.ndarray) -> np.ndarray:
-    """Compute the exact Pareto front by a sorting sweep (A-07).
+    """Compute the exact Pareto front by a sorting sweep.
 
     Strict dominance strictly increases the sum of the coordinates, so a point
     can only be dominated by a point of *strictly greater* sum: sorting by
     decreasing sum and comparing each point to the front accumulated so far is
     exact. Costs ``O(n log n + n |F| d)`` in time and ``O(n)`` in memory,
     against ``O(n^2)`` memory for :func:`pareto_front` — the only viable
-    variant at the global level of the pipeline (``n ~ 2 * 10**5``).
+    variant at the global comparison level (``n ~ 2 * 10**5``).
 
     Duplicated rows all stay on the front, exactly as with
     :func:`pareto_front`: strict dominance requires a strict gain somewhere,
@@ -240,7 +238,7 @@ def epsilon_pareto_set(
     * the result is a subset of ``pareto_front(X)``, by construction;
     * with ``sort_key="sum"`` the row maximising the coordinate sum is
       processed first and is therefore always kept — the failure mode of the
-      relation this replaces (M-02), which excluded the global maximum;
+      widened dominance cone, which excludes the global maximum;
     * ``epsilon = 0`` recovers the exact front, up to duplicated rows: at
       ``epsilon = 0`` the relation degenerates into *weak* dominance, so two
       identical front rows eliminate each other whereas strict dominance keeps
@@ -331,10 +329,10 @@ def epsilon_pareto_front(
 ) -> np.ndarray:
     """Documented alias of :func:`epsilon_pareto_set`.
 
-    Kept for the public API of the package. Note the change of meaning against
-    earlier releases (M-02 / I-02): this is no longer a front computed under a
-    widened dominance cone — which was not an order and excluded the global
-    maximum — but a representative *subset* of the exact front.
+    Kept for the public API of the package. Despite its name, this is not a
+    front computed under a widened dominance cone — which is not an order and
+    excludes the global maximum — but a representative *subset* of the exact
+    front.
 
     Args:
         X: Metric matrix of shape ``(n, d)``, positive polarity.
@@ -363,8 +361,8 @@ def non_dominated_sort(X: np.ndarray) -> np.ndarray:
     """Peel off successive Pareto fronts, assigning a layer to every product.
 
     Layer 1 is the Pareto front itself; layer 2 is the front of what
-    remains once layer 1 is removed, and so on (algorithm 2 of the note,
-    NSGA-II's sorting procedure).
+    remains once layer 1 is removed, and so on (the non-dominated sorting
+    procedure of NSGA-II, Deb et al. 2002).
 
     Args:
         X: Metric matrix of shape ``(n, d)``, positive polarity.
@@ -400,7 +398,7 @@ def non_dominated_sort(X: np.ndarray) -> np.ndarray:
 def non_dominated_sort_sweep(
     X: np.ndarray, max_layers: Optional[int] = None
 ) -> np.ndarray:
-    """Peel off Pareto fronts by iterated sweeps (A-07).
+    """Peel off Pareto fronts by iterated sweeps.
 
     Same layers as :func:`non_dominated_sort` without the ``O(n^2)`` matrix:
     each layer is a :func:`pareto_front_sweep` over the rows not yet assigned.
@@ -448,9 +446,9 @@ def dominance_count(X: np.ndarray) -> np.ndarray:
     """Compute Goldberg's dominance count ``δ(i) = #dominated - #dominators``.
 
     A finer-grained, weight-free refinement of the partial order: if
-    ``x_i ≻ x_k`` then ``δ(i) > δ(k)``, so this score satisfies the
-    monotonicity property by construction (property 1.5 of the note) and can
-    be used directly as a Pareto-consistent baseline aggregation.
+    ``x_i ≻ x_k`` then ``δ(i) > δ(k)``, so this score is monotone with
+    respect to dominance by construction and can be used directly as a
+    Pareto-consistent baseline aggregation.
 
     Reference implementation, ``O(n^2)`` in memory. See
     :func:`dominance_count_chunked` for the identical result at
@@ -478,7 +476,7 @@ def dominance_count(X: np.ndarray) -> np.ndarray:
 def dominance_count_chunked(
     X: np.ndarray, chunk_size: int = 2048, progress: bool = False
 ) -> np.ndarray:
-    """Compute the dominance count block by block (A-07).
+    """Compute the dominance count block by block.
 
     The count is inherently ``O(n^2 d)`` in time — every pair must be compared
     — but it need not be *stored*: each block of ``chunk_size`` rows is
@@ -590,7 +588,7 @@ def _rank_normalize(X: np.ndarray) -> np.ndarray:
 
 # Transformateur de regroupement des métriques redondantes
 class MetricReducer(BaseEstimator, TransformerMixin):
-    """Group redundant metrics and replace each group by a sub-index (M-19).
+    """Group redundant metrics and replace each group by a sub-index.
 
     Hierarchical clustering on the dissimilarity ``1 - |ρ^S|`` built from the
     Spearman correlation matrix, then each group is replaced by the mean of
@@ -734,10 +732,10 @@ SCORE_REGISTRY = frozenset({"dominance_depth", "dominance_count"})
 
 # Estimateur sklearn du front, des couches et du comptage de dominance
 class ParetoScorer(BaseEstimator):
-    """Pareto front, ε-front, layers and dominance count as one estimator (D-03).
+    """Pareto front, ε-front, layers and dominance count as one estimator.
 
-    The weight-free, assumption-free first step of the workflow (§7 of the
-    note), packaged with the large-``n`` algorithms of A-07: above
+    The weight-free, assumption-free first step of an aggregation workflow,
+    packaged with the large-``n`` algorithms: above
     ``large_n_threshold`` rows the dominance count switches to
     :func:`dominance_count_chunked` automatically, and the front is always
     computed by sweep. Every threshold is a constructor argument — nothing is
@@ -748,8 +746,8 @@ class ParetoScorer(BaseEstimator):
             ``"dominance_depth"`` (``δ / (n - 1)``) or ``"dominance_count"``.
         epsilon: ``None`` disables the ε-front, and :meth:`alert` then returns
             the exact front. A scalar is a *multiplier* of the robust column
-            scale selected by ``epsilon_scale`` (D-03 recommends
-            ``0.1 · MAD``). A ``(d',)`` array is used as an absolute
+            scale selected by ``epsilon_scale`` (``0.1``, i.e. ``0.1 · MAD``
+            with the default scale, is a usual choice). A ``(d',)`` array is used as an absolute
             per-metric tolerance, ``d'`` being the reduced dimension.
         epsilon_scale: Key of :data:`EPSILON_SCALE_REGISTRY`, used when
             ``epsilon`` is a scalar.
@@ -843,7 +841,8 @@ class ParetoScorer(BaseEstimator):
                     f"Unknown epsilon_scale {self.epsilon_scale!r}. "
                     f"Available: {sorted(EPSILON_SCALE_REGISTRY)}."
                 )
-            # Multiplicateur d'une échelle robuste, colonne par colonne (M-02)
+            # Multiplicateur d'une échelle robuste, colonne par colonne : tolérance
+            # proportionnée à la dispersion propre de chaque métrique
             scale = np.atleast_1d(
                 np.asarray(
                     EPSILON_SCALE_REGISTRY[self.epsilon_scale](X_reduced), dtype=float

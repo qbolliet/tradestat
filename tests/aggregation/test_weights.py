@@ -1,8 +1,7 @@
 """Tests des pondérations endogènes (``tradestat.trade.aggregation.weights``).
 
 Entropie, CRITIC, ACP (direction et variante OCDE), méta-pondération ``auto``,
-tirage de Dirichlet et *benefit of the doubt*. Les ``xfail`` I-04 et I-06 ont
-été retirés : les correctifs correspondants sont désormais attendus.
+tirage de Dirichlet et *benefit of the doubt*.
 """
 
 from __future__ import annotations
@@ -43,7 +42,7 @@ def test_entropy_weights_zero_for_constant_nonzero_column() -> None:
 
 
 def test_entropy_weights_zero_for_null_column(recwarn: pytest.WarningsRecorder) -> None:
-    """M-12 : une colonne identiquement nulle (colonne constante après min–max)
+    """Une colonne identiquement nulle (colonne constante après min–max)
     reçoit un poids nul, sans avertissement numpy."""
     X = np.array([[0.0, 0.0], [0.5, 0.0], [1.0, 0.0]])
     with np.errstate(all="raise"):
@@ -86,7 +85,7 @@ def test_critic_down_weights_a_redundant_metric() -> None:
 
 
 def test_critic_weights_handle_constant_column(X_with_constant_column: np.ndarray) -> None:
-    """I-06 : une colonne constante donne un poids nul, pas ``NaN`` partout."""
+    """Une colonne constante donne un poids nul, pas ``NaN`` partout."""
     weights = critic_weights(X_with_constant_column)
     assert not np.any(np.isnan(weights))
     assert weights[1] == pytest.approx(0.0)
@@ -101,7 +100,7 @@ def test_critic_weights_uniform_when_every_column_is_constant() -> None:
 
 
 def test_critic_abs_corr_treats_anticorrelation_as_redundancy() -> None:
-    """M-13 : avec ``abs_corr=True``, une métrique fortement anticorrélée n'est
+    """Avec ``abs_corr=True``, une métrique fortement anticorrélée n'est
     plus la plus « originale » du lot."""
     rng = np.random.default_rng(0)
     base = rng.random(300)
@@ -131,8 +130,8 @@ def test_critic_weights_reject_unknown_parameters(X_minmax: np.ndarray) -> None:
 def _oecd_factor_matrix() -> np.ndarray:
     """Structure à deux facteurs : quatre indicateurs sur ``f1``, un sur ``f2``.
 
-    Cas de l'exemple M-04 : le *Handbook* attribue ``w = 0,2`` à chacun des
-    cinq indicateurs. Le bruit propre est faible (5 % de la variance) pour que
+    Exemple de référence : la procédure du *Handbook* OCDE–JRC (Nardo et al.
+    2008) attribue ``w = 0,2`` à chacun des cinq indicateurs. Le bruit propre est faible (5 % de la variance) pour que
     les saturations après rotation soient proches de 1 et donc que
     ``V_1 ≈ 4`` et ``V_2 ≈ 1``, la structure idéalisée de l'exemple.
     """
@@ -158,7 +157,7 @@ def test_pca_simple_variant_returns_a_direction(_oecd_factor_matrix: np.ndarray)
 def test_pca_direction_is_invariant_to_the_input_scale(
     _oecd_factor_matrix: np.ndarray,
 ) -> None:
-    """I-05 : l'ACP porte sur la matrice de corrélation, donc le résultat ne
+    """L'ACP porte sur la matrice de corrélation, donc le résultat ne
     dépend ni du centrage ni de l'échelle des colonnes."""
     X = _oecd_factor_matrix
     standardised = (X - X.mean(axis=0)) / X.std(axis=0)
@@ -181,10 +180,11 @@ def test_pca_oecd_variant_is_a_simplex_vector(_oecd_factor_matrix: np.ndarray) -
 
 
 def test_pca_oecd_matches_handbook_weights(_oecd_factor_matrix: np.ndarray) -> None:
-    """M-04 : sur l'exemple du *Handbook*, chacun des cinq indicateurs pèse ``0,2``.
+    """Sur l'exemple du *Handbook*, chacun des cinq indicateurs pèse ``0,2``.
 
-    La formule corrigée (variances **après** rotation, normalisation
-    intra-facteur) donne ``0,2`` partout ; celle du document, renormalisée,
+    La formule retenue (variances **après** rotation, normalisation
+    intra-facteur) donne ``0,2`` partout ; une formule fondée sur les valeurs
+    propres avant rotation, sans normalisation intra-facteur puis renormalisée,
     donnerait ``0,235`` pour les quatre premiers et ``0,059`` pour le
     cinquième.
     """
@@ -220,7 +220,7 @@ def test_pca_weights_handle_a_constant_column(X_with_constant_column: np.ndarray
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Méta-pondération « auto » (S-1.5)
+# Méta-pondération « auto »
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -228,7 +228,7 @@ def test_auto_weights_selects_pca_on_a_factorial_structure(
     _oecd_factor_matrix: np.ndarray,
 ) -> None:
     """Structure factorielle nette (KMO élevé, Bartlett rejeté, axe 1 dominant)
-    : la règle S-1.5 retient l'ACP-OCDE."""
+    : la méta-pondération retient l'ACP-OCDE."""
     X = _oecd_factor_matrix
     minmax = (X - X.min(axis=0)) / (X.max(axis=0) - X.min(axis=0))
     weights, report = auto_weights(minmax)
@@ -335,15 +335,16 @@ def test_bod_front_row_reaches_score_one() -> None:
 
 
 def test_bod_does_not_penalise_a_zero_coordinate() -> None:
-    """I-04 : la ligne ``[0, 1, 1]``, maximale sur deux métriques, obtient un
-    score élevé avec la région d'assurance (elle valait 0 avec les parts)."""
+    """La ligne ``[0, 1, 1]``, maximale sur deux métriques, obtient un score
+    élevé avec la région d'assurance (des restrictions de parts sans plancher
+    lui imposeraient 0 à cause de sa coordonnée nulle)."""
     X = np.array([[0.0, 1.0, 1.0], [0.5, 0.5, 0.5], [1.0, 0.2, 0.3]])
     scores, _ = benefit_of_doubt_weights(X, restriction="assurance_region")
     assert scores[0] > 0.5
 
 
 def test_bod_shares_restriction_needs_a_positive_floor() -> None:
-    """M-03 : ``delta`` est le paramètre de sensibilité qui rend la variante
+    """``delta`` est le paramètre de sensibilité qui rend la variante
     « parts » utilisable ; ``delta = 0`` est refusé."""
     X = np.array([[0.0, 1.0, 1.0], [0.5, 0.5, 0.5], [1.0, 0.2, 0.3]])
     with pytest.raises(ValueError, match="delta"):
@@ -354,7 +355,7 @@ def test_bod_shares_restriction_needs_a_positive_floor() -> None:
 
 
 def test_bod_assurance_region_keeps_every_weight_positive() -> None:
-    """``rho`` fini borne les rapports de poids : aucun poids nul (D-05)."""
+    """``rho`` fini borne les rapports de poids : aucun poids nul."""
     X = np.array([[0.0, 1.0, 1.0], [0.5, 0.5, 0.5], [1.0, 0.2, 0.3]])
     _, weights = benefit_of_doubt_weights(X, restriction="assurance_region", rho=4.0)
     finite = np.isfinite(weights).all(axis=1)
@@ -366,13 +367,15 @@ def test_bod_unrestricted_programme_admits_null_weights() -> None:
     favorable, ce que les restrictions sont censées empêcher."""
     X = np.array([[1.0, 0.0], [1.0, 1.0]])
     scores, weights = benefit_of_doubt_weights(X, restriction=None)
-    # M-03, constat 2 : la ligne dominée atteint 1 sous un poids nul
+    # Poids nuls admis : la ligne dominée atteint 1, un score de 1 n'impliquant
+    # donc pas la non-domination
     assert scores[0] == pytest.approx(1.0, abs=1e-6)
     assert np.min(weights[0]) == pytest.approx(0.0, abs=1e-9)
 
 
 def test_bod_rejects_negative_input() -> None:
-    """M-03, constat 3 : le score n'a aucun sens sur données centrées."""
+    """Le score n'a aucun sens sur données centrées : la contrainte ``Xw <= 1``
+    et l'intervalle ``[0, 1]`` supposent ``X >= 0``."""
     with pytest.raises(ValueError, match="non-negative"):
         benefit_of_doubt_weights(np.array([[-1.0, 0.5], [0.2, 0.3]]))
 
@@ -392,7 +395,7 @@ def test_bod_front_restriction_is_exact(X_minmax: np.ndarray) -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Validation des poids par `WeightedAggregator` (I-05)
+# Validation des poids par `WeightedAggregator`
 # ──────────────────────────────────────────────────────────────────────
 
 

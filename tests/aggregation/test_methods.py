@@ -1,6 +1,6 @@
 """Tests de la couche déclarative (``tradestat.trade.aggregation.methods``).
 
-Le registre S-1.4 et ``build_method`` sont le seul point de traduction entre la
+Le registre des méthodes et ``build_method`` sont le seul point de traduction entre la
 configuration YAML et les estimateurs : une normalisation inadmissible doit être
 refusée ici, avant tout ajustement.
 """
@@ -28,8 +28,8 @@ def _config() -> SynthesisConfig:
     return SynthesisConfig(metric_columns=("HHI", "CDI2", "CDI3", "WORLD_HHI"))
 
 
-def test_registry_covers_the_s14_table() -> None:
-    """Les douze ``kind`` du tableau S-1.4 sont enregistrés."""
+def test_registry_covers_every_method_kind() -> None:
+    """Les treize ``kind`` attendus, et eux seuls, sont enregistrés."""
     expected = {
         "pareto",
         "rank_mean",
@@ -46,7 +46,8 @@ def test_registry_covers_the_s14_table() -> None:
         "cone_quantile",
     }
     assert set(METHOD_REGISTRY) == expected
-    # Défauts du tableau S-1.4 : la première normalisation est celle par défaut
+    # Contrat du registre : la première normalisation admissible est celle par
+    # défaut ; transport optimal réservé aux grands groupes
     assert registry_entry("pareto").default_normalization == "none"
     assert registry_entry("kantorovich").min_group_size == 500
     assert registry_entry("pareto").supports_alert
@@ -62,14 +63,14 @@ def test_build_method_assembles_the_four_steps(_config: SynthesisConfig) -> None
         "scale",
         "estimate",
     ]
-    # Winsorisation désactivée par défaut (M-08, D-12)
+    # Winsorisation désactivée par défaut (pas d'ex æquo artificiels au sommet)
     assert pipeline.named_steps["winsorize"] == "passthrough"
 
 
 def test_build_method_rejects_an_inadmissible_normalization(
     _config: SynthesisConfig,
 ) -> None:
-    """Une normalisation hors du tableau S-1.4 lève ``ValueError``."""
+    """Une normalisation non admise par le ``kind`` lève ``ValueError``."""
     spec = MethodSpec(name="mpi_rank", kind="mpi", normalization="rank")
     with pytest.raises(ValueError, match="not admissible"):
         build_method(spec, _config)
@@ -78,7 +79,7 @@ def test_build_method_rejects_an_inadmissible_normalization(
 def test_resolve_normalization_prefers_the_admissible_configuration_default(
     _config: SynthesisConfig,
 ) -> None:
-    """D-13 : défaut de configuration s'il est admissible, défaut du ``kind`` sinon."""
+    """Défaut de configuration s'il est admissible, défaut du ``kind`` sinon."""
     # `minmax` est admissible pour `bod`, pas pour `pareto`
     assert resolve_normalization(MethodSpec(name="b", kind="bod"), _config) == "minmax"
     assert resolve_normalization(MethodSpec(name="p", kind="pareto"), _config) == "none"
@@ -139,7 +140,7 @@ def test_method_spec_from_mapping_requires_name_and_kind() -> None:
 
 
 def test_default_methods_are_all_buildable() -> None:
-    """Chaque méthode par défaut (S-2.2) se construit sans erreur."""
+    """Chaque méthode de ``DEFAULT_METHODS`` se construit sans erreur."""
     config = SynthesisConfig(
         metric_columns=(
             "HHI",

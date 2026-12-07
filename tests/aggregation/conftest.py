@@ -47,8 +47,8 @@ def X_minmax(X_uniform: np.ndarray) -> np.ndarray:
     """Normalisation min–max, colonne par colonne, de :func:`X_uniform`.
 
     Valeurs dans ``[0, 1]`` avec au moins un ``0`` et un ``1`` exacts par
-    colonne — le cas dégénéré du *benefit of the doubt* (M-03) et l'entrée
-    admissible des pondérations entropie / CRITIC.
+    colonne — le cas dégénéré du *benefit of the doubt* (une ligne portant un
+    zéro) et l'entrée admissible des pondérations entropie / CRITIC.
     """
     minimum = X_uniform.min(axis=0)
     maximum = X_uniform.max(axis=0)
@@ -60,8 +60,8 @@ def X_with_constant_column() -> np.ndarray:
     """Matrice ``(200, 3)`` dont la colonne d'indice 1 est constante.
 
     Cas dégénéré : écart-type nul, corrélation indéfinie
-    (``np.corrcoef`` renvoie ``NaN``). Cible des correctifs I-06 (CRITIC) et
-    M-12 (entropie).
+    (``np.corrcoef`` renvoie ``NaN``). Les pondérations CRITIC et entropie
+    doivent attribuer un poids nul à cette colonne, sans propager de ``NaN``.
     """
     rng = np.random.default_rng(0)
     X = rng.random((200, 3))
@@ -74,7 +74,7 @@ def df_metrics_toy() -> pd.DataFrame:
     """Table large jouet : colonne ``id`` + 3 métriques, 40 lignes.
 
     Trois lignes portent une valeur manquante (une par métrique) : support
-    des tests de propagation des ``NaN`` (I-16 / D-15).
+    des tests de propagation des ``NaN`` (lignes incomplètes non scorées).
     """
     rng = np.random.default_rng(0)
     n = 40
@@ -97,11 +97,12 @@ def df_metrics_toy() -> pd.DataFrame:
 def df_synthesis_toy() -> pd.DataFrame:
     """Table de cellules jouet : 2 contextes x 3 pays x 20 produits, 4 métriques.
 
-    Reproduit la forme de la table d'entrée de la synthèse (S-2.3) : les
+    Reproduit la forme de la table d'entrée de la synthèse : les
     quatre clés de contexte, ``reporter``, ``product``, puis quatre métriques
     de polarité positive. La métrique ``WORLD_HHI`` porte des valeurs
     manquantes (jointure réseau incomplète), support des tests de la règle
-    « lignes complètes par méthode » (D-15).
+    « lignes complètes par méthode » : seules les lignes sans ``NaN`` sur les
+    métriques d'une méthode sont scorées par celle-ci.
     """
     rng = np.random.default_rng(0)
     reporters = ("FR", "DE", "IT")
@@ -123,6 +124,7 @@ def df_synthesis_toy() -> pd.DataFrame:
     n = len(df_cells)
     for metric in ("HHI", "CDI2", "CDI3", "WORLD_HHI"):
         df_cells[metric] = rng.random(n)
-    # Cellules privées de la métrique de réseau : lignes incomplètes (D-15)
+    # Cellules privées de la métrique de réseau : lignes incomplètes, non
+    # scorables par les méthodes qui l'utilisent
     df_cells.loc[[3, 7, 42, 61, 95, 110], "WORLD_HHI"] = np.nan
     return df_cells

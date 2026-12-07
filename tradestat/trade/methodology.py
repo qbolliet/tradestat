@@ -1,11 +1,12 @@
 """Methodological parameters of a configuration dataclass, as a plain mapping.
 
-The incremental pipeline decides whether a result is stale by comparing, for
-each metric or step, a digest of its *methodology*: its name plus the
-parameters that influence the values written. This module turns a frozen
-configuration dataclass into that parameter mapping, leaving out the fields
-declared as irrelevant to the written values (logging, diagnostics and
-artifact options).
+A caller recomputing results incrementally can decide whether a stored result
+is stale by comparing, for each metric or step, a digest of its
+*methodology*: its name plus the parameters that influence the values written.
+This module turns a frozen configuration dataclass into that parameter
+mapping, leaving out the fields declared as irrelevant to the written values
+(logging, diagnostics and artifact options). Computing, storing and comparing
+the digest belong to the caller.
 
 Pure and dependency-free (standard library only): every family of the package
 (partner and network vulnerabilities, BACI reconstruction) declares its own

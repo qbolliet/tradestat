@@ -35,8 +35,7 @@ class AggregationConfig:
             product pair...), carried through untouched and never fed to a
             transformer or estimator.
         metric_columns: Columns holding the ``d`` vulnerability metrics to
-            aggregate, i.e. the columns of the matrix ``X`` of the
-            methodological note.
+            aggregate, i.e. the columns of the metric matrix ``X``.
         polarities: Mapping of metric column to ``+1`` (high value = high
             vulnerability) or ``-1`` (high value = low vulnerability). A
             metric absent from the mapping defaults to ``+1``; only negative

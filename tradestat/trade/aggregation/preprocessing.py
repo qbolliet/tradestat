@@ -1,8 +1,7 @@
 """Polarity, winsorisation, normalisation and correlation diagnostics.
 
-Implements §2 of the methodological note: every transformation applied to the
-raw metric matrix ``X`` (shape ``(n, d)``) before any weighting or aggregation
-is attempted. All transformers follow the scikit-learn ``BaseEstimator`` /
+Gathers every transformation applied to the raw metric matrix ``X`` (shape
+``(n, d)``) before any weighting or aggregation is attempted. All transformers follow the scikit-learn ``BaseEstimator`` /
 ``TransformerMixin`` contract (``fit``/``transform``/``fit_transform``), so
 they compose in a real :class:`sklearn.pipeline.Pipeline` alongside the
 estimators of :mod:`~tradestat.trade.aggregation.estimators`.
@@ -15,7 +14,7 @@ deliberately:
   distribution, not the literature's ``(rank - 1) / (n - 1)`` formula).
 * :class:`MedianMadScaler` — sklearn's ``RobustScaler`` centres on the median
   but scales by the interquartile range, not the median absolute deviation
-  the note's "robust" scheme calls for (recommended with HHI-like metrics).
+  the "robust" scheme calls for (recommended with HHI-like metrics).
 """
 # Importation des modules
 from __future__ import annotations
@@ -38,9 +37,11 @@ from sklearn.utils.validation import check_array, check_is_fitted
 class PolarityOrienter(BaseEstimator, TransformerMixin):
     """Flip every negative-polarity column so that "high = more vulnerable".
 
-    The only orientation the note qualifies as affine (``x ↦ -x``), hence the
-    only one that leaves invariant the results of the covariance-based
-    methods (PCA, Mahalanobis) — as opposed to ``max - x`` or ``1 / x``.
+    The orientation is the negation ``x ↦ -x``: affine and defined without
+    condition, hence it preserves the results of the covariance-based methods
+    (PCA, Mahalanobis). ``max - x`` is affine too but depends on a statistic
+    estimated on the sample, and ``1 / x`` is not affine and requires a
+    strictly positive metric.
 
     Args:
         polarities: Sequence of ``+1``/``-1`` aligned on the input columns.
@@ -116,7 +117,7 @@ class Winsorizer(BaseEstimator, TransformerMixin):
     exercise is after: capping at 0.99 then min-max scaling sends the top 1%
     of every metric to the value 1, i.e. 50 products tied at the maximum out
     of 5 000, and the ranking of the most vulnerable becomes undecidable
-    metric by metric (M-08). Hence the ``None`` default, which makes the
+    metric by metric. Hence the ``None`` default, which makes the
     transformer the identity. Where the scale statistics really do need
     protecting, state the trade-off explicitly and prefer, for the methods
     sensitive to extremes, the rank or Gaussian-quantile normalisations
@@ -124,8 +125,8 @@ class Winsorizer(BaseEstimator, TransformerMixin):
     winsorisation at all.
 
     Args:
-        quantile: Upper quantile at which values are capped (0.99 in the
-            note, typical for HHI-like concentration indices). ``None``
+        quantile: Upper quantile at which values are capped (0.99 is
+            typical for HHI-like concentration indices). ``None``
             disables the capping altogether: ``fit`` stores no bound and
             ``transform`` returns its input unchanged.
         two_sided: When ``True``, also floors values at ``1 - quantile``.
@@ -169,7 +170,7 @@ class Winsorizer(BaseEstimator, TransformerMixin):
         """
         X = check_array(X)
         self.n_features_in_ = X.shape[1]
-        # Winsorisation désactivée : aucune borne, transformation identité (D-12)
+        # Winsorisation désactivée : aucune borne, transformation identité
         if self.quantile is None:
             self.upper_ = None
             self.lower_ = None
@@ -210,8 +211,7 @@ class RankScaler(BaseEstimator, TransformerMixin):
 
     Destroys cardinal information (a huge gap and a tiny gap between
     consecutive ranks become identical) but makes the score invariant to any
-    monotone transform of the raw metric — the trade-off documented in the
-    note's normalisation table.
+    monotone transform of the raw metric.
 
     Args:
         interpolation: Interpolation used by :func:`numpy.interp` to place a
@@ -285,7 +285,7 @@ class RankScaler(BaseEstimator, TransformerMixin):
 class MedianMadScaler(BaseEstimator, TransformerMixin):
     """Centre on the median and scale by the median absolute deviation.
 
-    ``(x - median) / MAD``, insensitive to extremes — the note's "robust"
+    ``(x - median) / MAD``, insensitive to extremes — the "robust"
     normalisation scheme, recommended for HHI-like metrics. Deliberately
     distinct from :class:`sklearn.preprocessing.RobustScaler`, which scales
     by the interquartile range rather than the MAD.
@@ -349,7 +349,7 @@ class GaussianQuantileScaler(BaseEstimator, TransformerMixin):
 
     Thin wrapper around
     :class:`sklearn.preprocessing.QuantileTransformer(output_distribution="normal")`,
-    exposed under the note's own name — the recommended scheme ahead of a PCA
+    exposed under its own name — the recommended scheme ahead of a PCA
     or an optimal-transport score (Gaussian margins, correlation structure
     preserved as a copula).
 

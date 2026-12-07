@@ -1,11 +1,9 @@
 """Tests de la dominance de Pareto (``tradestat.trade.aggregation.pareto``).
 
-Couvre les invariants testables de S-1.3, les propriétés mathématiques de
-l'ordre partiel, et l'équivalence exacte entre les implémentations de
-référence (matricielles) et leurs variantes à grand ``n`` (A-07). Le bug M-02
-(ε-dominance qui vidait le front, I-02) est désormais corrigé : le ``xfail``
-qui le documentait a laissé place aux tests de propriété du glouton de
-Laumanns.
+Couvre les invariants de l'estimateur, les propriétés mathématiques de
+l'ordre partiel, l'équivalence exacte entre les implémentations de référence
+(matricielles) et leurs variantes à grand ``n``, et les propriétés du glouton
+de Laumanns, dont la non-régression : le front ε ne doit jamais vider le nuage.
 """
 
 from __future__ import annotations
@@ -73,7 +71,7 @@ def test_dominance_matrix_is_irreflexive_and_asymmetric(X_uniform: np.ndarray) -
 
 
 def test_front_equals_negation_of_any_dominator(X_uniform: np.ndarray) -> None:
-    """S-1.3 : ``pareto_front(X) == ~any(pareto_dominance_matrix(X), axis=0)``."""
+    """``pareto_front(X) == ~any(pareto_dominance_matrix(X), axis=0)``."""
     dominance = pareto_dominance_matrix(X_uniform)
     expected = ~np.any(dominance, axis=0)
     np.testing.assert_array_equal(pareto_front(X_uniform), expected)
@@ -99,12 +97,12 @@ def test_front_invariant_under_monotone_coordinate_transform(X_uniform: np.ndarr
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Équivalence des implémentations de référence et des variantes A-07
+# Équivalence des implémentations de référence et des variantes à grand n
 # ──────────────────────────────────────────────────────────────────────
 
 
 def test_front_sweep_matches_matrix_front(X_uniform: np.ndarray) -> None:
-    """S-1.3 : ``front_sweep(X) == ~any(pareto_dominance_matrix(X), axis=0)``."""
+    """``front_sweep(X) == ~any(pareto_dominance_matrix(X), axis=0)``."""
     np.testing.assert_array_equal(
         pareto_front_sweep(X_uniform), pareto_front(X_uniform)
     )
@@ -180,7 +178,7 @@ def test_non_dominated_sort_sweep_rejects_invalid_max_layers(
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Sous-ensemble ε-représentatif (M-02, glouton de Laumanns)
+# Sous-ensemble ε-représentatif (glouton de Laumanns)
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -199,11 +197,11 @@ def test_epsilon_set_is_subset_of_exact_front(X_uniform: np.ndarray) -> None:
 
 
 def test_epsilon_set_keeps_the_global_argmax(X_uniform: np.ndarray) -> None:
-    """M-02 : le point de somme maximale reste dans le sous-ensemble ε.
+    """Le point de somme maximale reste dans le sous-ensemble ε.
 
     Il est traité en premier par le glouton (``sort_key="sum"``) et n'est donc
-    jamais rejeté — contrairement à l'ancienne ε-dominance, symétrique, qui
-    l'excluait dès qu'un voisin était à moins de ``epsilon``.
+    jamais rejeté — contrairement à un cône de dominance élargi, symétrique,
+    qui l'exclurait dès qu'un voisin est à moins de ``epsilon``.
     """
     for epsilon in (0.01, 0.05, 0.2, 1.0, 10.0):
         selected = epsilon_pareto_set(X_uniform, epsilon)
@@ -211,9 +209,10 @@ def test_epsilon_set_keeps_the_global_argmax(X_uniform: np.ndarray) -> None:
 
 
 def test_epsilon_set_never_empty_on_the_documented_counter_example() -> None:
-    """Non-régression M-02 : le front ε ne vide plus le nuage.
+    """Non-régression : le front ε ne vide pas le nuage.
 
-    ``pareto_front([[3, 3], [2, 2], [1, 1]], epsilon=1.5)`` renvoyait
+    Sous la relation élargie ``x_i >= x_k - epsilon``, le nuage
+    ``[[3, 3], [2, 2], [1, 1]]`` à ``epsilon=1.5`` donnerait
     ``[False, False, False]``, maximum global compris.
     """
     X = np.array([[3.0, 3.0], [2.0, 2.0], [1.0, 1.0]])
@@ -331,7 +330,7 @@ def test_dominance_count_layer_one_dominates_deeper_layers() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Réduction préalable de la dimension (M-19)
+# Réduction préalable de la dimension
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -373,7 +372,7 @@ def test_reducer_rejects_out_of_range_n_groups(_redundant_matrix: np.ndarray) ->
 
 
 def test_reducer_front_is_included_in_the_full_front(_redundant_matrix: np.ndarray) -> None:
-    """M-19 : la dominance sur les moyennes est plus riche, donc ``F1(réduit) ⊆ F1(complet)``.
+    """La dominance sur les moyennes est plus riche, donc ``F1(réduit) ⊆ F1(complet)``.
 
     La moyenne étant croissante en chacun de ses arguments, toute dominance sur
     les colonnes se transmet aux sous-indices ; le front ne peut que rétrécir.
@@ -403,7 +402,7 @@ def test_reducer_handles_a_single_metric() -> None:
 
 
 # ──────────────────────────────────────────────────────────────────────
-# Estimateur ParetoScorer (S-1.3)
+# Estimateur ParetoScorer
 # ──────────────────────────────────────────────────────────────────────
 
 
@@ -416,7 +415,7 @@ def test_scorer_front_matches_the_functional_api(_small_matrix: np.ndarray) -> N
 def test_scorer_epsilon_front_is_a_subset_keeping_the_argmax(
     _small_matrix: np.ndarray,
 ) -> None:
-    """S-1.3 : ``epsilon_front(X) ⊆ front(X)`` et ``argmax(sum) ∈ epsilon_front(X)``."""
+    """``epsilon_front(X) ⊆ front(X)`` et ``argmax(sum) ∈ epsilon_front(X)``."""
     scorer = ParetoScorer(epsilon=0.5).fit(_small_matrix)
     front = scorer.front(_small_matrix)
     epsilon_front = scorer.epsilon_front(_small_matrix)
@@ -426,7 +425,7 @@ def test_scorer_epsilon_front_is_a_subset_keeping_the_argmax(
 
 
 def test_scorer_epsilon_zero_matches_the_exact_front(_small_matrix: np.ndarray) -> None:
-    """S-1.3 : ``epsilon = 0`` ⟹ égalité des deux fronts."""
+    """``epsilon = 0`` ⟹ égalité des deux fronts, en l'absence de lignes dupliquées."""
     scorer = ParetoScorer(epsilon=0.0).fit(_small_matrix)
     np.testing.assert_array_equal(
         scorer.epsilon_front(_small_matrix), scorer.front(_small_matrix)
@@ -453,7 +452,7 @@ def test_scorer_accepts_an_absolute_epsilon_vector(_small_matrix: np.ndarray) ->
 def test_scorer_layers_and_count_respect_the_partial_order(
     _small_matrix: np.ndarray,
 ) -> None:
-    """S-1.3 : ``x_i ≻ x_k`` ⟹ ``layers[i] < layers[k]`` et ``count[i] ≥ count[k] + 2``."""
+    """``x_i ≻ x_k`` ⟹ ``layers[i] < layers[k]`` et ``count[i] ≥ count[k] + 2``."""
     scorer = ParetoScorer().fit(_small_matrix)
     layers = scorer.layers(_small_matrix)
     count = scorer.dominance_count(_small_matrix)
@@ -498,7 +497,7 @@ def test_scorer_large_n_path_agrees_with_the_small_n_path(
     """Les deux chemins (matriciel et par blocs) donnent le même résultat.
 
     Un ``large_n_threshold`` artificiellement bas force la bascule vers les
-    algorithmes de A-07 sur une matrice de taille modeste.
+    algorithmes à grand ``n`` sur une matrice de taille modeste.
     """
     small = ParetoScorer(epsilon=0.5, large_n_threshold=10**6).fit(_small_matrix)
     large = ParetoScorer(
@@ -545,8 +544,7 @@ def test_scorer_follows_the_sklearn_estimator_contract(_small_matrix: np.ndarray
     """``get_params`` / ``clone`` fonctionnent et ``layers`` reste une méthode.
 
     Le paramètre de configuration s'appelle ``compute_layers`` précisément pour
-    ne pas masquer la méthode ``layers`` (S-1.3 les nommait tous deux
-    ``layers``).
+    ne pas masquer la méthode ``layers``.
     """
     scorer = ParetoScorer(epsilon=0.5, compute_layers=False, chunk_size=32)
     params = scorer.get_params()
