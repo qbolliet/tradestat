@@ -1,7 +1,0 @@
-# Fichiers exclus du paquet du chart
-.DS_Store
-*.swp
-*.bak
-*.tmp
-*.orig
-*~
