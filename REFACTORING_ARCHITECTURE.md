@@ -30,6 +30,7 @@
 | 2026-12-04 | Après R-04. Intégration Kedro, MLflow et Argo déplacée dans `armature/kedro/` et `armature/deploy/`, paramétrée par l'identité du projet ; `kedro_pipeline` ne garde que la configuration du commerce. Huitième changement admis : commandes `invalidate-freshness` et `methodology` ajoutées au groupe `kedro <ns>`. **Aucune notion de fréquence dans `armature`** (décision du 2026-12-04) : points d'entrée `{tag, schedule}` à tag et cron libres, cadences du commerce déclarées par le projet ; le cron hebdomadaire est écrit dans `argo.yml` et `kedro trade config-check` refuse tout écart à `runtime.WEEKLY_DAY`. RS-03 et RS-04 corrigés : `project_settings` ne porte ni `label_prefix` (le label `trade-analysis/kedro-env` n'existe que dans les gabarits Helm et arrive avec la bibliothèque en R-06 ; les tags MLflow n'ont aucun préfixe), ni `report_sections` (registre passé à la fabrique du pipeline de maintenance, seul lecteur générique) ; il reçoit `scope_filters` et `conf_source`. `experiment_name`, `active_targets` et `read_config_file` restent au projet (section `experiments`, cibles BACI, scripts transitoires). `ExpectedRegistry` / `ExpectedServing` vont à `armature`, et les datasets du projet exposent `designation()`. Pas MLflow d'une unité déclaré dans le catalogue (`unit_step:`). RQ-22 ouverte (logique hebdomadaire de la maintenance DuckLake). ARCH n'est pas rétabli : les modifications à y reporter sont listées en RS-04 | §2.3, RC-04, RD-04, RD-05, RS-01, RS-03, RS-04, RS-12, RQ-22 |
 | 2026-12-05 | Après R-05. Étapes génériques de téléchargement (`QueryPlanner`, `run_download`) et de publication de service (`ServingContext`, `publish_serving`) dans `armature/steps/`, sans exception `import-linter`. RS-03 corrigé : le rendu reste `string.Template` (comme déjà relevé après R-01), pas Jinja ; fragments passés comme variables, macros de nomenclature comme prélude. Le septième changement admis couvre le planificateur et ses rappels, les fragments, les tables de remplacement et le prélude ; le projet renomme ses fonctions d'assemblage (`download_source`, `publish_dashboard`). Écarts au manifeste de R-01 : `cap_queries` et `T` vont à `armature` (utilisés par `plan_download`) ; `resolve_mode` reste au projet (repli sur le filtre `PERIODS` déclaré par le projet) ; `_identifier` / `_literal` deviennent `checked_identifier` / `escaped_literal` d'`armature` ; `test_download_helpers` déplacé dans `tests/armature/` ; entrées manquantes de R-04 ajoutées (`tests/armature/test_project_settings.py`, `test_toy_project.py`). Restent 3 couplages hors socle (`test_kedro_parameters` → R-07, `test_partner_vintages` → R-10). RQ-08 : candidats relevés dans les étapes du projet, aucun déplacé. ARCH (PD-06/07, PS-12/13/28/29) absent du dépôt : comportement pris du code, des tests et des références | §2.3, RS-01, RS-02, RS-03, RQ-08 |
 | 2026-12-05 | Après R-06. Bibliothèque `helm/armature-pipeline`, charts `helm/trade-analysis-pipeline` et `helm/trade-analysis-dashboard`, parapluie supprimé (dépendances amont Argo Workflows et MLflow abandonnées au profit de `platform`). Rendu backend identique aux références aux changements admis près (label `helm.sh/chart` ; annotations ArgoCD du pré-vol, dont `sync-wave: "-1"` sur le ConfigMap) ; frontend identique sur le contenu. RS-05 corrigé : le schéma de valeurs n'est pas à la racine de la bibliothèque (Helm valide le schéma d'une dépendance contre ses propres valeurs, vides) mais dans `schema/`, et à la racine du chart du projet par `armature chart sync` ; dépendance `file://../armature-pipeline` jusqu'à l'extraction ; le DAG est passé en texte et lu par la bibliothèque ; `argo.version` requis sans découverte ; `labelPrefix` (préfixe des labels du projet) et `nameOverride: pipeline` ; `credentials.create` supprimé (secret existant). RS-06 : entrées effectives. RS-15 : le plugin injecte la page de référence des paramètres et kedro-viz ; le marqueur `armature:` de `nav` et les autres pages générées sont reportés à R-08. Écart au manifeste de R-01 : `tests/deploy/test_manifest_schema.py` reste au projet (DAG et valeurs du commerce) ; la bibliothèque est testée sur un chart jouet (`tests/armature/test_library_chart.py`). ARCH (PD-28, PS-21, PS-22, PS-23) absent du dépôt : modifications à reporter listées en RS-05 | §2.3, RS-05, RS-06, RS-15 |
+| 2026-12-08 | Après R-10. Dépôt `trade-analysis` créé avec son historique (`git filter-repo`, `kedro_pipeline/` → `trade_analysis/`), branché sur `armature` et `tradestat` v0.2.0 par étiquette git et sur la bibliothèque OCI `armature-pipeline` 0.2.0. ARCH et `PIPELINE_PROMPTS.md` ne sont pas rétablis (décision du 2026-12-08) : règles d'exploitation dans le `CLAUDE.md` du projet, `docs/architecture.md` / `docs/exploitation.md` à reprendre en R-11, et R-11 / K-17b citent un `PIPELINE_ARCHITECTURE.md` qui n'existe pas. §2.3 corrigé : `code_hash` change aussi après `lock --accept` quand `tradestat` v0.2.0 reformule des messages d'erreur (`synthesis`, `coherence` ; aucune `revision`) ; retrait du code et de la configuration non migrés (`synthetic`, `experiment_name`, `read_config_file`, section `experiments`, lecture littérale de `MLFLOW_EXPERIMENT_NAME`), que RC-05 ne listait pas comme différence de référence. Label `helm.sh/chart` inchangé (le chart backend garde nom et version). Écarts au manifeste : copies de `tests/tracking/{__init__,conftest}.py`, `network_frame` et `api_snapshot.py`, tests de scripts renommés. RS-08 : outil d'API à côté des références, bibliothèque Helm par OCI, règle `package` des changements admis. Le journal ne porte aucune ligne pour R-07 à R-09 | §2.2, §2.3, RD-13, RS-01, RS-08 |
 
 ## Sommaire
 
@@ -255,7 +256,7 @@ trade-analysis/               # nouveau, historique de kedro_pipeline conservé
 ├── docs/, mkdocs.yml                 # site du projet, construit avec le plugin d'`armature`
 ├── docker/Dockerfile
 ├── tests/ (dont tests/golden/split/ : références de non-régression du découpage)
-├── PIPELINE_ARCHITECTURE.md, PIPELINE_PROMPTS.md   # historique du projet
+├── CLAUDE.md, README.md             # règles de travail et d'exploitation (ARCH non rétabli, RD-13)
 └── pyproject.toml
 
 platform/                             # nouveau (RD-16) : aucun code Python
@@ -297,7 +298,10 @@ justifié) :
 - chemins d'import Python ;
 - chaînes `type:` des datasets du catalogue Kedro ;
 - label `helm.sh/chart` (nom et version du chart ; le nom de l'image ne change pas) ;
-- `code_hash` du verrou s'il dépend de chemins (jamais `revision`) ;
+- `code_hash` du verrou s'il dépend de chemins, ou après `lock --accept` quand une version
+  publiée de la méthodologie modifie une source sans effet sur les valeurs (R-10 : messages
+  d'erreur reformulés par `tradestat` v0.2.0 dans les sources de `synthesis` et `coherence`) ;
+  jamais `revision` ;
 - injection des déclarations du projet (décision du 2026-12-03, R-02) : une fonction interne
   reçoit en argument ce qu'elle lisait elle-même dans le code du commerce (registre des
   sections du rapport de run, sources du verrou déclarées par nom de module, chemin du
@@ -313,7 +317,14 @@ justifié) :
 - commandes d'administration ajoutées au groupe `kedro <ns>` (décision du 2026-12-04, R-04) :
   `invalidate-freshness` (auparavant le script `scripts/invalidate_freshness.py`, conservé comme
   simple appel de la commande) et `methodology` (auparavant `python -m
-  kedro_pipeline.methodology`). Les commandes existantes et leurs options ne changent pas.
+  kedro_pipeline.methodology`). Les commandes existantes et leurs options ne changent pas ;
+- retrait du code et de la configuration non migrés (décision du 2026-12-08, R-10) : monde
+  fictif `synthetic` (API du projet), utilitaires de configuration des scripts
+  (`experiment_name`, `read_config_file`), section `experiments` (noms d'expérience des
+  scripts, préfixés `demo-` en démonstration) et lecture littérale de
+  `MLFLOW_EXPERIMENT_NAME` par ces utilitaires. Les tâches Kedro gardent l'expérience du tag
+  `experiment.*` de leur nœud (inchangée), posée par le rendu Argo dans
+  `MLFLOW_EXPERIMENT_NAME` et lue par `mlflow.yml`.
 
 S'y ajoutent les changements de **déploiement** (décision du 2026-12-03) :
 - la release Helm est remplacée par deux Applications ArgoCD ;
@@ -563,6 +574,16 @@ pas au manifeste et ne sont copiés nulle part : ils restent consultables par
 `git show f5f06ec^:<fichier>`, et l'historique conservé de chaque dépôt (RD-07) les porte.
 Les répartitions ci-dessus valent pour le cas où l'utilisateur les rétablirait.
 
+**Décision du 2026-12-08 (R-10).** ARCH et `PIPELINE_PROMPTS.md` ne sont **pas rétablis** :
+l'historique de `trade-analysis` contient strictement le manifeste. Les règles d'exploitation
+qu'ARCH portait (verrou `--bump` / `--accept`, `invalidate-freshness`, `render-argo` après
+toute modification des pipelines, colonnes de restitution par `parameters_serving.yml`,
+contrôles par `parameters_tracking.yml`) sont écrites dans le `CLAUDE.md` du projet.
+`docs/architecture.md` et `docs/exploitation.md` incluent encore ARCH par extrait
+(`--8<--`) : leur reprise revient à R-11. R-11 et K-17b citent
+`../trade-analysis/PIPELINE_ARCHITECTURE.md`, qui n'existe pas : ces prompts lisent le
+comportement dans le code, les tests, les références et `git show f5f06ec^:<fichier>`.
+
 ### RD-14 — Gel fonctionnel et correctifs pendant le découpage
 
 **Décision.** De R-01 à R-12, aucune évolution fonctionnelle. Un correctif de production se
@@ -799,7 +820,7 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `docker/Dockerfile`, `.dockerignore` | **projet** (et modèle dans `template/`) | |
 | `.github/workflows/*` | **armature** (versions réutilisables) + appelants dans chaque dépôt | RD-12 |
 | `docs/**`, `mkdocs.yml` | **projet** ; pages concepts → **armature** | RD-13 |
-| `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md` | hors manifeste (retirés du suivi par `f5f06ec`) ; **projet** s'ils sont rétablis | RD-13 |
+| `PIPELINE_ARCHITECTURE.md`, `PIPELINE_PROMPTS.md` | hors manifeste (retirés du suivi par `f5f06ec`) ; **non rétablis** (décision du 2026-12-08) | RD-13 |
 | `REFACTORING_*.md` | **projet** `docs/history/` (K-18) ; `refactoring/**` → **projet** | outillage et rapports du découpage |
 | `notebooks/**`, `CLAUDE.md` | **tradestat** (reste) | `CLAUDE.md` désormais suivi, réécrit en R-09 |
 | `AGREGATION_*.md`, `*.tex`, `bibliography.bib` | hors manifeste (retirés du suivi par `f5f06ec`) ; **tradestat** s'ils sont rétablis | RD-13 |
@@ -811,9 +832,27 @@ en est le pré-remplissage, que R-01 corrige et complète.
 | `tests/conftest.py` | réparti fixture par fixture : S3 simulé (`BUCKET`, `aws_env`, `s3_bucket`, `s3_client`) copié dans les trois dépôts ; `sample_*` → **tradestat** ; `ducklake_conn`, `file_connector_factory` → **armature** et **projet** ; sources factices de la synthèse et couche de service → **projet** ; monde fictif → **non migré** | les sources factices de la synthèse sont des données de test des étapes, pas le monde fictif ; la copie armature des fixtures génériques existe depuis R-03 (`tests/armature/conftest.py`), celle de `tests/conftest.py` sert les tests destinés à armature qui n'ont pas encore été déplacés |
 | `tests/sqlite_catalog.py` | **projet** | ses quatre utilisateurs sont des tests du projet |
 | `tests/baci_synthetic.py` | copié dans **tradestat** (`test_baci_passes`) et le **projet** (`test_baci_steps`) | données de test de BACI, pas le monde fictif |
-| `tests/pipeline/fakes.py`, `tests/tracking/test_checks_target_emitted_metrics.py` | **projet** | importent le monde fictif (non migré) : à réécrire en R-10 |
+| `tests/pipeline/fakes.py`, `tests/tracking/test_checks_target_emitted_metrics.py` | **projet** | réécrits en R-10 sans le monde fictif : générateur compact et déterministe (mêmes pays, produits et années) ; rapports publiés par les nœuds Kedro |
 | `tests/test_write_compaction.py` | copié dans **armature** et le **projet**, chacun sur ses sources | |
 | tests mixtes (`test_cursors`, `test_methodology_lock`, `test_kedro_parameters`, `test_statflows_options`, `tracking/test_base_tracking`, …) | scindés test par test selon le code testé | liste et symboles dans le manifeste ; `test_cursors`, `test_statflows_options`, `tracking/test_publish_run_report`, `tracking/test_active_run_tracking` et `pipeline/test_node_reporting` scindés en R-03 |
+
+**Écarts au manifeste de R-10** (création du dépôt `trade-analysis`) :
+- copiés aussi dans le **projet**, limités à ce qu'il utilise : `tests/tracking/{__init__,conftest}.py`
+  (fixture `mlflow_uri`, destination `armature`), `network_frame` de
+  `tests/vulnerabilities/fixtures.py` (destination `tradestat`), `tools/api_snapshot.py`
+  sous `tests/golden/split/api_snapshot.py` (destination `tradestat`, nécessaire aux
+  références d'API) ;
+- tests des scripts réécrits sur les nœuds Kedro et les hooks d'`armature`, sous de nouveaux
+  noms : `test_scripts_synthesis` → `test_synthesis_queries`, `test_scripts_coherence` →
+  `test_coherence_config`, `test_scripts_*_e2e` → `test_*_e2e`,
+  `tracking/test_process_baci_hs_e2e` → `tracking/test_baci_node_report_e2e`,
+  `tracking/test_scripts_report_e2e` → `tracking/test_serving_node_report_e2e`,
+  `test_publish_serving_script` → `test_publish_serving_node`,
+  `tracking/test_run_report_script` → `tracking/test_run_report_hooks` ;
+- historique : un ancien chemin n'est retenu que s'il n'existe plus à `pre-split` ; sont
+  exclues les sources de copie qui appartiennent à un autre dépôt (`armature/kedro/config*.py`,
+  `armature/chart_files/values.schema.json`, `scripts/compute_*.py`), `tests/tracking/__init__.py`,
+  le rapprochement d'un fichier vide (`config/base/catalog.yaml`) et `helm/trade-analysis/.helmignore`.
 
 **Placement des tests à partir de R-03.** Un test dont le sujet est du code déplacé dans
 `armature`, et qui ne requiert aucun code encore à déplacer (R-04, R-05) ni aucun code du
@@ -1097,6 +1136,18 @@ Sous `tests/golden/split/` (suivent le projet en R-10), par environnement `cloud
 `tests/test_split_golden.py` (marqueur `split`) recalcule et compare ces références.
 `allowed_changes.yml` liste, avec justification, les seules différences admises (2.3). Une
 différence non listée fait échouer le test.
+
+**Dans le dépôt du projet (R-10).** L'outil d'API est copié à côté des références
+(`tests/golden/split/api_snapshot.py`) ; `api-kedro_pipeline.json` garde son nom et se calcule
+sur `trade_analysis`. Les variables d'environnement lues se relèvent dans `trade_analysis`
+(dépôt) et dans `armature` et `tradestat` installés. La bibliothèque Helm vient de la
+dépendance OCI `armature-pipeline` du `Chart.lock` (`refactoring/update_golden.py --helm-deps`
+la télécharge). Le schéma des changements admis gagne la règle `path: package`
+(renommage d'un paquet Python, comme mot entier, dans toutes les clés et chaînes d'une
+référence), placée après les entrées qu'elle complète. Les tests du manifeste sur l'arbre
+réel vérifient que chaque cible du projet existe (renvois explicites : `REFACTORING_*.md`
+déplacés par K-18, tests de scripts renommés) ; le rapport de couplage, archive de
+`pre-split`, n'est plus régénéré.
 
 ### RS-09 — Développement croisé et montées de version
 
