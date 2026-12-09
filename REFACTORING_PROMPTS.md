@@ -24,6 +24,25 @@
 > frontend Superset devient un chart autonome du projet ; la bascule R-12 se fait sous
 > ArgoCD ; les services avec état (PostgreSQL, MLflow) sont migrés sous `platform` en P-02.
 > Voir RARCH RD-15 à RD-21.
+>
+> **Révision du 2026-12-09** (après P-01, avant M-06b), à la suite d'une relecture des
+> quatre dépôts : voir `REVISION_ARCHITECTURE.md` (« VARCH ») et `REVISION_PROMPTS.md`.
+> - Les prompts **V-01 à V-06** de `REVISION_PROMPTS.md` s'exécutent **avant M-06b**. Ils
+>   comprennent la restructuration des dépendances (utilitaires DuckLake dans
+>   `dt-ducklake-manager`, `armature` sans base imposée, adoption par `trade-analysis`).
+>   Celle-ci est avancée avant la bascule, pour qu'une seule recette demo, lente, valide
+>   la structure définitive. Les anciens E-01 à E-03 sont devenus V-04 à V-06.
+> - Deux phases s'ajoutent ici :
+>   - la **phase 6** (E-04 : adoption du SMAA corrigé), après M-07, pendant l'attente
+>     de M-08 ;
+>   - la **phase 7** (E-05 à E-10, P-03, P-04 : alignement sur le template, exposition
+>     par l'API GraphQL et un portail), après M-09.
+> - `PIPELINE_ARCHITECTURE.md` (« ARCH ») et `PIPELINE_PROMPTS.md` ne sont pas rétablis
+>   (RARCH, décision du 2026-12-08). Les prompts restants lisent donc les pages
+>   `docs/architecture.md`, `docs/exploitation.md` et `docs/supervision.md` du projet, et y
+>   écrivent leurs runbooks. Pour un identifiant historique (PD-xx, PQ-xx), ils le lisent
+>   au besoin par `git show f5f06ec^:PIPELINE_ARCHITECTURE.md` dans
+>   `../tradestat-pre-split`, en lecture seule.
 
 ## Mode d'emploi
 
@@ -79,15 +98,30 @@
 | R-11 | CI, image, chart et documentation du projet | 2 | **trade-analysis** | Sonnet | medium | Non | R-10 |
 | 🖐 M-06 | Push, image et charts publics, Pages, clone sur Onyxia | — | — | — | — | — | R-11 |
 | P-01 | Dépôt `platform` : amorçage ArgoCD, Applications du projet, secrets | 3 | **platform** | **Opus** | high | **Oui** | M-06, M-00b |
-| 🖐 M-06b | Push de `platform`, amorçage d'ArgoCD et de l'application racine | — | — | — | — | — | P-01 |
+| V-01 → V-06 | Révision avant bascule : correctifs, restructuration des dépendances (voir `REVISION_PROMPTS.md`) | 3 | tradestat, dashboard-template-database, statflows, armature, trade-analysis | Sonnet / **Opus** (V-02, V-04, V-05) | medium à xhigh | selon le prompt | P-01 |
+| 🖐 M-06b | Push de `platform`, amorçage d'ArgoCD et de l'application racine | — | — | — | — | — | MV-01, MV-03 |
 | R-12 🔌 | Recette post-découpage (zéro recalcul) et bascule de la production sous ArgoCD | 3 | **trade-analysis** (+ `platform`) | **Opus** | high | **Oui** | M-06b |
 | 🖐 M-07 | Surveillance d'une semaine de production | — | — | — | — | — | R-12 |
-| 🖐 M-08 | Données réelles complètes, présentation passée | — | — | — | — | — | M-07 |
+| E-04 🔌 | `trade-analysis` : SMAA corrigé, recalcul ciblé | 6 | **trade-analysis** (+ `platform`) | **Opus** | high | **Oui** | M-07 |
+| 🖐 ME-04 | Surveillance après recalcul | — | — | — | — | — | E-04 |
+| 🖐 M-08 | Données réelles complètes, présentation passée | — | — | — | — | — | M-07 (ME-04 conseillé) |
 | K-17b 🔌 | Retrait des données de démonstration et fictives sur le cluster (réécrit) | 4 | **trade-analysis** | Sonnet | high | **Oui** | M-08 |
 | P-02 🔌 | Services partagés sous `platform` : PostgreSQL CloudNativePG, MLflow, Argo Workflows | 4 | **platform** | **Opus** | high | **Oui** | K-17b |
 | 🖐 M-10 | Surveillance, arrêt des anciens services Onyxia | — | — | — | — | — | P-02 |
 | K-18 | Nettoyage final des quatre dépôts (réécrit) | 4 | **trade-analysis** (+ frères) | Sonnet | high | **Oui** | M-10 |
 | 🖐 M-09 | Commits, releases, nettoyage local | — | — | — | — | — | K-18 |
+| E-05 | Alignement sur le template après le découpage (cadences, versions des charts, alias `statflows`) | 7 | **trade-analysis** (+ `armature`, `statflows`, `platform`) | Sonnet | high | **Oui** | M-09 |
+| 🖐 ME-05 | Releases et montée de version dans `platform` | — | — | — | — | — | E-05 |
+| E-06 | `armature` : publication de service au contrat de données, fragment d'exposition | 7 | **armature** | **Opus** | high | **Oui** | M-09 |
+| E-07 | API GraphQL : secrets par catalogue, branchement des projets | 7 | **dashboard-template-api** | Sonnet | high | **Oui** | M-09 |
+| 🖐 ME-06 | Releases `armature` v0.4.0 et chart de l'API ; dépôt `portal` ; domaine | — | — | — | — | — | E-06, E-07 |
+| E-08 | `trade-analysis` : exposition des résultats au contrat | 7 | **trade-analysis** (+ `platform`) | Sonnet | high | **Oui** | ME-05, ME-06 |
+| E-09 | Portail : instance du template frontend | 7 | **portal** | Sonnet | high | **Oui** | ME-06 |
+| 🖐 ME-07 | Releases du projet et du portail | — | — | — | — | — | E-08, E-09 |
+| P-03 🔌 | `platform` : API GraphQL et portail sous ArgoCD | 7 | **platform** | **Opus** | high | **Oui** | ME-07 |
+| 🖐 ME-08 | Recette du portail par les utilisateurs | — | — | — | — | — | P-03 |
+| E-10 🔌 | *(facultatif)* Retrait de Superset | 7 | **trade-analysis** (+ `platform`) | Sonnet | high | **Oui** | ME-08 |
+| P-04 | *(facultatif)* Gabarit de plateforme `platform-template` | 7 | **platform-template** | **Opus** | high | **Oui** | P-03, seconde instance prévue |
 | R-13 | *(facultatif)* Amorçage du projet PIB / finances publiques depuis le template | 5 | **gdp-forecast** | Sonnet | high | **Oui** | M-04 |
 
 ```mermaid
@@ -97,10 +131,20 @@ flowchart LR
   M01 --> M02((M-02)) --> R07 --> M03((M-03)) --> R08 --> M04((M-04))
   M01 --> R09 --> M05((M-05))
   M04 --> R10
-  M05 --> R10 --> R11 --> M06((M-06)) --> P01 --> M06b((M-06b)) --> R12 --> M07((M-07)) --> M08((M-08)) --> K17b --> P02 --> M10((M-10)) --> K18 --> M09((M-09))
+  M05 --> R10 --> R11 --> M06((M-06)) --> P01 --> V01_06[V-01 → V-06] --> M06b((M-06b)) --> R12 --> M07((M-07)) --> M08((M-08)) --> K17b --> P02 --> M10((M-10)) --> K18 --> M09((M-09))
   M00b((M-00b)) --> R06
   M00b --> P01
   M04 -.-> R13
+  M07 --> E04 --> ME04((ME-04))
+  ME04 -.-> M08
+  M09 --> E05 --> ME05((ME-05))
+  M09 --> E06 --> ME06((ME-06))
+  M09 --> E07 --> ME06
+  ME05 --> E08
+  ME06 --> E08 --> ME07((ME-07))
+  ME06 --> E09 --> ME07
+  ME07 --> P03 --> ME08((ME-08)) -.-> E10
+  P03 -.-> P04
 ```
 
 **Choix des modèles.** **Opus** pour les prompts qui déplacent du code en préservant des
@@ -121,6 +165,17 @@ risqués (R-03, R-04 : couche générique ; R-10 : historique, renommage du paqu
 alignement sur le template). `high` par défaut. `medium` pour R-11 (CI). **Mode plan**
 partout où un mauvais départ coûte cher. R-11 seul s'en passe : la spécification est fermée
 et réversible.
+
+**Phases 6 et 7 (révision du 2026-12-09).**
+- **Opus** pour les prompts qui conçoivent un contrat réutilisé (E-06), qui modifient une
+  valeur calculée en production (E-04) ou qui touchent le cluster (P-03), et pour le
+  gabarit de plateforme (P-04).
+- **Sonnet** pour les adoptions et les intégrations dont la spécification est fermée par le
+  prompt précédent (E-05, E-07, E-08, E-09, E-10).
+- Les choix des prompts V-01 à V-06 sont justifiés dans `REVISION_PROMPTS.md`.
+- **Mode plan** partout : chaque prompt traverse au moins deux dépôts ou une release.
+
+Les décisions de ces phases sont dans VARCH.
 
 ---
 
@@ -1530,8 +1585,14 @@ COMMITS
 
 ---
 
-## 🖐 M-06b — Après P-01 : push de `platform`, amorçage
+## 🖐 M-06b — Après P-01 et la révision (V-01 à V-06) : push de `platform`, amorçage
 
+0. Prérequis (révision du 2026-12-09) : `REVISION_PROMPTS.md` exécuté jusqu'à MV-03.
+   - Le `<TAG>` d'image de R-12 est celui noté en MV-03, et non plus celui de M-06.
+   - Si V-06 a republié les charts, leur nouvelle version est déjà reportée dans
+     `platform` (`apps/`, recette).
+   - La production embarque alors `armature` v0.3.0, `statflows` v0.5.0 et
+     `dt-ducklake-manager` v0.7.0, avec `tradestat` v0.2.0.
 1. Relire le diff de P-01, commiter, `git push -u origin main`, CI verte.
 2. Depuis le service VSCode Onyxia, suivre `platform/README.md` :
    - amorçage d'ArgoCD si nécessaire (`bootstrap/`), puis de l'`AppProject` et de
@@ -1585,11 +1646,14 @@ Dépôt `trade-analysis` (modifications possibles aussi dans `../platform`), dep
 service VSCode Onyxia (accès `kubectl`, `helm`, `argocd` si installé, PostgreSQL, S3,
 MLflow, Superset). Lis `CLAUDE.md`, RARCH (§2.3, RD-08, RD-09, RD-17, RD-19, RD-20, RS-05,
 RS-10, RS-13, RR-01 à RR-03, RR-13 à RR-17, RR-20 ; fichier
-`../tradestat/REFACTORING_ARCHITECTURE.md`), ARCH (`PIPELINE_ARCHITECTURE.md` : §5, PD-14,
-PD-23, PD-28, §12), `helm/README.md`, `superset/README.md`, `../platform/README.md`,
-`../platform/CLAUDE.md`.
+`../tradestat/REFACTORING_ARCHITECTURE.md`), `docs/architecture.md`, `docs/exploitation.md`,
+`docs/supervision.md`, `helm/README.md`, `superset/README.md`, `../platform/README.md`,
+`../platform/CLAUDE.md`, `../platform/docs/`. `PIPELINE_ARCHITECTURE.md` n'existe plus et
+n'est pas rétabli ; au besoin, lis une décision historique en lecture seule par
+`git -C ../tradestat-pre-split show f5f06ec^:PIPELINE_ARCHITECTURE.md`.
 
-TAG D'IMAGE : `<TAG>` = `sha-<court>` publié par `image.yml` (M-06) ; demande-le s'il manque.
+TAG D'IMAGE : `<TAG>` = `sha-<court>` publié par `image.yml` après la révision (MV-03 de
+`../tradestat/REVISION_PROMPTS.md`) ; demande-le s'il manque.
 
 RÈGLES : ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement). Toute
 commande qui modifie le cluster ou les données (`helm …` hors lecture, `kubectl
@@ -1618,7 +1682,8 @@ Applications, et signale-le.
 1. Comparaison statique : rendu des deux charts avec les valeurs de `../platform` et
    `image.tag=<TAG>`, comparé au manifeste sauvegardé ressource par ressource ; puis diff
    ArgoCD de `trade-analysis-pipeline` (`argocd app diff` ou interface). Seules les
-   différences admises (RARCH §2.3) sur le backend. Toute autre différence : ARRÊT et
+   différences admises (RARCH §2.3 ; `../tradestat/REVISION_ARCHITECTURE.md` VD-12 :
+   label `helm.sh/chart` si les charts ont été republiés) sur le backend. Toute autre différence : ARRÊT et
    correction dans le dépôt concerné.
 2. Recette (après confirmation) : `kubectl apply` de
    `../platform/projects/trade-analysis/recette/` (avec `<TAG>`), synchronisation. Soumission
@@ -1657,10 +1722,10 @@ Applications, et signale-le.
    `weekly` réussies ; unités planifiées seulement pour des données nouvelles ; runs dans
    les mêmes expériences MLflow avec `health: ok` ; maintenance réussie. Vérifie qu'aucun
    écart (`OutOfSync`) ne subsiste dans ArgoCD.
-6. Runbooks, avec les commandes EXACTES : ARCH §5 (déploiement = PR dans `platform`,
-   changement d'image, retour arrière = `git revert` dans `platform`, retour d'urgence vers
-   Helm), ARCH §12, `helm/README.md`, `../platform/README.md`. Journal de RARCH : bascule
-   réalisée, date, tag.
+6. Runbooks, avec les commandes EXACTES, dans `docs/exploitation.md` (déploiement = PR dans
+   `platform`, changement d'image, retour arrière = `git revert` dans `platform`, retour
+   d'urgence vers Helm, opérations réalisées), `helm/README.md`, `../platform/README.md` et
+   `../platform/docs/retour-arriere.md`. Journal de RARCH : bascule réalisée, date, tag.
 
 CRITÈRES D'ACCEPTATION
 - Recette demo sans recalcul (ou écarts expliqués) ; retour arrière testé (ArgoCD et
@@ -1691,6 +1756,114 @@ comparables à celles relevées en K-17d, aucune unité planifiée hors données
 tableau de bord à jour, Applications ArgoCD `Synced` / `Healthy`. En cas d'anomalie :
 `git revert` dans `platform`, ou retour d'urgence vers Helm, selon le runbook de R-12. Garder
 les anciens tags de l'image `ghcr.io/qbolliet/trade-analysis` dans GHCR (retour arrière).
+
+---
+
+# Phase 6 — Correction du SMAA en production (révision du 2026-12-09)
+
+Après M-07, pendant l'attente des données réelles complètes (M-08), qui peut durer des
+semaines. Décision : VARCH (`../tradestat/REVISION_ARCHITECTURE.md`) VD-08.
+- La restructuration des dépendances, prévue ici dans la première version de ce plan, a été
+  avancée avant la bascule (V-04 à V-06 de `REVISION_PROMPTS.md`).
+- Ne reste ici que l'adoption du SMAA corrigé. Elle change des valeurs par construction et
+  ne pouvait donc pas entrer dans la recette « zéro recalcul » de R-12. Elle ne recalcule
+  que la production, sans recette demo.
+
+## E-04 🔌 — `trade-analysis` : SMAA corrigé, recalcul ciblé
+
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 6 · **Dépend de** : M-07
+- **Dépôt** : `trade-analysis`, branche `feat/smaa-small-groups` — **session lancée depuis le service VSCode Onyxia** (lecture des registres et de MLflow), `claude --add-dir ../tradestat --add-dir ../platform`
+- **Après** : ME-04
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- Sur le cluster et les données, les sous-agents restent en LECTURE SEULE sur les fichiers
+  des dépôts : aucune commande `kubectl`, `helm`, `argocd`, SQL ou S3 qui modifie quoi que ce
+  soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
+  par la session elle-même.
+
+Dépôt `trade-analysis`, depuis un service VSCode Onyxia. Lis `CLAUDE.md` (verrou
+méthodologique : `--bump` / `--accept`), `docs/exploitation.md` (« Corriger une formule »,
+« Recalculer un périmètre restreint »), `config/base/parameters_synthesis.yml`,
+`trade_analysis/methodology_sources.py`, `methodology.lock`,
+`../tradestat/REVISION_ARCHITECTURE.md` (VC-03, VD-08 et sa note d'adoption écrite par
+V-02), `../tradestat/CHANGELOG.md` et `../tradestat/docs/` (méthode SMAA).
+
+RÈGLES : ne JAMAIS afficher ni recopier la valeur d'un secret. Sur le cluster et les
+données : LECTURE SEULE, sauf opération annoncée en entier et CONFIRMÉE par moi. Tout
+déploiement passe par un diff de `../platform` que je relis, commite et pousse.
+
+OBJECTIF : adopter `tradestat` v0.3.0 (configuration de synthèse validée, SMAA corrigé,
+imports DuckLake depuis `dt-ducklake-manager`) et recalculer EXACTEMENT ce que la correction
+touche, en connaissant son coût à l'avance.
+
+TRAVAIL
+1. Dépendance `tradestat` v0.3.0 (ou dernière v0.3.x), `uv lock`. Retrait du filtre
+   d'avertissement posé en V-06 pour l'alias déprécié de `statflows` : `tradestat` ne
+   l'importe plus. Nouvelles clés de `parameters_synthesis.yml`
+   selon la note d'adoption : propose les valeurs, et JE DÉCIDE. `config-check` à jour.
+2. Verrou méthodologique : `--bump` des seules sources dont la `revision` doit monter
+   (méthode SMAA, consensus qui l'intègrent, statistique de cohérence), `--accept` pour les
+   autres sources modifiées sans effet sur les valeurs. Justifie chaque cas.
+3. Estimation du recalcul (lecture seule) : unités replanifiées par étape (fonctions de
+   planification du projet, registres de fraîcheur), durées attendues d'après les runs
+   MLflow de production. Fenêtre proposée (prochain `weekly`, ou exécution soumise).
+4. Références du découpage : entrées `allowed_changes.yml` limitées aux empreintes et aux
+   `revision` concernées, avec la justification « correction de méthodologie après la
+   bascule ».
+5. Déploiement (après confirmation) : diff `../platform` (étiquette d'image) ; je pousse ;
+   exécution suivie. Vérifications en lecture seule : plus aucun score SMAA constant sur un
+   groupe accepté (requête SQL sur le catalogue de résultats) ; consensus et cohérence
+   recalculés ; aucune autre étape replanifiée ; tableau de bord à jour.
+6. `docs/exploitation.md` : opération consignée (date, volumes, durées). Journal de VARCH.
+
+CRITÈRES D'ACCEPTATION
+- Tests verts (références comprises, seules différences admises) ; verrou cohérent.
+- Estimation présentée AVANT déploiement ; recalcul limité au périmètre annoncé ;
+  vérifications SQL rapportées.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## 🖐 ME-04 — Après E-04 : surveillance
+
+Une semaine : `health: ok`, unités planifiées seulement pour des données nouvelles après le
+recalcul, tableau de bord cohérent. Retour arrière : `git revert` dans `platform`, et
+`methodology.lock` d'avant si les valeurs doivent être restaurées (recalcul inverse,
+consigné).
+
+---
 
 ## 🖐 M-08 — Avant K-17b
 
@@ -1742,9 +1915,12 @@ SOUS-AGENTS (économie de tokens)
   soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
   par la session elle-même.
 
-Dépôt `trade-analysis`. Lis `CLAUDE.md`, puis dans `PIPELINE_ARCHITECTURE.md`
-(ARCH) : PD-24 (en entier), PQ-20, PR-22, PR-01, PD-16, PD-19, PS-04.4, PS-30.5, §5, §12.
-Lis `config/demo/` (dont `catalog.yml`) et, pour savoir ce qui a pu être écrit par le monde
+Dépôt `trade-analysis`. Lis `CLAUDE.md`, `docs/exploitation.md`, `docs/supervision.md`,
+`docs/dashboards.md`. `PIPELINE_ARCHITECTURE.md` (ARCH) n'existe plus et n'est pas rétabli :
+lis en LECTURE SEULE ses décisions historiques PD-24 (en entier), PQ-20, PR-22, PR-01,
+PD-16, PD-19, PS-04.4, PS-30.5 par
+`git -C ../tradestat-pre-split show f5f06ec^:PIPELINE_ARCHITECTURE.md`. Lis `config/demo/`
+(dont `catalog.yml`) et, pour savoir ce qui a pu être écrit par le monde
 fictif, le code retiré lors du découpage, lisible au tag `pre-split` :
 `../tradestat-pre-split/kedro_pipeline/synthetic/`,
 `../tradestat-pre-split/scripts/{seed_synthetic_comtrade,complete_synthetic_comext}.py`,
@@ -1851,8 +2027,9 @@ proposé. Attends ma confirmation objet par objet.
   planifiée intervenue entre-temps) ou signalée.
 - Une exécution `daily` de production, soumise après ma confirmation, réussit, et le
   tableau de bord de production s'ouvre avec des données réelles.
-- Mets à jour ARCH §12 (opération réalisée, date), PD-24 (statut « retiré (données) le
-  <date> ») et §8 (PQ-20 résolue, avec les valeurs constatées).
+- Consigne l'opération dans `docs/exploitation.md` (opération réalisée, date, critères de
+  complétude constatés) et dans le journal de `../tradestat/REFACTORING_ARCHITECTURE.md`
+  (retrait des données de démonstration, date).
 
 CRITÈRES D'ACCEPTATION
 - L'étape 0 est documentée (critères de complétude mesurés) ; sinon, aucune suppression n'a
@@ -1913,8 +2090,8 @@ SOUS-AGENTS (économie de tokens)
 
 Dépôt `platform`, depuis un service VSCode Onyxia. Lis `CLAUDE.md`, `README.md`, RARCH
 (`../tradestat/REFACTORING_ARCHITECTURE.md` : RC-09, RD-16 à RD-19, RS-13, RS-14, RR-16,
-RR-18, RR-19, RQ-17, RQ-18 et les constats de M-00b), ARCH
-(`../trade-analysis/PIPELINE_ARCHITECTURE.md` : §5, §12, maintenance PostgreSQL / DuckLake),
+RR-18, RR-19, RQ-17, RQ-18 et les constats de M-00b), `../trade-analysis/CLAUDE.md`,
+`../trade-analysis/docs/exploitation.md` (déploiement, maintenance PostgreSQL / DuckLake),
 `../tradestat-pre-split/helm/README.md` (services Onyxia), la page « Contrat plateforme »
 d'`../armature/docs/`.
 
@@ -1966,7 +2143,7 @@ de données ni recalcul.
    les catalogues sont identiques) ; runs MLflow dans les mêmes expériences, historique
    visible ; tableau de bord ouvert ; aucune application `OutOfSync`.
 6. Documentation : README des services, runbooks (sauvegarde, restauration à un instant
-   donné, ajout d'un projet : base, rôles, secrets), ARCH §5 et §12 dans
+   donné, ajout d'un projet : base, rôles, secrets), `docs/exploitation.md` de
    `../trade-analysis`, journal de RARCH. Liste des anciens services à arrêter en M-10, avec
    la sauvegarde finale à faire avant.
 
@@ -2008,6 +2185,11 @@ COMMITS
   faite par le découpage (non migrés), et les tests de scripts ont été réécrits en R-10. Il
   reste l'environnement `demo`, la documentation des quatre dépôts, l'archivage des
   documents de conception et le retrait des références de découpage.
+- **Révision du 2026-12-09** : ARCH et `PIPELINE_PROMPTS.md` ne sont pas rétablis (la
+  documentation du projet en tient lieu) ; `REVISION_*.md` sont archivés avec
+  `REFACTORING_*.md` ; dans `tradestat`, le contrôle d'API (`tests/golden/api-tradestat.json`,
+  `tools/api_snapshot.py`) et le site de documentation sont **conservés** ; dans
+  `trade-analysis`, `refactoring/` part avec `tests/golden/split/`.
 - **Après** : M-09
 
 ````text
@@ -2038,8 +2220,9 @@ SOUS-AGENTS (économie de tokens)
 
 Dépôt principal `trade-analysis` ; dépôts frères modifiés : `../tradestat`,
 `../armature` et `../platform`. Lis les `CLAUDE.md` et `README.md` des quatre dépôts,
-`PIPELINE_ARCHITECTURE.md` (ARCH, survol ; PD-02, PD-24), `PIPELINE_PROMPTS.md` (tableau de
-synthèse), `../tradestat/REFACTORING_ARCHITECTURE.md` (RARCH, en entier).
+`docs/` du projet, `../tradestat/REFACTORING_ARCHITECTURE.md` (RARCH, en entier) et
+`../tradestat/REVISION_ARCHITECTURE.md` (VARCH). `PIPELINE_ARCHITECTURE.md` et
+`PIPELINE_PROMPTS.md` n'existent plus et ne sont pas rétablis.
 
 OBJECTIF : laisser les quatre dépôts dans un état final cohérent après la migration Kedro et
 le découpage : plus aucun environnement `demo`, plus aucune référence au code fictif ni aux
@@ -2062,7 +2245,10 @@ TRAVAIL
    - Références de découpage (`tests/golden/split/`) : le découpage est terminé. Propose de
      retirer le test des références au profit des tests ordinaires (ou de n'en garder que
      le contrat externe de `cloud` comme test de régression), puis applique après mon
-     accord.
+     accord. Avec elles partent `refactoring/` (manifeste, `update_golden.py` et le
+     téléchargement des archives Helm `--helm-deps`) et le job de CI des références
+     Kubernetes. Toute référence Kubernetes conservée normalise la version de chart du
+     label `helm.sh/chart` : release-please la montera en E-05.
 2. `trade-analysis`, documentation.
    - `README.md` :
      - structure : `trade_analysis/`, `config/` Kedro, `helm/trade-analysis-pipeline/`
@@ -2076,16 +2262,18 @@ TRAVAIL
      - configuration : environnements base / local / cloud / test, forçage, cadences ;
      - maintenance, lien vers la documentation.
    - `CLAUDE.md` : vérifie les règles posées en R-10.
-   - ARCH : statut « implémenté » et date, questions résolues déplacées dans une
-     sous-section « Réponses », constats C-xx marqués résolus avec leur prompt, PD-24
-     « retiré (code) le <date> », §12 mis à jour.
-   - Archivage : `../tradestat/REFACTORING_ARCHITECTURE.md` et
-     `../tradestat/REFACTORING_PROMPTS.md` sont déplacés dans `docs/history/`, avec
-     `PIPELINE_PROMPTS.md`. RARCH reçoit le statut « réalisé » et la date. Les liens
-     internes sont corrigés.
-3. `tradestat` : suppression de `refactoring/`, `PIPELINE_*.md` (l'historique est
-   dans le projet) et `REFACTORING_*.md` (archivés dans le projet). Vérification de
-   `README.md` et `CLAUDE.md` : aucune mention du pipeline hors renvoi aux autres dépôts.
+   - `docs/architecture.md`, `docs/exploitation.md` : état final (déploiement par
+     `platform`, services déclarés, plus de demo), retrait du code fictif daté.
+   - Archivage : `../tradestat/REFACTORING_ARCHITECTURE.md`,
+     `../tradestat/REFACTORING_PROMPTS.md`, `../tradestat/REVISION_ARCHITECTURE.md` et
+     `../tradestat/REVISION_PROMPTS.md` sont déplacés dans `docs/history/` (hors navigation
+     du site, ou dans une section « Historique »). RARCH reçoit le statut « réalisé » et la
+     date ; VARCH, le statut « phases 6 et 7 en cours ». Les liens internes sont corrigés.
+3. `tradestat` : suppression de `refactoring/` et des documents archivés dans le projet
+   (`REFACTORING_*.md`, `REVISION_*.md`). **Conservés** : `tests/golden/api-tradestat.json`
+   et `tools/api_snapshot.py` (contrôle permanent de l'API publique, appelé par la CI) ; le
+   site de documentation (`mkdocs.yml`, `docs/`). Vérification de `README.md` et
+   `CLAUDE.md` : aucune mention du pipeline hors renvoi aux autres dépôts.
 4. `armature` : aucune mention propre au projet commerce (dont `demo`), aucune référence à
    `tradestat` hors historique ; la doc cite le projet comme exemple de déploiement en
    production.
@@ -2096,6 +2284,7 @@ TRAVAIL
      test), `armature chart sync --check`, `helm template` des préréglages des deux
      charts, `mkdocs build --strict`.
    - `armature` : smoke test du template.
+   - `tradestat` : comparaison de la référence d'API, `mkdocs build --strict`.
    - `platform` : CI (rendu hors ligne, `kubeconform`, recherche de secrets).
 
 CRITÈRES D'ACCEPTATION
@@ -2104,8 +2293,9 @@ CRITÈRES D'ACCEPTATION
   `*_CONFIG_PATH`, `macroforecast`, `tradekit`, `helm/trade-analysis/` (parapluie),
   `trade-dashboard`, `trade-pipeline` (en tant que chart).
 - `grep -rniE "synthetic|fictif|demo_|SYNTHETIC_CONFIG_PATH|comtrade-mode|eurostat-mode"` ne
-  renvoie que des occurrences justifiées, à lister (ex. historique d'ARCH PD-24 marqué
-  « retiré », colonne `is_provisional` si elle sert la production).
+  renvoie que des occurrences justifiées, à lister (ex. documents archivés dans
+  `docs/history/`, nœud `compute_synthetic_scores` et terme métier « synthetic scores »,
+  colonne `is_provisional` si elle sert la production).
 - Tous les contrôles de l'étape 5 sont verts.
 COMMITS
 - Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
@@ -2125,6 +2315,645 @@ COMMITS
    ensuite les PR de release-please (versions de correctif).
 2. `git worktree remove ../tradestat-pre-split` (le tag `pre-split` reste sur GitHub).
 3. GitHub : descriptions et sujets (*topics*) des quatre dépôts, lien croisé dans les README.
+
+---
+
+# Phase 7 — Alignement sur le template et exposition des résultats (révision du 2026-12-09)
+
+Après M-09. Décisions : VARCH (`../tradestat/REVISION_ARCHITECTURE.md`) VD-03 à VD-07,
+VD-10. E-05 (alignement) est indépendant de l'exposition. E-06 et E-07 peuvent tourner en
+parallèle. Superset reste en service pendant toute la phase ; son retrait (E-10) est
+facultatif et suit la recette du portail.
+
+## E-05 — Alignement sur le template après le découpage
+
+- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : M-09
+- **Dépôt** : `trade-analysis` ; dépôts frères modifiés : `../statflows`, `../platform` (documentation) · **Lancement** : `claude --add-dir ../armature --add-dir ../statflows --add-dir ../platform` depuis `trade-analysis`, en local
+- **Après** : ME-05
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
+Dépôt `trade-analysis`. Lis `CLAUDE.md`, `docs/template-deviations.md`,
+`.copier-answers.yml`, `.release-please-config.json`, `.github/workflows/helm.yml`,
+`../armature/template/` (forme attendue, workflows), `../armature/.release-please-config.json`
+(montée de version d'un `Chart.yaml` par `extra-files`), `../tradestat/REVISION_ARCHITECTURE.md`
+(VC-08, VC-13, VD-01, VD-10), `../platform/docs/montee-de-version.md`.
+
+CONTEXTE : les références du découpage ont été retirées en K-18. Les écarts au template que
+seule la référence d'API du projet justifiait peuvent donc être résorbés. Le contrat externe
+de la production (catalogues, registres, expériences MLflow, ressources Argo et Kubernetes,
+secrets) reste intangible.
+
+TRAVAIL
+1. `copier update` à blanc (scratchpad) pour lister les évolutions du template depuis
+   l'étiquette de `.copier-answers.yml`. Adopte celles qui ne touchent pas le contrat
+   externe ; justifie chaque refus dans `docs/template-deviations.md`.
+2. Cadences : constante `CADENCES` et forme du registre des pipelines du template, à la
+   place de `CADENCE_DAILY` / `CADENCE_WEEKLY` / `BUSINESS_PIPELINES`, si le DAG rendu reste
+   identique (`render-argo --check`). Sinon, ARRÊTE-TOI et explique.
+3. Versions des charts (VD-10) : release-please monte la version des deux `Chart.yaml`
+   (`extra-files`, marqueurs `x-release-please-version`) ; publication sur l'étiquette de
+   release `v*`, avec `tag-prefix: v` (fin des étiquettes `charts-v*`, comme le template) ;
+   versions alignées sur celle du projet à la prochaine release. Toute référence Kubernetes
+   restante normalise la version du label `helm.sh/chart`. Runbook de montée de version
+   (`docs/exploitation.md`, `../platform/docs/montee-de-version.md`) : chaque release = PR
+   dans `platform` qui monte la version des deux charts et l'étiquette d'image.
+4. `statflows` (VQ-02) : retrait de l'alias déprécié `statflows.storage.ducklake`, après
+   vérification qu'aucun dépôt frère ne l'importe plus ; changement incompatible signalé.
+5. `docs/template-deviations.md` : tableau des écarts mis à jour.
+
+CRITÈRES D'ACCEPTATION
+- `uv run pytest` complet vert ; `lint-imports` ; `ruff check` ; `kedro trade
+  render-argo --check` (DAG identique) ; `kedro trade config-check` (base, cloud, test) ;
+  `armature chart sync --check` ; `helm template` des préréglages ; `mkdocs build --strict` ;
+  `actionlint`.
+- `statflows` : tests verts, aucun importateur de l'alias dans les dépôts frères.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants. Messages séparés par dépôt.
+````
+
+---
+
+## 🖐 ME-05 — Après E-05 : releases et montée de version
+
+1. `statflows` : PR, fusion, release (version mineure, alias retiré).
+2. `trade-analysis` : PR, fusion, release-please. Vérifier que les deux charts sont publiés
+   à la version de la release (garde verte), noter l'étiquette d'image.
+3. `platform` : PR de montée de version (charts et image), CI, fusion, synchronisation ;
+   surveiller le `daily` suivant.
+
+---
+
+## E-06 — `armature` : publication de service au contrat de données, fragment d'exposition
+
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : M-09
+- **Dépôt** : `armature`, branche `feat/dataset-contract` · **Lancement** : `claude --add-dir ../dashboard-template-database --add-dir ../dashboard-template-api --add-dir ../trade-analysis --add-dir ../platform` depuis `armature`, en local
+- **Après** : ME-06
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
+Dépôt `armature`. Lis `CLAUDE.md`, `docs/` (concepts, contrat plateforme),
+`armature/serving/`, `armature/steps/serving.py`, `armature/kedro/config_check.py`,
+`template/` (service, `deploy/platform/`), `../tradestat/REVISION_ARCHITECTURE.md`
+(« Couplages constatés », VD-03, VD-04, VD-05). Contrat de données :
+`../dashboard-template-database/docs/{index,schema,architecture}.md` et
+`dt_ducklake_manager/schema/`, `operations/`. Côté lecture :
+`../dashboard-template-api/README.md`, `config/database.yaml` (catalogues, versions de schéma
+prises en charge, fraîcheur), `helm/dashboard-template-api/values.yaml` (`catalogs`). En
+lecture seule : `../trade-analysis/config/base/parameters_serving.yml`,
+`../trade-analysis/deploy/platform/`.
+
+OBJECTIF (VD-04, VD-05) : tout projet `armature` peut publier ses résultats au contrat de
+`dt-ducklake-manager`, et donc être lu par l'API GraphQL sans code d'intégration. Le
+fragment de configuration de l'API est dérivé de la configuration du projet, pas saisi à
+la main.
+
+TRAVAIL
+1. Mode de publication « jeu de données au contrat » dans l'étape de service, à côté des
+   tables plates (inchangées) :
+   - chaque jeu exposé devient un schéma `fact_table` + `metadata` + `dataset_metadata`,
+     écrit par `dt-ducklake-manager` ;
+   - le projet déclare ses jeux dans ses paramètres de service (nom de la section à
+     proposer) : requête ou table source, clé primaire, colonnes et leurs métadonnées
+     (libellés FR / EN, unité, format, famille, hiérarchie, lien code → libellé,
+     description), métadonnées du jeu (titre, description, source) ;
+   - `config-check` vérifie les déclarations statiques ; la publication vérifie que les
+     colonnes produites correspondent à la déclaration.
+2. Atomicité : établis en mode plan ce que DuckLake et `dt-ducklake-manager` permettent
+   (transaction sur plusieurs schémas, schéma intermédiaire puis bascule…). Garantie
+   retenue : l'API ne lit jamais un jeu à moitié publié. `dataset_metadata.updated_at`
+   avance à chaque publication réussie (rechargement de l'API). Tests sur catalogue
+   fichier fictif.
+3. Conformité : un test relit chaque jeu publié avec les contrôles de `dt-ducklake-manager`
+   (auditeur, version de schéma prise en charge par l'API).
+4. Fragment d'exposition : commande `armature platform fragment` (ou extension de
+   `armature chart sync`) qui écrit `deploy/platform/values-api.yaml`. Il contient
+   seulement les entrées `catalogs.<nom>` du projet (type `postgres`, hôte, base, chemin des
+   données, secret du rôle de lecture aux clés `username` / `password`), dérivées de la
+   configuration. Mode `--check` pour la CI.
+5. Template : un jeu exposé d'exemple, le fragment généré, contrôle en CI ; documentation
+   (« Exposer ses résultats »).
+
+CRITÈRES D'ACCEPTATION
+- `uv run pytest` complet vert ; `lint-imports` ; smoke test du template ; aucun changement
+  des tables plates existantes (tests existants inchangés).
+- Un jeu publié par un projet généré est conforme (auditeur) et décrit par un fragment
+  valide pour le chart de l'API (`helm template` du chart de l'API avec ce fragment, si le
+  chart est accessible hors ligne).
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## E-07 — API GraphQL : secrets par catalogue, branchement des projets
+
+- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : M-09 (parallèle à E-06)
+- **Dépôt** : `dashboard-template-api` · **Lancement** : `claude --add-dir ../armature --add-dir ../platform` depuis `dashboard-template-api`, en local
+- **Après** : ME-06
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE
+- Celles du `CLAUDE.md` de ce dépôt (TypeScript), avec commentaires internes en FRANÇAIS à
+  formulation nominale.
+- Ne cite dans le code, les commentaires et la documentation aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée et exécution de tests ou de contrôles → `sonnet`, effort `low` à `medium`. La
+  conception, les arbitrages et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions, aucun commit). Vérifie son travail avant de t'y fier.
+
+Dépôt `dashboard-template-api`. Lis `CLAUDE.md`, `README.md`, `config/database.yaml`,
+`helm/dashboard-template-api/` (valeurs, gabarits du ConfigMap, du Secret et du
+Deployment), la documentation de déploiement, `../tradestat/REVISION_ARCHITECTURE.md`
+(« Couplages constatés », VD-05), `../platform/README.md`, `../platform/CLAUDE.md`.
+
+OBJECTIF (VD-05) : brancher un projet = déposer un fichier de valeurs. Chaque catalogue
+PostgreSQL lit ses identifiants dans le secret de SON rôle de lecture (forme des secrets
+générés par CloudNativePG : clés `username` / `password`), et plusieurs fichiers de valeurs
+se fusionnent sans conflit.
+
+TRAVAIL
+1. Chart : `catalogs.<nom>.postgres.existingSecret` avec `userKey` / `passwordKey`
+   (`username` / `password` par défaut). Les variables `<NOM>_PG_USER` /
+   `<NOM>_PG_PASSWORD` viennent de ce secret (`secretKeyRef`). Le mode actuel
+   (`secrets.postgresCatalogs`) reste valable ; les deux modes sont exclusifs par catalogue,
+   et le rendu échoue clairement si les deux sont renseignés.
+2. Lecture S3 des données : même principe si un catalogue a ses propres identifiants
+   (facultatif ; à défaut, identifiants globaux actuels).
+3. Tests de rendu (outil déjà utilisé par le dépôt, sinon `helm template` + assertions) :
+   un, deux et trois fichiers de valeurs fusionnés ; secret par catalogue ; conflit refusé.
+4. Documentation : « Brancher un projet `armature` » (fragment
+   `deploy/platform/values-api.yaml` d'un projet, liste `valueFiles` de l'Application dans
+   `platform`, rôle de lecture, schémas découverts automatiquement) ; version du chart
+   montée ; publication OCI selon le workflow existant.
+
+CRITÈRES D'ACCEPTATION
+- Tests et lint du dépôt verts ; rendu du chart vert dans les cas du point 3 ; valeurs par
+  défaut : rendu inchangé.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## 🖐 ME-06 — Après E-06 et E-07 : releases, dépôt `portal`, domaine
+
+1. `armature` : PR, fusion, release `v0.4.0`. `dashboard-template-api` : PR, fusion,
+   release (image et chart publiés, chart OCI public).
+2. Créer le dépôt **`portal`** depuis `dashboard-template-frontend` par **Use this template**
+   (pas de fork), le cloner à côté des autres. Paquets GHCR du portail publics après la
+   première publication.
+3. Choisir les noms d'hôte de l'API et du portail sur Onyxia (VQ-04) et les noter pour P-03.
+
+---
+
+## E-08 — `trade-analysis` : exposition des résultats au contrat
+
+- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : ME-05, ME-06
+- **Dépôt** : `trade-analysis`, branche `feat/expose-datasets` ; diff préparé dans `../platform` · **Lancement** : `claude --add-dir ../armature --add-dir ../platform --add-dir ../dashboard-template-api --add-dir ../tradestat` depuis `trade-analysis`, en local
+- **Après** : ME-07
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+
+Dépôt `trade-analysis`. Lis `CLAUDE.md`, `config/base/parameters_serving.yml`, le SQL de
+service, `superset/README.md` (ce que montre le tableau de bord), `docs/dashboards.md`,
+`deploy/platform/` (rôles, bases), `../armature/CHANGELOG.md` (v0.4.0) et sa page
+« Exposer ses résultats », `../dashboard-template-api/` (documentation « Brancher un projet
+`armature` »), `../tradestat/REVISION_ARCHITECTURE.md` (VD-03 à VD-06).
+
+OBJECTIF : les résultats du projet sont publiés au contrat de données, à côté des tables de
+Superset (inchangées), et le fragment d'exposition est prêt pour `platform`.
+
+TRAVAIL
+1. En mode plan, propose la liste des jeux exposés (scores de synthèse par niveau,
+   métriques partenaires et réseau, flux redressés agrégés…), avec pour chacun : source,
+   clé, colonnes, libellés FR / EN, unités, hiérarchies (pays → région, produit SH6 → SH2),
+   liens code → libellé, et le nom de schéma dans le catalogue de service. JE VALIDE la
+   liste et les libellés.
+2. Déclarations dans les paramètres de service ; dépendance `armature` v0.4.0 ; publication
+   à la cadence existante (aucune nouvelle cadence).
+3. Rôle de lecture : droits sur les nouveaux schémas (`deploy/platform/roles.yaml` et
+   manifestes de `platform` qui en dérivent).
+4. `deploy/platform/values-api.yaml` généré par `armature`, contrôlé en CI ; copie préparée
+   dans `../platform/projects/trade-analysis/values-api.yaml` (inactive jusqu'à P-03).
+5. Tests en environnement `test` : jeux conformes (auditeur), tables de Superset
+   identiques ; `docs/dashboards.md` : section « API ».
+
+CRITÈRES D'ACCEPTATION
+- `uv run pytest` complet vert ; `config-check` ; `render-argo --check` ; `armature chart
+  sync --check` ; contrôle du fragment ; `mkdocs build --strict`.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants. Messages séparés pour
+  `../platform`.
+````
+
+---
+
+## E-09 — Portail : instance du template frontend
+
+- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : ME-06
+- **Dépôt** : `portal` (créé en ME-06) · **Lancement** : `claude --add-dir ../dashboard-template-frontend --add-dir ../dashboard-template-api --add-dir ../trade-analysis --add-dir ../armature` depuis `portal`, en local
+- **Après** : ME-07
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE
+- Celles du `CLAUDE.md` et d'`AGENTS.md` hérités du template (TypeScript, Next.js), avec
+  commentaires internes en FRANÇAIS à formulation nominale.
+- Ne cite dans le code, les commentaires et la documentation aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée et exécution de tests ou de contrôles → `sonnet`, effort `low` à `medium`. La
+  conception, les arbitrages et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions, aucun commit). Vérifie son travail avant de t'y fier.
+
+Dépôt `portal`, instance du template `dashboard-template-frontend`. Lis `CLAUDE.md`,
+`AGENTS.md`, `README.md`, `DESIGN_SYSTEM.md`, `config/` (manifeste, contenus, schéma),
+la documentation du template (installation, branchement de l'API GraphQL, pages du
+manifeste), `../dashboard-template-api/schema.graphql` et sa documentation,
+`../trade-analysis/docs/dashboards.md` (jeux exposés en E-08),
+`../tradestat/REVISION_ARCHITECTURE.md` (VD-06, VQ-03). La compétence
+`dashboard-api-client` est disponible pour les requêtes et les composants.
+
+OBJECTIF : un portail multi-projets, dont la première section présente les vulnérabilités du
+commerce international à partir de l'API, et déployable sur le cluster par `platform`.
+
+TRAVAIL
+1. Identité du site (titre, langues, accueil) et une section « Commerce international —
+   vulnérabilités » : pages de la navigation construites sur les jeux exposés en E-08
+   (tableaux, graphiques, filtres, export), aux libellés lus dans les métadonnées.
+2. Configuration d'exécution : l'export statique inline l'URL de l'API à la construction.
+   Propose en mode plan, puis applique : une image unique configurée au démarrage (fichier de
+   configuration servi depuis un ConfigMap) plutôt qu'une image par environnement.
+3. Image (serveur statique non privilégié) et chart Helm minimal (Deployment, Service,
+   Ingress, ConfigMap de configuration) ; workflows de publication (image `sha-…`, chart
+   OCI sur étiquette de release, avec la garde de version du workflow réutilisable
+   d'`armature` si elle s'applique).
+4. VQ-03 : évalue la génération de la navigation d'un projet à partir de ses
+   `dataset_metadata` (script de construction qui interroge l'API). Rapporte, sans
+   l'appliquer.
+5. README : comment ajouter la section d'un nouveau projet.
+
+CRITÈRES D'ACCEPTATION
+- Vérifications du template (lint, tests, e2e si disponibles) vertes ; image construite ;
+  `helm template` du chart ; pages vérifiées contre une API locale branchée sur un catalogue
+  fichier fictif au contrat.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## 🖐 ME-07 — Après E-08 et E-09 : releases
+
+1. `trade-analysis` : PR, fusion, release ; PR `platform` de montée de version (image,
+   charts, droits du rôle de lecture), fusion, synchronisation ; après la première
+   publication, vérifier la présence des schémas exposés (lecture seule).
+2. `portal` : PR, fusion, release ; image et chart publics ; noter leurs versions pour P-03.
+
+---
+
+## P-03 🔌 — `platform` : API GraphQL et portail sous ArgoCD
+
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : ME-07
+- **Dépôt** : `platform` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../trade-analysis --add-dir ../dashboard-template-api --add-dir ../portal --add-dir ../armature`
+- **Après** : ME-08
+
+````text
+CONVENTIONS DE RÉDACTION (dépôt sans code Python)
+- Commentaires des fichiers YAML en français, à formulation nominale ; README et runbooks en
+  français.
+- Ne cite dans les fichiers aucun identifiant ni paragraphe d'un document d'architecture ou
+  de spécification : décris explicitement toute l'information utile à l'endroit où elle
+  sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée et exécution de tests ou de contrôles → `sonnet`, effort `low` à `medium`. La
+  conception, les arbitrages et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions, aucun commit). Vérifie son travail avant de t'y fier.
+- Sur le cluster et les données, les sous-agents restent en LECTURE SEULE sur les fichiers
+  des dépôts : aucune commande `kubectl`, `helm`, `argocd`, SQL ou S3 qui modifie quoi que ce
+  soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
+  par la session elle-même.
+
+Dépôt `platform`, depuis un service VSCode Onyxia. Lis `CLAUDE.md`, `README.md`, `docs/`,
+`services/` (état après P-02 : PostgreSQL CloudNativePG, rôles et secrets générés),
+`projects/trade-analysis/` (dont `values-api.yaml` préparé en E-08),
+`../dashboard-template-api/` (documentation « Brancher un projet `armature` », valeurs du
+chart), `../portal/README.md` et son chart, `../tradestat/REVISION_ARCHITECTURE.md` (VD-05
+à VD-07).
+
+RÈGLES : ne JAMAIS afficher ni recopier la valeur d'un secret. Toute commande qui modifie le
+cluster (création de secret, `kubectl apply/delete/patch`, synchronisation ArgoCD) est
+annoncée en entier et CONFIRMÉE par moi. Les manifestes sont poussés par moi avant toute
+synchronisation. Superset n'est pas touché.
+
+OBJECTIF : l'API GraphQL et le portail tournent sous ArgoCD, branchés sur les jeux exposés
+de `trade-analysis`. Ajouter un projet revient à ajouter son fragment.
+
+TRAVAIL
+1. Pré-vol (lecture seule) : rôles de lecture et secrets générés par CloudNativePG (clés),
+   schémas exposés présents, identifiants S3 en lecture, noms d'hôte retenus (ME-06), Ingress
+   disponibles.
+2. Manifestes (synchronisation manuelle au premier déploiement) :
+   - `services/api/` : Application du chart OCI de l'API épinglé, `valueFiles` =
+     `services/api/values.yaml` + `projects/*/values-api.yaml`, Redis, Ingress, ressources ;
+   - `services/portal/` : Application du chart du portail épinglé, configuration
+     d'exécution (URL de l'API) ;
+   - secrets manquants par `ExternalSecret` si nécessaire, inactifs tant que je n'ai pas
+     validé.
+3. Paramétrage de l'instance (VD-07) : namespace, domaine et liste des projets regroupés
+   dans un seul fichier lu par les scripts de CI ; plus aucune valeur d'instance en dur dans
+   `ci/`.
+4. CI : rendu hors ligne des nouvelles Applications (fusion des fragments comprise),
+   `kubeconform`, recherche de secrets, `yamllint`.
+5. Déploiement (après confirmation) puis vérifications : requêtes GraphQL sur chaque jeu
+   exposé, export `GET /api/export`, rechargement après une publication (avance de
+   `updated_at`), pages du portail. Puis passage des deux Applications en `automated` +
+   `selfHeal` (diff relu et poussé par moi).
+6. Documentation : `docs/exposer-un-projet.md` (copier le fragment, ajouter le rôle de
+   lecture, ajouter la section du portail), README, runbooks (retour arrière : `git revert`).
+
+CRITÈRES D'ACCEPTATION
+- CI verte ; Applications `Synced` / `Healthy` ; requêtes et pages vérifiées ; Superset
+  intact.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## 🖐 ME-08 — Après P-03 : recette du portail
+
+Recette par les utilisateurs du tableau de bord : parité fonctionnelle avec Superset
+(indicateurs, filtres, exports), performances, libellés. Décider du retrait de Superset
+(E-10) ou de la coexistence.
+
+---
+
+## E-10 🔌 — *(facultatif)* Retrait de Superset
+
+- **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : ME-08 (décision de retrait)
+- **Dépôt** : `trade-analysis` (+ `../platform`) — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../platform --add-dir ../armature`. **Les suppressions sont irréversibles.**
+
+````text
+CONVENTIONS DE RÉDACTION DU CODE (à appliquer à tout le code écrit ou modifié)
+- Commentaires internes en FRANÇAIS, à formulation nominale (ex. `# Vérification des
+  arguments`, pas `# Vérifier les arguments`) ; expliquer le « pourquoi » plutôt que le
+  « quoi » quand le code est clair.
+- Docstrings en ANGLAIS, selon la convention Google Style : description concise, puis
+  `Args:` (noms, types et descriptions), `Returns:` (type et description), `Raises:`
+  (exceptions possibles) et `Examples:` (cas d'usage concrets, doctest quand possible).
+- Ne cite dans le code, les commentaires et les docstrings aucun identifiant ni paragraphe
+  d'un document d'architecture ou de spécification : décris explicitement toute
+  l'information utile (règle, motivation, valeurs attendues) à l'endroit où elle sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : recherches, inventaires, lecture large → `explorer-sonnet` ou `Explore`
+  (`haiku` ou `sonnet`, effort `low` à `medium`) ; modifications mécaniques à spécification
+  fermée (imports, renommages, report d'un motif) et exécution de tests ou de contrôles →
+  `sonnet`, effort `low` à `medium`. La conception, les arbitrages, les invariants subtils
+  et la relecture finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions de code, aucun commit). Vérifie son travail avant de
+  t'y fier.
+- Sur le cluster et les données, les sous-agents restent en LECTURE SEULE sur les fichiers
+  des dépôts : aucune commande `kubectl`, `helm`, `argocd`, SQL ou S3 qui modifie quoi que ce
+  soit, et aucun accès à un secret. Les opérations soumises à ma confirmation sont exécutées
+  par la session elle-même.
+
+Dépôt `trade-analysis` (et `../platform`), depuis un service VSCode Onyxia. Lis `CLAUDE.md`,
+`superset/README.md`, `helm/trade-analysis-dashboard/`, `config/base/parameters_serving.yml`,
+`docs/dashboards.md`, `../platform/apps/`, `../platform/projects/trade-analysis/`.
+
+RÈGLES : ne JAMAIS afficher ni recopier la valeur d'un secret. Aucune suppression sur le
+cluster sans ma confirmation EXPLICITE, objet par objet ; commande affichée en entier avant
+exécution. Les manifestes de `platform` sont poussés par moi.
+
+OBJECTIF : retirer Superset et ce qui ne sert qu'à lui, sans toucher au backend ni aux jeux
+exposés par l'API.
+
+TRAVAIL
+1. Inventaire (lecture seule) : Application `trade-analysis-dashboard` et ses ressources,
+   secrets propres à Superset, tables plates de service lues seulement par Superset (à
+   vérifier : aucune lecture par l'API ni par un autre consommateur), base de métadonnées de
+   Superset.
+2. Code : retrait de `helm/trade-analysis-dashboard/`, `superset/`, des tables plates
+   devenues inutiles (déclarations, SQL, tests), des workflows et de la documentation
+   associés ; `docs/template-deviations.md` (le chart frontend du projet disparaît).
+3. `platform` : retrait de l'Application (suppression AVEC cascade, après confirmation) et
+   des valeurs ; secrets et base de Superset supprimés après confirmation.
+4. Vérifications : backend `Synced` / `Healthy`, exécution `daily` réussie, API et portail
+   inchangés.
+
+CRITÈRES D'ACCEPTATION
+- Tests verts ; aucune ressource Superset restante ; API et portail vérifiés ; journal de
+  VARCH.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
+
+---
+
+## P-04 — *(facultatif)* Gabarit de plateforme `platform-template`
+
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : P-03, et une seconde instance prévue (utilisateur tiers, autre cluster) ; sans elle, ne pas lancer (VARCH VD-07)
+- **Dépôt** : `platform-template` (nouveau dépôt vide, créé et cloné comme en M-02) · **Lancement** : `claude --add-dir ../platform --add-dir ../armature` depuis `platform-template`, en local
+
+````text
+CONVENTIONS DE RÉDACTION (dépôt sans code Python, hors tests du gabarit)
+- Commentaires des fichiers YAML et Jinja en français, à formulation nominale ; README et
+  documentation en français.
+- Ne cite dans les fichiers aucun identifiant ni paragraphe d'un document d'architecture ou
+  de spécification : décris explicitement toute l'information utile à l'endroit où elle
+  sert.
+
+SOUS-AGENTS (économie de tokens)
+- Je t'autorise à lancer des sous-agents plus économes que la session (paramètres `model` et
+  `effort` de l'outil Agent), chaque fois que le résultat attendu est équivalent pour un coût
+  moindre, en mode plan comme à l'exécution. Un `fork` ne convient pas : il garde le modèle
+  et l'effort de la session. N'en lance pas si le faire toi-même coûte moins cher.
+- Repères : inventaires et lecture large → `explorer-sonnet` ou `Explore` ; modifications
+  mécaniques et contrôles → `sonnet`, effort `low` à `medium`. La conception et la relecture
+  finale restent à la session.
+- Un sous-agent démarre sans ce prompt : donne-lui les fichiers à lire et les règles qui
+  s'appliquent à sa tâche (conventions, aucun commit). Vérifie son travail avant de t'y fier.
+
+Dépôt `platform-template` (clone vide). Lis `../platform/` en entier (README, CLAUDE.md,
+docs, bootstrap, services, projects, ci), `../armature/copier.yml` et `../armature/template/`
+(conventions d'un gabarit copier et de son smoke test), `../tradestat/REVISION_ARCHITECTURE.md`
+(VD-07).
+
+OBJECTIF : un gabarit copier dont `platform` devient une instance, pour qu'un tiers monte sa
+propre plateforme (ArgoCD, PostgreSQL CloudNativePG, MLflow, Argo Workflows, API GraphQL,
+portail) et y branche des projets `armature`.
+
+TRAVAIL
+1. Questions copier : namespace, domaine, ArgoCD fourni ou installé, services activés,
+   External Secrets (oui / non), projets initiaux (aucun par défaut).
+2. Gabarit tiré de `platform`, sans aucune valeur propre à l'instance actuelle ; CI
+   réutilisée telle quelle (scripts paramétrés).
+3. Smoke test en CI : génération de deux configurations, rendu hors ligne, `kubeconform`,
+   `yamllint`.
+4. `platform` : `.copier-answers.yml` qui rattache l'instance au gabarit, et `copier update`
+   à blanc sans différence (diff préparé, pas poussé).
+5. Documentation : création d'une instance, ajout d'un projet, mise à jour par
+   `copier update`.
+
+CRITÈRES D'ACCEPTATION
+- Smoke test vert ; `platform` régénérée sans différence de rendu.
+COMMITS
+- Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
+  relis le diff avant tout commit et je commite moi-même.
+- À la fin, propose le ou les messages de commit au format Conventional Commits, en
+  anglais, comme l'historique du dépôt (release-please en dépend) : `<type>(<portée>):
+  <résumé>` puis un corps court qui explique le pourquoi. Donne pour chaque message la liste
+  exacte des fichiers qu'il regroupe (commande `git add …` prête à copier). Plusieurs
+  commits si le diff contient des changements indépendants.
+````
 
 ---
 
