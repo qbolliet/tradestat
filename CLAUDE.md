@@ -21,6 +21,8 @@ Le paquet est structuré comme suit :
 - "tradestat/storage/" : rôle résiduel de chargeurs / sauveurs tabulaires (`Loader`, `Saver` — lecture `.xls` / `.xlsx` / `.parquet`, écriture `.parquet`, en local ou sur S3 via `statflows`).
 - "tradestat/tracking.py" : protocole minimal de suivi d'exécution (`RunTracker`, `NullTracker`), sans dépendance à un outil ; les implémentations sont fournies par l'appelant.
 
+`SynthesisConfig` est validée à sa construction par `validate_synthesis_config` (métriques des méthodes incluses dans `metric_columns`, polarités, niveaux, consensus, méthodes de bootstrap, types de méthode) : `SynthesisConfig()` s'exécute de bout en bout, aucune méthode par défaut ne nomme de métrique.
+
 La documentation méthodologique est dans "docs/methodologie.md" : la tenir à jour avec le code.
 
 Je ne souhaite pas qu'il y ait de valeurs hardcodées qui présagent de l'exécution des différentes méthodologies implémentées ici : je préfère qu'il y ait des arguments, valorisés par l'appelant (en pratique à partir de ses fichiers de configuration) lors de l'exécution.
@@ -31,9 +33,10 @@ Seule l'écriture DuckLake (`write_dataframe`) requiert `dt-ducklake-manager` (e
 
 ## Commandes
 
-- `uv sync` puis `uv run pytest` : tests, sur des données fictives (aucun accès réseau ni bucket S3 requis). En cas de besoin, créer des exemples ad hoc sur des données fictives pour vérifier le code.
+- `uv sync` puis `uv run pytest` : tests **et doctests** du paquet (`--doctest-modules` dans `pyproject.toml`, exécutés depuis un dossier temporaire par le `conftest.py` racine), sur des données fictives (aucun accès réseau ni bucket S3 requis). Un exemple de docstring qui exige un bucket réel porte `# doctest: +SKIP`, avec la raison dans son texte ; les autres écrivent leurs fichiers dans un dossier temporaire. En cas de besoin, créer des exemples ad hoc sur des données fictives pour vérifier le code.
+- `uv run ruff check .` : analyse statique (règles `E4,E7,E9,F`, identiques à celles d'`armature`) ; la CI l'exécute dans un job dédié. Un import tardif voulu (réexport, `sys.path` des notebooks) est conservé avec une exception ciblée (`per-file-ignores`) et sa raison.
 - `uv run lint-imports` : contrat d'import.
-- `uv run python tools/api_snapshot.py api.json --packages tradestat --public-without-all --normalize --compare tests/golden/api-tradestat.json` : API publique (référence calculée avec Python 3.13). Un changement d'API voulu s'accompagne de la réécriture de la référence.
+- `uv run python tools/api_snapshot.py api.json --packages tradestat --public-without-all --normalize --compare tests/golden/api-tradestat.json` : API publique (référence calculée avec Python 3.13, seule version supportée : `requires-python = ">=3.13,<3.14"`). Un changement d'API voulu s'accompagne de la réécriture de la référence.
 - Messages de commit au format Conventional Commits : release-please en déduit les versions.
 
 

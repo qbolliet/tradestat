@@ -52,7 +52,7 @@ from __future__ import annotations
 # Modules de base
 from dataclasses import dataclass
 import logging
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, Sequence, Tuple
 # Modules de manipulation de données
 import narwhals as nw
 import numpy as np

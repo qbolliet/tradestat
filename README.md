@@ -21,7 +21,7 @@ d'orchestration ou de suivi, ni `armature`, ni le projet.
 
 ## Installation
 
-Python 3.13 ou 3.14. Le paquet s'installe depuis un tag git :
+Python 3.13. Le paquet s'installe depuis un tag git :
 
 ```bash
 uv add "tradestat @ git+https://github.com/qbolliet/tradestat@v0.2.0"

@@ -22,7 +22,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 # Modules de manipulation de données
-import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 # Modules du package

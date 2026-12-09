@@ -1,7 +1,7 @@
 name: ci
 
-# Tests de méthodologie et contrat d'import, par le workflow réutilisable d'armature, puis
-# garde-fou de l'API publique.
+# Tests de méthodologie (doctests compris) et contrat d'import, par le workflow réutilisable
+# d'armature, puis garde-fou de l'API publique et analyse statique (ruff).
 on:
   push:
   pull_request:
@@ -40,3 +40,18 @@ jobs:
           uv run --no-sync python tools/api_snapshot.py "$RUNNER_TEMP/api-tradestat.json"
           --packages tradestat --public-without-all --normalize
           --compare tests/golden/api-tradestat.json
+
+  # Analyse statique : le workflow réutilisable d'armature ne lance pas ruff
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.13"
+
+      - run: uv sync --frozen --group dev
+
+      - run: uv run --no-sync ruff check .

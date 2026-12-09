@@ -53,7 +53,7 @@ from sklearn.utils.validation import check_array, check_is_fitted
 # Modules du package
 from . import functions, weights
 from .diagnostics import smaa_rank_acceptability
-from .pareto import ParetoScorer, dominance_count, pareto_front
+from .pareto import dominance_count, pareto_front
 from .weights import dirichlet_weights
 
 # Registre des pondérations, point d'entrée piloté par configuration

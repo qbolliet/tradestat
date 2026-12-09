@@ -30,7 +30,6 @@ what this module's consensus functions are asked to produce.
 # Importation des modules
 from __future__ import annotations
 # Modules de base
-from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from itertools import combinations
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple

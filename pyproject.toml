@@ -5,7 +5,13 @@ description = "International trade statistics toolkit (methodology)"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.13,<3.15"
+requires-python = ">=3.13,<3.14"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
 dependencies = [
     # Acquisition et accès au stockage ; extra `s3` : connexion des chargeurs S3
     "statflows[s3]",
@@ -75,10 +81,12 @@ statflows = { git = "https://github.com/qbolliet/statflows", tag = "v0.4.1" }
 dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.6.1" }
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# Les doctests du paquet sont exécutés avec la suite (isolés dans un dossier temporaire
+# par le `conftest.py` racine)
+testpaths = ["tests", "tradestat"]
 # Racine du dépôt importable : aides de test (`tests.vulnerabilities.fixtures`)
 pythonpath = ["."]
-addopts = "-ra"
+addopts = "-ra --doctest-modules"
 markers = [
     "slow: long end-to-end test (the CI runs the suite with `-m \"not slow\"`)",
 ]
@@ -90,3 +98,23 @@ filterwarnings = [
     "error::pandas.errors.PandasChangeWarning",
     "error::pandas.errors.ChainedAssignmentError",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# Règles explicites (erreurs de syntaxe, imports et noms inutilisés ou indéfinis) : le jeu
+# par défaut de ruff s'élargit d'une version à l'autre
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Réexports voulus des sous-paquets de stockage (`from tradestat.storage.local import
+# load_local`) : un `__all__` ferait évoluer la référence d'API publique
+"tradestat/storage/local/__init__.py" = ["F401"]
+"tradestat/storage/s3/__init__.py" = ["F401"]
+# Notebooks : le chemin du dépôt est ajouté à `sys.path` dans la cellule d'imports, avant
+# l'import de `scripts` / `tradestat` (importés depuis les sources, non installés)
+"notebooks/XX - BACI processing.ipynb" = ["E402"]
+"notebooks/XX - Test orchestration eurostat.ipynb" = ["E402"]
+"notebooks/XX - Trade vulnerabilities.ipynb" = ["E402"]
