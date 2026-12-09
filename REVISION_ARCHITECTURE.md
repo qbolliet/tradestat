@@ -16,6 +16,7 @@
 | Date | Changement | Sections touchées |
 |---|---|---|
 | 2026-12-09 | Version initiale | — |
+| 2026-12-09 | **Correction du SMAA écrite (V-02)** : profondeur relative au groupe, plafond facultatif, garde « score constant », cône sans état ajusté, statistique `smaa_confidence_share`. Note d'adoption pour E-04 | VD-08 |
 | 2026-12-09 | **Restructuration des dépendances avancée avant M-06b**, pour ne faire qu'une recette demo sur le cluster (elle est lente). Les anciens E-01, E-02 et E-03 deviennent V-04, V-05 et V-06 de `REVISION_PROMPTS.md`. L'ancien V-04 (Python, garde des charts dans `armature`) est fusionné dans V-05, et l'ancien V-05 (hygiène de `trade-analysis`) dans V-06. Une seule release par dépôt : `dt-ducklake-manager` v0.7.0, `statflows` v0.5.0, `tradestat` v0.3.0, `armature` v0.3.0. Le SMAA corrigé (E-04) reste après la bascule : il recalcule la synthèse par construction. La phase 6 de `REFACTORING_PROMPTS.md` se réduit à E-04 | VC-01, VC-06, VC-12, VC-14, VD-10, VD-12, §4, VQ-01, VQ-05 |
 
 ## Sommaire
@@ -291,6 +292,110 @@ fonctionnel de RARCH RD-14 est ainsi respecté jusqu'à R-12.
 facteur de confiance **relative à la taille du groupe**, avec un plafond absolu facultatif.
 La configuration refuse toute combinaison qui rend le score constant (profondeur effective
 ≥ taille du groupe). Les autres méthodes passent au même contrôle de dégénérescence.
+
+**Retenu (V-02).**
+
+- **Profondeur relative au groupe.** Sur $n$ unités, la tête compte
+  `k_eff = max(1, min(ceil(top_share · n), k, n − 1))` (`smaa_effective_depth`).
+  - Le paramètre `top_share` est nouveau (`SmaaScorer`, et `smaa_top_share` dans
+    `SynthesisConfig`, défaut 0,1).
+  - `k` / `smaa_k` est conservé avec le sens de **plafond** (défaut 50, `None` = sans
+    plafond). Aucun paramètre n'est retiré.
+  - La borne $n-1$ laisse au moins une unité hors de tête à chaque tirage : les facteurs ont
+    pour somme `k_eff` < n et ne peuvent plus tous valoir 1.
+  - Le facteur est calculé sur des comptes entiers. Avant, la somme de fractions flottantes
+    scindait le score « constant » en `0.9999999999999999` et `1.0` ; les rangs SMAA d'un
+    groupe de 30 à 50 unités étaient donc du **bruit**, pas des ex æquo.
+- **Diagnostic** (données fictives, $d = 6$, 2 000 tirages) :
+
+  | Profondeur | n | Valeurs distinctes | Part = 1 | Part ≥ 0,5 |
+  |---|---|---|---|---|
+  | k = 50 (actuel) | 30, 49, 50 | 1 | 0,80 à 1,00 | 1,00 |
+  | k = 50 (actuel) | 51 / 55 / 100 / 500 | 12 / 20 / 79 / 183 | 0,76 / 0,58 / 0,10 / 0 | 0,98 / 0,93 / 0,50 / 0,07 |
+  | ⌈0,1·n⌉ | 30 / 100 / 500 | 14 / 36 / 168 | 0 | 0,07 / 0,09 / 0,09 |
+  | ⌈0,2·n⌉ | 30 / 100 / 500 | 21 / 57 / 253 | ≤ 0,03 | 0,20 / 0,22 / 0,18 |
+
+  - Sur 40 lignes avec `SynthesisConfig()` (niveau `by_product`, avec et sans SMAA), le SMAA
+    actuel change 15 rangs Borda et 9 rangs Copeland.
+  - Il abaisse `kendall_w` des méthodes de 0,90 à 0,78.
+  - Il donne `smaa_confidence_top50_share = 1`.
+- **Même classe de défaut, corrigée.**
+  - Toute méthode dont les scores sont tous égaux sur un groupe est sautée
+    (`skipped_constant_score`) et sort du consensus de ce groupe. C'est le cas de Pareto
+    sans dominance, de BoD à 1 partout, ou de métriques constantes.
+  - `cone_quantile` est déclaré sans état ajusté : son intervalle bootstrap avait toujours
+    une largeur nulle.
+  - La configuration refuse :
+    - un bootstrap sur une méthode sans état et `bootstrap_n < 2` ;
+    - `bootstrap_ci` hors de ]0, 1[ ;
+    - `min_group_size < 2` déclaré par une méthode ;
+    - une profondeur SMAA hors domaine ;
+    - `smaa_n_draws < 1` et `consensus_top_n < 1`.
+- **Limites documentées, non corrigées.**
+  - `consensus_top_n` supérieur à la taille du groupe n'est pas dégénéré : la résolution est
+    alors exacte sur tout le groupe.
+  - Kantorovich : aucun cas constant, au moins 500 lignes.
+  - L'intervalle bootstrap de SMAA n'est pas dégénéré, car la normalisation est réestimée.
+  - Deux lignes identiques sont départagées par leur ordre dans un tirage SMAA.
+- **Statistique de cohérence.** Elle est renommée `smaa_confidence_share`, sans profondeur
+  dans le nom. Lecture : elle vaut au plus `2 · k_eff / n`, soit environ `2 · top_share`.
+
+**Note d'adoption pour la production (E-04).**
+
+- **Verrou et empreintes** (`trade_analysis/methodology_sources.py`, `methodology.lock`,
+  `steps/synthesis.py`).
+  - Le nom `synthesis` couvre toutes les méthodes **et** le consensus :
+    `revised("synthesis", …)` entre dans l'empreinte de chaque méthode et dans celle du
+    consensus. Un `--bump synthesis` recalculerait donc **toute** la synthèse (quinze
+    méthodes, Kantorovich compris), ce qui n'est pas un recalcul ciblé.
+  - Recommandation : `--accept synthesis`. Le code des autres méthodes n'est pas modifié,
+    hors garde et cône, voir plus bas. Le recalcul ciblé vient de l'**empreinte de paramètres**
+    de la méthode `smaa`.
+  - `method_fingerprint_params` doit digérer `smaa_top_share` à côté de `smaa_k`. C'est
+    **indispensable** : sans cela, l'empreinte SMAA est inchangée et rien n'est replanifié.
+  - Les valeurs `top_share` et `k` passées dans les `params` d'une méthode sont déjà
+    digérées.
+  - Le consensus suit, puisque `expand_synthesis_names` le rend périmé dès qu'une méthode
+    l'est.
+  - `coherence` : `--bump`. La statistique est renommée et `diagnostics.py` est modifié. Le
+    coût est le même qu'un `--accept`, puisque tout contexte dont la synthèse a été
+    recalculée est recalculé par la cohérence.
+  - **Lacune à combler** : `tradestat.trade.aggregation.diagnostics`, qui contient
+    `smaa_rank_acceptability` et `smaa_effective_depth`, figure dans les sources de
+    `coherence` mais pas dans celles de `synthesis`, dont dépendent pourtant les valeurs du
+    SMAA. Il faut l'ajouter.
+  - Garde « score constant » et cône sans état : aucun effet attendu en production.
+    - Plancher de 30 : aucun groupe constant n'a été observé à n = 30 sur données fictives.
+    - `bootstrap_methods` de production : `critic_sum` et `auto_sum`, toutes deux à état
+      ajusté.
+    - À vérifier par requête SQL : aucun groupe accepté (méthode × niveau × groupe, n ≥ 2)
+      à une seule valeur de score. Une méthode trouvée constante serait invalidée seule
+      (`invalidate-freshness --step synthesis --metrics <méthode>`).
+- **Clés de `parameters_synthesis.yml`** (valeurs à décider) :
+  - `smaa_top_share`, nouvelle clé :
+    - 0,1 (dix premiers pour cent) : tête de 3 à 5 unités sur les groupes de 30 à 50 ;
+      part ≥ 0,5 d'environ 7 à 9 % ;
+    - 0,2 : tête de 6 à 10 unités ; part ≥ 0,5 d'environ 16 à 22 %.
+    - Sans clé, le défaut de `tradestat` (0,1) s'applique. Il vaut mieux l'écrire, pour que
+      l'empreinte reflète un choix.
+  - `smaa_k` : il devient le plafond.
+    - 50 (conseillé) garde la lecture « dans les 50 premières » et la profondeur actuelle sur
+      les groupes de plus de 500 unités (à 0,1) ou de plus de 250 (à 0,2), dont le niveau
+      `global`.
+    - `null` porterait la mémoire SMAA du niveau global à O(n² · top_share).
+  - `smaa_n_draws`, `consensus_top_n`, `bootstrap_n` et `bootstrap_methods` de production
+    passent la nouvelle validation sans changement.
+- **Périmètre du recalcul.**
+  - Méthode `smaa` et pseudo-méthodes `consensus_borda` / `consensus_copeland`, sur **tous**
+    les contextes et les trois niveaux.
+  - Les groupes qui gardent la même profondeur, comme les grands groupes au plafond, sont
+    recalculés aussi : l'empreinte est par contexte. Leurs valeurs ne changent qu'au
+    départage exact des ex æquo.
+  - Puis la cohérence de ces contextes : les lignes `smaa_confidence_top50_share` doivent
+    être remplacées par `smaa_confidence_share`. À vérifier : le remplacement par contexte
+    de la table `synthesis_diagnostics` supprime bien l'ancien nom.
+  - Aucune autre méthode, aucune étape amont (métriques, BACI), aucun bootstrap
+    supplémentaire.
 
 ### VD-09 — Python 3.13 seulement, jusqu'à des références d'API indépendantes de la version
 
