@@ -32,7 +32,7 @@ from sklearn.pipeline import Pipeline
 # Modules du package
 from ...tracking import NULL_TRACKER, RunTracker, flatten_metrics
 from .base import AggregationConfig
-from .diagnostics import borda_rank, copeland_rank, kemeny_rank
+from .diagnostics import _check_smaa_depth, borda_rank, copeland_rank, kemeny_rank
 from .methods import (
     DRAW_PARAMETERS,
     MethodSpec,
@@ -197,7 +197,12 @@ class SynthesisConfig:
             large groups.
         smaa_n_draws: Number of Dirichlet draws shared by SMAA and the cone
             quantile inside a group.
-        smaa_k: Depth of the SMAA confidence factor.
+        smaa_k: Absolute cap on the depth of the SMAA confidence factor;
+            ``None`` leaves the relative depth uncapped.
+        smaa_top_share: Share of the group forming the top the SMAA
+            confidence factor counts, strictly between 0 and 1: the depth is
+            ``max(1, min(ceil(smaa_top_share * n), smaa_k, n - 1))`` on a group
+            of ``n`` rows, never the whole group.
         bootstrap_methods: Names of the methods a rank interval is bootstrapped
             for.
         bootstrap_n: Number of bootstrap draws.
@@ -219,7 +224,9 @@ class SynthesisConfig:
     Raises:
         ValueError: If a method asks for a metric absent from
             ``metric_columns``, if a polarity, level, consensus rule, bootstrap
-            method or method kind is unknown, or if two methods share a name.
+            method or method kind is unknown, if two methods share a name, or
+            if a value would make a score or a rank interval degenerate (see
+            :func:`validate_synthesis_config`).
 
     Examples:
         >>> config = SynthesisConfig(metric_columns=("HHI", "CDI2"))
@@ -244,7 +251,7 @@ class SynthesisConfig:
     consensus: Tuple[str, ...] = ("borda", "copeland")
     consensus_top_n: int = 100
     smaa_n_draws: int = 2_000
-    smaa_k: int = 50
+    smaa_k: Optional[int] = 50
     bootstrap_methods: Tuple[str, ...] = ()
     bootstrap_n: int = 50
     bootstrap_ci: float = 0.9
@@ -252,6 +259,7 @@ class SynthesisConfig:
     random_state: int = 0
     ot_dimension_limit: int = 8
     artifact_top_n: int = 50
+    smaa_top_share: float = 0.1
 
     # Validation à la construction ; `dataclasses.replace` repasse aussi par ici
     def __post_init__(self) -> None:
@@ -278,6 +286,16 @@ def validate_synthesis_config(config: SynthesisConfig) -> None:
     configured method names; every method ``kind`` is registered and every
     method name is unique.
 
+    Also refused, every one of them yielding a constant score or a
+    zero-width rank interval on a group the synthesis accepts: a method
+    ``min_group_size`` below 2 (a single row cannot be ranked); an SMAA depth
+    outside its domain (``smaa_top_share`` and a ``top_share`` method
+    parameter strictly between 0 and 1, ``smaa_k`` and a ``k`` method
+    parameter ``None`` or an integer ``>= 1``); ``smaa_n_draws < 1``;
+    ``consensus_top_n < 1``; ``bootstrap_n < 2``; ``bootstrap_ci`` outside
+    ``]0, 1[``; a bootstrap requested for a method whose ``kind`` has no
+    fitted state (refitting it on a resample gives back the same ranks).
+
     Args:
         config: Synthesis configuration to validate.
 
@@ -291,6 +309,10 @@ def validate_synthesis_config(config: SynthesisConfig) -> None:
         Traceback (most recent call last):
         ...
         ValueError: Polarity metric(s) ['CDI2'] are not in metric_columns ['HHI'].
+        >>> SynthesisConfig(metric_columns=("HHI",), bootstrap_methods=("cone_quantile",))
+        Traceback (most recent call last):
+        ...
+        ValueError: Bootstrap method(s) ['cone_quantile'] have no fitted state: refitting them on a resample gives back the same ranks. Methods admitting a bootstrap: ['entropy_sum', 'critic_sum', 'auto_sum', 'auto_geo', 'topsis_critic', 'vikor_critic', 'bod', 'whitened', 'kantorovich', 'smaa'].
     """
     metric_columns = list(config.metric_columns)
 
@@ -350,6 +372,50 @@ def validate_synthesis_config(config: SynthesisConfig) -> None:
     if unknown:
         raise ValueError(
             f"Unknown bootstrap method(s) {unknown}. Configured methods: {names}."
+        )
+    # Bootstrap sans état ajusté : réajustement identique, intervalle de largeur nulle
+    stateful = [
+        spec.name for spec in config.methods if registry_entry(spec.kind).has_fitted_state
+    ]
+    stateless = [name for name in config.bootstrap_methods if name not in stateful]
+    if stateless:
+        raise ValueError(
+            f"Bootstrap method(s) {stateless} have no fitted state: refitting them on "
+            f"a resample gives back the same ranks. Methods admitting a bootstrap: "
+            f"{stateful}."
+        )
+
+    # Valeurs dégénérées : score constant ou intervalle de rang de largeur nulle
+    too_small = [
+        spec.name
+        for spec in config.methods
+        if spec.min_group_size is not None and spec.min_group_size < 2
+    ]
+    if too_small:
+        raise ValueError(
+            f"Method(s) {too_small} have a min_group_size below 2: a single row "
+            "cannot be ranked. Admitted: an integer >= 2."
+        )
+    _check_smaa_depth(config.smaa_top_share, config.smaa_k)
+    for spec in config.methods:
+        if spec.kind == "smaa":
+            _check_smaa_depth(
+                spec.params.get("top_share", config.smaa_top_share),
+                spec.params.get("k", config.smaa_k),
+            )
+    for field_name, minimum in (
+        ("smaa_n_draws", 1),
+        ("consensus_top_n", 1),
+        ("bootstrap_n", 2),
+    ):
+        value = getattr(config, field_name)
+        if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < minimum:
+            raise ValueError(
+                f"{field_name} must be an integer >= {minimum}, got {value!r}."
+            )
+    if not 0.0 < config.bootstrap_ci < 1.0:
+        raise ValueError(
+            f"bootstrap_ci must lie strictly between 0 and 1, got {config.bootstrap_ci!r}."
         )
 
 
@@ -640,6 +706,7 @@ def _seeded_spec(spec: MethodSpec, config: SynthesisConfig, seed: int) -> Method
         params.setdefault(DRAW_PARAMETERS[spec.kind], config.smaa_n_draws)
     if spec.kind == "smaa":
         params.setdefault("k", config.smaa_k)
+        params.setdefault("top_share", config.smaa_top_share)
     return replace(spec, params=params)
 
 
@@ -882,7 +949,10 @@ def run_synthesis(
     than its ``min_group_size`` is skipped with a ``skipped_min_group_size``
     diagnostic, and so is the Kantorovitch score when ``jax`` is missing
     (``skipped_missing_dependency``) or when the dimension exceeds
-    ``ot_dimension_limit`` (``skipped_dimension_limit``).
+    ``ot_dimension_limit`` (``skipped_dimension_limit``). A method whose
+    scores are all equal on a group ranks nothing there: it is skipped too
+    (``skipped_constant_score``), its scores and ranks left ``NaN`` and the
+    group consensus run without it.
 
     Incremental use. ``methods`` restricts the run to a subset of the
     configured methods: the others are neither fitted nor scored, and emit no
@@ -1385,6 +1455,15 @@ def _score_method(
     level_report.seconds[spec.name] = (
         level_report.seconds.get(spec.name, 0.0) + elapsed
     )
+
+    # Score constant sur le groupe : il ne classe rien, et retenu il fausserait le
+    # consensus (majorité de Copeland diluée) et la cohérence (W abaissé, part de
+    # cellules litigieuses gonflée). Égalité exacte : les scores constants par
+    # construction (aucune dominance, toutes les unités au front) sont exacts
+    finite_scores = scores[np.isfinite(scores)]
+    if n_scored >= 2 and finite_scores.size and np.all(finite_scores == finite_scores[0]):
+        skip("skipped_constant_score")
+        return
     level_report.n_cells_scored += n_scored
 
     # Rangs : 1 = plus vulnérable, ex aequo selon `rank_ties`, NaN propagés
@@ -1409,20 +1488,12 @@ def _score_method(
         )
     )
 
-    # Intervalle de rang par bootstrap, méthodes à état ajusté seulement
+    # Intervalle de rang par bootstrap (méthodes à état ajusté, garanti par la
+    # validation de la configuration)
     if spec.name in config.bootstrap_methods and level in config.bootstrap_levels:
-        if not entry.has_fitted_state:
-            diagnostic_rows.append(
-                _diagnostic_row(
-                    group, "skipped_bootstrap_stateless", 1.0, item_a=spec.name
-                )
-            )
-        else:
-            low, high = _bootstrap_bounds(
-                seeded, config, metrics, X_complete, group.seed
-            )
-            buffers[f"rank_low_{level}"][positions_scored] = low
-            buffers[f"rank_high_{level}"][positions_scored] = high
+        low, high = _bootstrap_bounds(seeded, config, metrics, X_complete, group.seed)
+        buffers[f"rank_low_{level}"][positions_scored] = low
+        buffers[f"rank_high_{level}"][positions_scored] = high
 
 
 # Fonction de calcul des pseudo-méthodes de consensus d'un groupe

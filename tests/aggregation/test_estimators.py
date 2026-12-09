@@ -145,3 +145,95 @@ def test_smaa_scorer_rejects_unknown_aggregation(X_minmax: np.ndarray) -> None:
     """Une agrégation hors registre lève ``ValueError``."""
     with pytest.raises(ValueError, match="Unknown aggregation"):
         SmaaScorer(aggregation="borda").fit(X_minmax)
+
+
+# ──────────────────────────────────────────────────────────────────────
+# SmaaScorer : profondeur relative à la taille du groupe
+# ──────────────────────────────────────────────────────────────────────
+
+# Combinaisons (part de tête, plafond absolu) : défaut, plafond actif sur les
+# petits groupes, part extrême sans plafond, demi-groupe
+_SMAA_DEPTHS = [(0.1, 50), (0.99, 5), (0.99, None), (0.5, 50)]
+_SMAA_SIZES = [2, 3, 4, 5, 6, 30, 40, 49, 50, 51, 100]
+
+
+# Fonction utilitaire : profondeur attendue, écrite indépendamment du code testé
+def _expected_depth(n: int, top_share: float, k) -> int:
+    """Profondeur ``max(1, min(ceil(top_share * n), k, n - 1))``."""
+    depth = int(np.ceil(round(top_share * n, 9)))
+    if k is not None:
+        depth = min(depth, k)
+    return max(1, min(depth, n - 1))
+
+
+@pytest.mark.parametrize("n", _SMAA_SIZES)
+@pytest.mark.parametrize("top_share, k", _SMAA_DEPTHS)
+def test_smaa_scorer_never_returns_a_constant_score(n: int, top_share: float, k) -> None:
+    """Quelle que soit la taille du groupe, le facteur de confiance prend au
+    moins deux valeurs : la profondeur ne dépasse jamais ``n - 1``, et la
+    somme des facteurs (égale à la profondeur) reste inférieure à ``n``."""
+    X = np.random.default_rng(n).random((n, 3))
+    scorer = SmaaScorer(top_share=top_share, k=k, n_draws=200, random_state=0)
+    scores = scorer.fit_predict(X)
+    assert np.unique(scores).size >= 2
+    assert scorer.result_.k == _expected_depth(n, top_share, k)
+    assert scores.sum() == pytest.approx(scorer.result_.k)
+
+
+@pytest.mark.parametrize("n, depth", [(4, 3), (5, 4), (6, 5)])
+def test_smaa_scorer_boundaries_around_the_cap(n: int, depth: int) -> None:
+    """Frontières ``n = k - 1, k, k + 1`` pour ``k = 5`` : la profondeur vaut
+    ``n - 1`` tant que le plafond n'est pas atteint, puis ``k``."""
+    X = np.random.default_rng(n).random((n, 3))
+    scorer = SmaaScorer(top_share=0.99, k=5, n_draws=200, random_state=0)
+    scores = scorer.fit_predict(X)
+    assert scorer.result_.k == depth
+    assert np.unique(scores).size >= 2
+
+
+@pytest.mark.parametrize("n", [4, 5, 6, 40])
+@pytest.mark.parametrize("top_share, k", [(0.99, 5), (0.1, 50)])
+def test_smaa_scorer_respects_dominance(n: int, top_share: float, k) -> None:
+    """Une unité dominée ne passe jamais devant celle qui la domine : chaque
+    ligne domine strictement la suivante, les facteurs sont donc décroissants."""
+    rng = np.random.default_rng(n)
+    # Chaînes de dominance : cumuls décroissants d'incréments strictement positifs
+    X = np.cumsum(rng.random((n, 3)) + 0.01, axis=0)[::-1]
+    scores = SmaaScorer(top_share=top_share, k=k, n_draws=200, random_state=0).fit_predict(X)
+    assert np.all(np.diff(scores) <= 0.0)
+    # Données mêlées : toute paire dominante garde un facteur au moins égal
+    Y = rng.random((n, 3))
+    scores = SmaaScorer(top_share=top_share, k=k, n_draws=200, random_state=0).fit_predict(Y)
+    dominates = (Y[:, None, :] >= Y[None, :, :]).all(axis=2) & (
+        Y[:, None, :] > Y[None, :, :]
+    ).any(axis=2)
+    rows, columns = np.nonzero(dominates)
+    assert np.all(scores[rows] >= scores[columns])
+
+
+def test_smaa_scorer_is_reproducible() -> None:
+    """Même graine : mêmes tirages et mêmes scores, d'un estimateur à l'autre."""
+    X = np.random.default_rng(0).random((40, 3))
+    first = SmaaScorer(n_draws=200, random_state=7).fit(X)
+    second = SmaaScorer(n_draws=200, random_state=7).fit(X)
+    np.testing.assert_array_equal(first.weight_draws_, second.weight_draws_)
+    np.testing.assert_array_equal(first.predict(X), second.predict(X))
+
+
+@pytest.mark.parametrize(
+    "params", [{"top_share": 0.0}, {"top_share": 1.0}, {"top_share": -0.1}, {"k": 0}]
+)
+def test_smaa_scorer_rejects_a_degenerate_depth(params) -> None:
+    """Une part hors de ``]0, 1[`` ou un plafond nul lève ``ValueError`` à
+    l'ajustement (convention sklearn)."""
+    X = np.random.default_rng(0).random((10, 3))
+    with pytest.raises(ValueError, match="SMAA"):
+        SmaaScorer(**params).fit(X)
+
+
+def test_smaa_scorer_rejects_a_single_row() -> None:
+    """Une seule ligne ne se classe pas : ``ValueError`` à la prédiction."""
+    X = np.random.default_rng(0).random((10, 3))
+    scorer = SmaaScorer(n_draws=50).fit(X)
+    with pytest.raises(ValueError, match="at least two units"):
+        scorer.predict(X[:1])

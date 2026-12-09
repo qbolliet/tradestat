@@ -40,7 +40,7 @@ Two more estimators refuse to pick a weighting at all and explore the whole
 simplex instead, drawing it once at ``fit`` time so that ``predict`` stays
 reproducible: :class:`ConeQuantileScorer` (worst-case one-dimensional rank)
 and :class:`SmaaScorer` (share of admissible weightings placing the product in
-the top ``k``).
+the top of its group, a depth relative to the group size).
 """
 # Importation des modules
 from __future__ import annotations
@@ -52,7 +52,7 @@ from sklearn.base import BaseEstimator
 from sklearn.utils.validation import check_array, check_is_fitted
 # Modules du package
 from . import functions, weights
-from .diagnostics import smaa_rank_acceptability
+from .diagnostics import _check_smaa_depth, smaa_effective_depth, smaa_rank_acceptability
 from .pareto import dominance_count, pareto_front
 from .weights import dirichlet_weights
 
@@ -701,14 +701,28 @@ class ConeQuantileScorer(BaseEstimator):
 
 # Estimateur sklearn du protocole SMAA
 class SmaaScorer(BaseEstimator):
-    """Score by the SMAA confidence factor: "in the top ``k`` how often?".
+    """Score by the SMAA confidence factor: "in the top of the group how often?".
 
     Turns the robustness protocol of
     :func:`~tradestat.trade.aggregation.diagnostics.smaa_rank_acceptability`
     into a method in its own right: the score of a product is the share of
-    admissible weightings under which it ranks within the top ``k`` — the
-    statement fit for an administrative report, and a genuine
+    admissible weightings under which it ranks within the top of its group —
+    the statement fit for an administrative report, and a genuine
     "higher = more vulnerable" score.
+
+    The depth of that top is relative to the ranked group: for ``n`` rows it
+    is ``max(1, min(ceil(top_share * n), k, n - 1))`` (see
+    :func:`~tradestat.trade.aggregation.diagnostics.smaa_effective_depth`).
+    An absolute depth would place every product in the top under every draw
+    as soon as the group counts ``k`` rows or fewer, and the score would then
+    rank nothing; the bound ``n - 1`` leaves at least one product outside the
+    top in every draw, so the scores can never all be equal to 1. ``k`` only
+    caps the depth on large groups, where it keeps the reading "in the top
+    ``k``" and bounds the memory of the rank-acceptability matrix.
+
+    For a monotone aggregation (weighted sum, geometric mean), a product that
+    dominates another ranks ahead of it under every draw — the draws are
+    strictly positive — hence a confidence factor at least as high.
 
     As for :class:`ConeQuantileScorer`, the simplex sample is drawn once at
     ``fit`` time and reused by ``predict``. ``predict`` stores the full
@@ -720,24 +734,32 @@ class SmaaScorer(BaseEstimator):
         aggregation: Name of a weight-taking function in
             :data:`AGGREGATION_REGISTRY`.
         aggregation_params: Extra keyword arguments forwarded to it.
-        k: Rank depth defining the confidence factor.
+        k: Absolute cap on the depth of the top; ``None`` leaves the
+            relative depth uncapped.
         n_draws: Number of Dirichlet draws.
         random_state: Seed of the weight sampler.
+        top_share: Share of the group forming the top, strictly between 0
+            and 1.
 
     Attributes:
         weight_draws_: Simplex sample of shape ``(n_draws, d)``.
         result_: :class:`~tradestat.trade.aggregation.diagnostics.SmaaResult`
-            of the last ``predict`` call.
+            of the last ``predict`` call; ``result_.k`` is the depth actually
+            used.
 
     Examples:
         >>> import numpy as np
         >>> X = np.array([[0.9, 0.8], [0.5, 0.5], [0.1, 0.2]])
-        >>> scorer = SmaaScorer(k=1, n_draws=200)
+        >>> scorer = SmaaScorer(top_share=0.3, n_draws=200)
         >>> scores = scorer.fit_predict(X)
         >>> bool(scores[0] == 1.0 and scores[2] == 0.0)
         True
-        >>> scorer.result_.central_weight.shape
-        (3, 2)
+        >>> scorer.result_.k
+        1
+        >>> group = np.random.default_rng(0).random((40, 3))
+        >>> scorer = SmaaScorer(n_draws=200)  # top 10 % of 40 rows, capped at 50
+        >>> len(np.unique(scorer.fit_predict(group))) > 1, scorer.result_.k
+        (True, 4)
     """
 
     # Initialisation
@@ -745,15 +767,17 @@ class SmaaScorer(BaseEstimator):
         self,
         aggregation: str = "weighted_sum",
         aggregation_params: Optional[Dict[str, Any]] = None,
-        k: int = 50,
+        k: Optional[int] = 50,
         n_draws: int = 2000,
         random_state: Optional[int] = 0,
+        top_share: float = 0.1,
     ) -> None:
         self.aggregation = aggregation
         self.aggregation_params = aggregation_params
         self.k = k
         self.n_draws = n_draws
         self.random_state = random_state
+        self.top_share = top_share
 
     # Ajustement : tirage du simplexe, réutilisé par `predict`
     def fit(self, X: np.ndarray, y: None = None) -> "SmaaScorer":
@@ -770,8 +794,9 @@ class SmaaScorer(BaseEstimator):
         Raises:
             ValueError: If ``aggregation`` names an unknown function, or one
                 that ignores the weights (exploring the simplex would then
-                return a constant).
+                return a constant), or if ``top_share`` or ``k`` is invalid.
         """
+        _check_smaa_depth(self.top_share, self.k)
         if self.aggregation not in AGGREGATION_REGISTRY:
             raise ValueError(
                 f"Unknown aggregation {self.aggregation!r}. "
@@ -802,14 +827,19 @@ class SmaaScorer(BaseEstimator):
         Returns:
             Score vector of shape ``(n,)``, in ``[0, 1]``; ``result_`` holds
             the full :class:`SmaaResult` of the call.
+
+        Raises:
+            ValueError: If ``X`` holds fewer than two rows.
         """
         check_is_fitted(self, "weight_draws_")
         X = check_array(X)
+        # Profondeur relative au groupe classé, jamais au-delà de n - 1
+        depth = smaa_effective_depth(X.shape[0], self.top_share, self.k)
         self.result_ = smaa_rank_acceptability(
             X,
             AGGREGATION_REGISTRY[self.aggregation],
             aggregation_params=self.aggregation_params,
-            k=self.k,
+            k=depth,
             weight_draws=self.weight_draws_,
         )
         return self.result_.confidence_factor

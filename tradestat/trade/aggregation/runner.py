@@ -31,6 +31,7 @@ from .diagnostics import (
     SmaaResult,
     bootstrap_rank_stability,
     compute_coherence_report,
+    smaa_effective_depth,
     smaa_rank_acceptability,
 )
 from .estimators import WeightedAggregator
@@ -275,7 +276,8 @@ def recommended_workflow(
     winsorize_quantile: Optional[float] = None,
     weighting: str = "auto",
     smaa_n_draws: int = 10_000,
-    smaa_k: int = 50,
+    smaa_k: Optional[int] = 50,
+    smaa_top_share: float = 0.1,
     smaa_batch_size: int = 256,
     bootstrap_n: int = 50,
     dispute_fraction: float = 0.01,
@@ -315,7 +317,12 @@ def recommended_workflow(
             shared, it leaves the aggregation function as the contrast between
             the three.
         smaa_n_draws: Number of Dirichlet weight draws for step 2.
-        smaa_k: Rank depth stored and reported by the SMAA step.
+        smaa_k: Absolute cap on the rank depth stored and reported by the
+            SMAA step; ``None`` leaves the relative depth uncapped.
+        smaa_top_share: Share of the matrix forming the top the SMAA
+            confidence factor counts, strictly between 0 and 1; the depth is
+            ``max(1, min(ceil(smaa_top_share * n), smaa_k, n - 1))``, so the
+            factors are never all equal to 1.
         smaa_batch_size: Number of SMAA draws scored and ranked at once.
         bootstrap_n: Number of bootstrap draws for step 4.
         dispute_fraction: Fraction of the group size above which a rank
@@ -345,6 +352,8 @@ def recommended_workflow(
         True
         >>> report.smaa is not None
         True
+        >>> report.smaa.k
+        1
     """
     X, index = split_frame(df_data, config)
     # Orientation unique, préalable à tout calcul de dominance
@@ -363,10 +372,12 @@ def recommended_workflow(
         ]
     )
     X_scaled = preprocessing.fit_transform(X)
+    # Profondeur relative au nombre de lignes : une profondeur absolue au moins
+    # égale à n mettrait toutes les lignes en tête sous chaque tirage
     smaa = smaa_rank_acceptability(
         X_scaled,
         weighted_sum_score,
-        k=smaa_k,
+        k=smaa_effective_depth(X_scaled.shape[0], smaa_top_share, smaa_k),
         n_draws=smaa_n_draws,
         batch_size=smaa_batch_size,
         random_state=random_state,

@@ -265,8 +265,15 @@ type.
 - La taille minimale est `min_group_size` de la méthode si elle est déclarée, sinon
   $\max(\text{minimum du type}, \text{minimum global})$. Le minimum global vaut **30** : par
   défaut, aucun groupe de moins de 30 lignes complètes n'est scoré, quelle que soit la méthode.
+- Une taille minimale déclarée par une méthode vaut au moins 2 (refus à la construction de la
+  configuration) : une ligne seule ne se classe pas.
+- **Score constant.** Une méthode dont tous les scores sont égaux sur un groupe (égalité exacte) ne
+  classe rien. C'est le cas, par exemple, d'un front de Pareto sans aucune dominance, d'un benefit of
+  the doubt qui vaut 1 partout, ou de métriques réseau constantes en `by_product`. Retenu, un tel
+  score diluerait la majorité de Copeland, abaisserait $W$ et gonflerait `disputed_share`. La
+  méthode est donc sautée sur ce groupe : score et rang manquants, consensus calculé sans elle.
 - Une méthode sautée produit un diagnostic (`skipped_min_group_size`, `skipped_missing_dependency`,
-  `skipped_dimension_limit`).
+  `skipped_dimension_limit`, `skipped_constant_score`).
 
 ### 3.6 Ordres partiels et fronts de Pareto
 
@@ -391,15 +398,39 @@ absolu de vulnérabilité.
 
 ### 3.10 Exploration de l'espace des poids (SMAA)
 
-`SmaaScorer` (type `smaa`) tire des poids uniformément sur le simplexe, classe les unités pour
-chaque tirage et retient le **facteur de confiance** : part des tirages plaçant l'unité parmi les
-$k$ premières ($k=50$, 2 000 tirages dans la synthèse). `smaa_rank_acceptability` donne en outre la
-distribution des $k$ premiers rangs et les poids centraux. La méthode exprime directement
-l'incertitude de pondération.
+`SmaaScorer` (type `smaa`) tire des poids uniformément sur le simplexe (2 000 tirages dans la
+synthèse), classe les unités pour chaque tirage et retient le **facteur de confiance** : part des
+tirages plaçant l'unité dans la tête de son groupe. `smaa_rank_acceptability` donne en outre la
+distribution des premiers rangs et les poids centraux. La méthode exprime directement l'incertitude
+de pondération.
 
-> **Dégénérescence** : si le groupe compte au plus $k$ unités, tous les facteurs valent 1 et le
-> score ne classe rien. Choisir `smaa_k` nettement inférieur à la taille des groupes. Hors du haut
-> du classement, les facteurs sont souvent tous nuls.
+**Profondeur relative au groupe.** Sur un groupe de $n$ unités, la tête compte
+
+$$k_{\text{eff}}(n) = \max\bigl(1,\ \min(\lceil q\,n \rceil,\ k,\ n-1)\bigr)$$
+
+unités (`smaa_effective_depth`), où $q$ est la part de tête (`smaa_top_share`, ou `top_share` de
+l'estimateur ; $0<q<1$, défaut 0,1) et $k$ un plafond absolu facultatif (`smaa_k`, ou `k` ; défaut
+50, `None` sans plafond).
+
+- **Pourquoi $n-1$.** Chaque tirage laisse au moins une unité hors de la tête. Les facteurs d'un
+  groupe ont pour somme $k_{\text{eff}} < n$ et ne peuvent donc pas tous valoir 1. Une profondeur
+  absolue $k \ge n$ rendait au contraire tous les facteurs égaux à 1 : avec $k=50$ et une taille
+  minimale de 30, tout groupe de 30 à 50 unités recevait un score constant. Juste au-dessus de $k$,
+  la discrimination restait faible : sur des données fictives à six métriques, pour $n=51$, 76 %
+  des unités valaient 1 et 98 % atteignaient 0,5.
+- **Pourquoi un plafond.** Sur un grand groupe (niveau `global`), il conserve la lecture « dans les
+  50 premières » et borne la mémoire de la matrice d'acceptabilité, en $O(n\,k_{\text{eff}})$.
+- **Lecture.** Le facteur dit « dans les $q$ premiers pour cent du groupe sous telle part des
+  pondérations admissibles » tant que le plafond n'est pas atteint, puis « dans les $k$ premières ».
+  Hors de la tête, les facteurs sont souvent nuls.
+- **Propriétés.**
+  - Les tirages ont des composantes strictement positives. Pour une agrégation monotone (somme
+    pondérée, moyenne géométrique), une unité qui en domine une autre la précède donc sous chaque
+    tirage et reçoit un facteur au moins égal.
+  - Le facteur est calculé sur des comptes entiers : deux unités placées en tête sous les mêmes
+    tirages ont exactement le même facteur, donc le même rang moyen.
+  - Les tirages sont partagés avec le quantile de cône et tirés avec la graine du groupe.
+- Sur deux lignes identiques, l'égalité de score d'un tirage est départagée par l'ordre des lignes.
 
 ### 3.11 Méthodes par défaut
 
@@ -420,7 +451,7 @@ l'incertitude de pondération.
 | `bod` | `bod` | région d'assurance, $\rho=4$ | `minmax` | 3 |
 | `whitened` | `whitened_projection` | covariance MCD | `standard` | 30 |
 | `kantorovich` | `kantorovich` | métriques de la configuration | `quantile_gaussian` | 500 |
-| `smaa` | `smaa` | somme pondérée | `minmax` | 3 |
+| `smaa` | `smaa` | somme pondérée, tête de 10 % plafonnée à 50 | `minmax` | 3 |
 | `cone_quantile` | `cone_quantile` | borne basse | `none` | 3 |
 
 Les types `mahalanobis` et `pca_projection` sont disponibles sans figurer dans la liste.
@@ -433,8 +464,17 @@ Les types `mahalanobis` et `pca_projection` sont disponibles sans figurer dans l
 > les polarités porter sur des métriques configurées avec la valeur $-1$ ou $+1$, `levels`,
 > `bootstrap_levels` et les niveaux d'une méthode appartenir à `by_product`, `by_reporter`,
 > `global`, `consensus` à `borda`, `copeland`, `kemeny`, `bootstrap_methods` aux noms des méthodes
-> configurées, chaque `kind` être inscrit au registre et chaque nom de méthode unique. Une
-> incohérence lève une `ValueError` qui liste les valeurs admises.
+> configurées, chaque `kind` être inscrit au registre et chaque nom de méthode unique. Sont aussi
+> refusées les valeurs qui rendraient un score constant ou un intervalle de rang de largeur nulle :
+> - une taille minimale de méthode inférieure à 2 ;
+> - une part de tête SMAA hors de $]0,1[$ (`smaa_top_share`, ou `top_share` d'une méthode) ;
+> - un plafond qui n'est ni `None` ni un entier $\ge 1$ (`smaa_k`, ou `k`) ;
+> - `smaa_n_draws` ou `consensus_top_n` inférieurs à 1 ;
+> - `bootstrap_n` inférieur à 2 ;
+> - `bootstrap_ci` hors de $]0,1[$ ;
+> - un bootstrap demandé pour une méthode sans état ajusté (section 3.12).
+>
+> Une incohérence lève une `ValueError` qui liste les valeurs admises.
 
 ### 3.12 Déclarer une méthode
 
@@ -460,10 +500,16 @@ scores, fit_diagnostics, report = run_synthesis(df_metrics, config)
 l'effectif, l'alerte et les bornes de rang. `fit_diagnostics` conserve notamment les poids ajustés,
 le schéma choisi par `auto` et les contrôles du transport.
 
-**Intervalles de rang.** Pour les méthodes citées dans `bootstrap_methods` (aucune par défaut) et
-ayant un état ajusté, la chaîne est réajustée sur 50 rééchantillons puis appliquée à toute la
-population ; l'intervalle à 90 % des rangs est rapporté (niveaux `by_product` et `by_reporter` par
-défaut). Il couvre l'incertitude d'estimation de la méthode, pas l'erreur de mesure des métriques.
+**Intervalles de rang.** Pour les méthodes citées dans `bootstrap_methods` (aucune par défaut), la
+chaîne est réajustée sur 50 rééchantillons puis appliquée à toute la population ; l'intervalle à
+90 % des rangs est rapporté (niveaux `by_product` et `by_reporter` par défaut). Il couvre
+l'incertitude d'estimation de la méthode, pas l'erreur de mesure des métriques.
+
+Seules les méthodes à état ajusté l'admettent (poids, covariance, transport, ou normalisation
+estimée sur le groupe) : la configuration refuse les autres, ainsi que `bootstrap_n` inférieur à 2.
+Pour une méthode sans état, le réajustement redonne les mêmes rangs et l'intervalle aurait une
+largeur nulle, sans rien dire de la stabilité : c'est le cas de `pareto`, `rank_mean`, `mpi` et
+`cone_quantile`, dont les tirages ne dépendent que de la graine du groupe.
 
 **Consensus.** Les règles `borda` (rang moyen) et `copeland` (duels majoritaires) sont ajoutées par
 défaut comme pseudo-méthodes `consensus_*` ; `kemeny` (classement médian) est disponible. Elles
@@ -511,7 +557,7 @@ supérieure, des métriques qui s'opposent.
 | `score_metric_tau` | un score se réduit-il à une seule métrique ? |
 | `lomo_tau`, `lomo_topk_overlap` | sensibilité au retrait d'une métrique (désactivé par défaut) |
 | `rank_interval_width_median` | stabilité sous rééchantillonnage |
-| `smaa_confidence_top{k}_share` | part des cellules dont le facteur SMAA atteint 0,5 |
+| `smaa_confidence_share` | part des cellules dont le facteur SMAA atteint 0,5 ; au plus $2\,k_{\text{eff}}/n$, soit environ $2q$ hors plafond (section 3.10) |
 | `ellipticity_tau_proj`, `ellipticity_tau_rank` | apport du transport par rapport à ses analogues linéaires |
 
 **Ordre de lecture conseillé** : violations de dominance, puis `kendall_w` et `disputed_share`,

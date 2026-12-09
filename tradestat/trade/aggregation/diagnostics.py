@@ -574,6 +574,89 @@ class SmaaResult:
     k: int = 0
 
 
+# Fonction de vérification des paramètres de profondeur SMAA
+def _check_smaa_depth(top_share: float, k: Optional[int]) -> None:
+    """Check the parameters defining the depth of the SMAA confidence factor.
+
+    Args:
+        top_share: Share of the group forming the top, strictly between 0 and
+            1.
+        k: Absolute cap on the depth, a positive integer, or ``None`` for no
+            cap.
+
+    Raises:
+        ValueError: If ``top_share`` lies outside ``]0, 1[`` or ``k`` is
+            neither ``None`` nor an integer ``>= 1``.
+
+    Examples:
+        >>> _check_smaa_depth(0.1, 50)
+        >>> _check_smaa_depth(1.0, None)
+        Traceback (most recent call last):
+        ...
+        ValueError: The SMAA top share must lie strictly between 0 and 1, got 1.0.
+    """
+    # Part stricte : 1 placerait tout le groupe en tête (facteurs tous égaux à 1)
+    if isinstance(top_share, bool) or not isinstance(top_share, (int, float, np.number)) or not (
+        0.0 < float(top_share) < 1.0
+    ):
+        raise ValueError(
+            f"The SMAA top share must lie strictly between 0 and 1, got {top_share!r}."
+        )
+    if k is not None and (
+        isinstance(k, bool) or not isinstance(k, (int, np.integer)) or k < 1
+    ):
+        raise ValueError(
+            f"The SMAA depth cap k must be None or an integer >= 1, got {k!r}."
+        )
+
+
+# Fonction de calcul de la profondeur effective du facteur de confiance SMAA
+def smaa_effective_depth(n: int, top_share: float, k: Optional[int] = None) -> int:
+    """Return the depth of the SMAA confidence factor for a group of ``n`` units.
+
+    The depth is relative to the group: ``ceil(top_share * n)``, capped by the
+    absolute bound ``k`` when given, and never above ``n - 1``. The last bound
+    is what keeps the score informative: every weight draw leaves at least one
+    unit outside the top, so the confidence factors sum to the depth, which is
+    below ``n``, and cannot all equal 1 — an absolute depth ``k >= n`` would
+    place every unit in the top under every draw. The cap ``k`` keeps the
+    reading "in the top ``k``" on large groups and bounds the memory of the
+    ``(n, depth)`` rank-acceptability matrix.
+
+    Args:
+        n: Number of ranked units, at least 2.
+        top_share: Share of the group forming the top, strictly between 0 and
+            1.
+        k: Absolute cap on the depth; ``None`` leaves the relative depth
+            uncapped.
+
+    Returns:
+        The depth ``max(1, min(ceil(top_share * n), k, n - 1))``.
+
+    Raises:
+        ValueError: If ``n < 2`` (a single unit cannot be ranked), or if
+            ``top_share`` or ``k`` is invalid.
+
+    Examples:
+        >>> smaa_effective_depth(40, 0.1, 50)
+        4
+        >>> smaa_effective_depth(3, 0.1, 50)
+        1
+        >>> smaa_effective_depth(1000, 0.1, 50)
+        50
+        >>> smaa_effective_depth(6, 0.99, None)
+        5
+    """
+    _check_smaa_depth(top_share, k)
+    if n < 2:
+        raise ValueError(f"SMAA needs at least two units to rank, got n={n}.")
+    # Arrondi supérieur protégé des erreurs d'arrondi (0.1 * 30 = 3.0000000000000004)
+    depth = int(np.ceil(round(float(top_share) * n, 9)))
+    if k is not None:
+        depth = min(depth, int(k))
+    return int(max(1, min(depth, n - 1)))
+
+
 # Fonction d'exploration SMAA sur le simplexe des poids
 def smaa_rank_acceptability(
     X: np.ndarray,
@@ -609,7 +692,9 @@ def smaa_rank_acceptability(
         aggregation_params: Extra keyword arguments forwarded to
             ``aggregation_fn``.
         k: Rank depth stored and depth of the reported confidence factor,
-            clipped to ``n``.
+            clipped to ``n``. At ``k >= n`` every confidence factor equals 1:
+            to use the factor as a score, take the depth from
+            :func:`smaa_effective_depth`.
         n_draws: Number of Dirichlet weight draws; ignored when
             ``weight_draws`` is supplied.
         batch_size: Number of draws scored and ranked at once.
@@ -677,7 +762,10 @@ def smaa_rank_acceptability(
         np.add.at(n_top1, top1, 1)
 
     rank_acceptability = rank_counts / n_draws
-    confidence_factor = rank_acceptability.sum(axis=1)
+    # Facteur calculé sur les comptes entiers : une somme de fractions flottantes
+    # scinderait des facteurs égaux (0.9999999999999999 et 1.0) et produirait
+    # des rangs arbitraires là où il y a égalité exacte
+    confidence_factor = rank_counts.sum(axis=1) / n_draws
     with np.errstate(invalid="ignore", divide="ignore"):
         central_weight = weight_sum_top1 / n_top1[:, None]
     central_weight[n_top1 == 0] = np.nan

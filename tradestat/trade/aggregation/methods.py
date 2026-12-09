@@ -398,11 +398,14 @@ METHOD_REGISTRY: Mapping[str, MethodRegistryEntry] = MappingProxyType(
             min_group_size=3,
             has_fitted_state=True,
         ),
+        # Sans état ajusté : les tirages ne dépendent que de la graine et la
+        # normalisation est neutre, un réajustement sur rééchantillon redonne donc
+        # les mêmes rangs (intervalle bootstrap toujours de largeur nulle)
         "cone_quantile": MethodRegistryEntry(
             factory=ConeQuantileScorer,
             normalizations=(NO_NORMALIZATION,),
             min_group_size=3,
-            has_fitted_state=True,
+            has_fitted_state=False,
         ),
     }
 )
