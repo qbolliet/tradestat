@@ -29,9 +29,23 @@ def load_local(filepath: str, **kwargs) -> pd.DataFrame:
         FileNotFoundError: If the file does not exist.
 
     Examples:
-        >>> data = load_local('dist_cepii.xls')
-        >>> data = load_local('geo_cepii.xlsx')
-        >>> data = load_local('HS2022-HS2017.parquet')
+        Files are written in a temporary folder, so the example needs no data
+        on disk:
+        >>> import tempfile
+        >>> df = pd.DataFrame({'iso': ['FRA', 'DEU'], 'distw': [1.5, 2.5]})
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     df.to_parquet(Path(folder) / 'table.parquet')
+        ...     df.to_excel(Path(folder) / 'table.xlsx', index=False)
+        ...     from_parquet = load_local(str(Path(folder) / 'table.parquet'))
+        ...     from_excel = load_local(str(Path(folder) / 'table.xlsx'))
+        >>> from_parquet.equals(df), from_excel['distw'].tolist()
+        (True, [1.5, 2.5])
+
+        An unsupported extension is rejected before any read:
+        >>> load_local('table.csv')
+        Traceback (most recent call last):
+            ...
+        ValueError: Unsupported extension '.csv': only ('xls', 'xlsx', 'parquet') files are supported.
     """
     # Vérification de l'extension
     extension = Path(filepath).suffix.lower()[1:]

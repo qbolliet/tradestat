@@ -23,18 +23,27 @@ class Loader(S3Loader):
         s3: The S3 connection object, initialised lazily.
 
     Examples:
-        Load an xlsx file from S3:
+        Load a parquet file from local storage (a file written in a temporary
+        folder, so that the example runs without any data on disk):
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> df = pd.DataFrame({'reporter': ['FR', 'DE'], 'value': [1.0, 2.0]})
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = str(Path(folder) / 'table.parquet')
+        ...     df.to_parquet(path)
+        ...     loaded = Loader().load(filepath=path)
+        >>> loaded.equals(df)
+        True
+
+        Load an xlsx file from S3. The loader is built without connecting; the
+        call itself needs a real bucket and credentials, hence ``+SKIP``:
         >>> loader = Loader(s3_package='boto3')
         >>> data = loader.load(
         ...     filepath='data/dist_cepii.xlsx',
         ...     bucket='my-bucket',
         ...     aws_access_key_id='YOUR_KEY',
         ...     aws_secret_access_key='YOUR_SECRET'
-        ... )
-
-        Load a parquet file from local storage:
-        >>> loader = Loader()
-        >>> data = loader.load(filepath='data/HS2022-HS2017.parquet')
+        ... )  # doctest: +SKIP
     """
 
     # Initialisation
@@ -72,16 +81,31 @@ class Loader(S3Loader):
             botocore.exceptions.ClientError: If there are S3 access issues.
 
         Examples:
-            Load an xlsx file from S3:
-            >>> data = loader.load(
+            Load a local xlsx file (written in a temporary folder):
+            >>> import tempfile
+            >>> from pathlib import Path
+            >>> df = pd.DataFrame({'iso': ['FRA', 'DEU'], 'distw': [1.0, 2.0]})
+            >>> with tempfile.TemporaryDirectory() as folder:
+            ...     path = str(Path(folder) / 'dist.xlsx')
+            ...     df.to_excel(path, index=False)
+            ...     data = Loader().load(filepath=path)
+            >>> data['iso'].tolist()
+            ['FRA', 'DEU']
+
+            An unsupported extension is rejected before any read:
+            >>> Loader().load(filepath='table.csv')
+            Traceback (most recent call last):
+                ...
+            ValueError: Unsupported extension '.csv': only ('xls', 'xlsx', 'parquet') files are supported.
+
+            Load an xlsx file from S3 (needs a real bucket and credentials,
+            hence ``+SKIP``):
+            >>> data = Loader().load(
             ...     filepath='data/dist_cepii.xlsx',
             ...     bucket='my-bucket',
             ...     aws_access_key_id='KEY',
             ...     aws_secret_access_key='SECRET'
-            ... )
-
-            Load a local xlsx file:
-            >>> data = loader.load(filepath='data/dist_cepii.xlsx')
+            ... )  # doctest: +SKIP
         """
         # Cas du chargement depuis S3
         if bucket is not None:

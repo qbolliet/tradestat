@@ -24,7 +24,19 @@ class Saver(S3Saver):
         s3: The S3 connection object, initialised lazily.
 
     Examples:
-        Save a DataFrame to S3:
+        Save a DataFrame locally (in a temporary folder):
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> df = pd.DataFrame({'reporter': ['FR', 'DE'], 'value': [1.0, 2.0]})
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = str(Path(folder) / 'table.parquet')
+        ...     Saver().save(filepath=path, obj=df)
+        ...     saved = pd.read_parquet(path)
+        >>> saved.equals(df)
+        True
+
+        Save a DataFrame to S3. The saver is built without connecting; the call
+        itself needs a real bucket and credentials, hence ``+SKIP``:
         >>> saver = Saver(s3_package='boto3')
         >>> saver.save(
         ...     filepath='data/table.parquet',
@@ -32,11 +44,7 @@ class Saver(S3Saver):
         ...     obj=df,
         ...     aws_access_key_id='YOUR_KEY',
         ...     aws_secret_access_key='YOUR_SECRET'
-        ... )
-
-        Save a DataFrame locally:
-        >>> saver = Saver()
-        >>> saver.save(filepath='data/table.parquet', obj=df)
+        ... )  # doctest: +SKIP
     """
 
     # Initialisation
@@ -76,15 +84,30 @@ class Saver(S3Saver):
             botocore.exceptions.ClientError: If there are S3 access issues.
 
         Examples:
-            Save a DataFrame to S3:
-            >>> saver.save(
+            Save a DataFrame locally, in a nested temporary folder created on
+            the fly:
+            >>> import tempfile
+            >>> from pathlib import Path
+            >>> df = pd.DataFrame({'a': [1, 2]})
+            >>> with tempfile.TemporaryDirectory() as folder:
+            ...     path = Path(folder) / 'nested' / 'table.parquet'
+            ...     Saver().save(filepath=str(path), obj=df)
+            ...     path.exists()
+            True
+
+            Only Parquet is supported:
+            >>> Saver().save(filepath='table.csv', obj=df)
+            Traceback (most recent call last):
+                ...
+            ValueError: Unsupported extension '.csv': only '.parquet' files are supported.
+
+            Save a DataFrame to S3 (needs a real bucket and credentials, hence
+            ``+SKIP``):
+            >>> Saver().save(
             ...     filepath='data/table.parquet',
             ...     bucket='my-bucket',
             ...     obj=df,
-            ... )
-
-            Save a DataFrame locally:
-            >>> saver.save(filepath='data/table.parquet', obj=df)
+            ... )  # doctest: +SKIP
         """
         # Cas de la sauvegarde sur S3
         if bucket is not None:

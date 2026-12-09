@@ -21,7 +21,22 @@ def save_local(filepath: str, obj: Optional[pd.DataFrame] = None, **kwargs) -> N
         IOError: If the file cannot be written.
 
     Examples:
-        >>> save_local('output.parquet', pd.DataFrame({'a': [1, 2]}))
+        The file is written in a temporary folder, parent directories being
+        created on the fly:
+        >>> import tempfile
+        >>> df = pd.DataFrame({'a': [1, 2]})
+        >>> with tempfile.TemporaryDirectory() as folder:
+        ...     path = Path(folder) / 'nested' / 'output.parquet'
+        ...     save_local(str(path), df)
+        ...     saved = pd.read_parquet(path)
+        >>> saved.equals(df)
+        True
+
+        Only Parquet is supported:
+        >>> save_local('output.csv', df)
+        Traceback (most recent call last):
+            ...
+        ValueError: Unsupported extension '.csv': only '.parquet' files are supported.
     """
     # Vérification de l'extension
     path = Path(filepath)
