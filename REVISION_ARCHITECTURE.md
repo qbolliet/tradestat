@@ -16,6 +16,7 @@
 | Date | Changement | Sections touchées |
 |---|---|---|
 | 2026-12-09 | Version initiale | — |
+| 2026-12-09 | **E-04 précisé** : ajout de `tradestat.trade.aggregation.diagnostics` aux sources de `synthesis` dans le verrou méthodologique, et empreinte de `smaa_top_share` pour la méthode SMAA. Le `--bump` / `--accept` est aligné sur la note d'adoption | VD-08 ; `REFACTORING_PROMPTS.md` (E-04) |
 | 2026-12-09 | **Correction du SMAA écrite (V-02)** : profondeur relative au groupe, plafond facultatif, garde « score constant », cône sans état ajusté, statistique `smaa_confidence_share`. Note d'adoption pour E-04 | VD-08 |
 | 2026-12-09 | **Restructuration des dépendances avancée avant M-06b**, pour ne faire qu'une recette demo sur le cluster (elle est lente). Les anciens E-01, E-02 et E-03 deviennent V-04, V-05 et V-06 de `REVISION_PROMPTS.md`. L'ancien V-04 (Python, garde des charts dans `armature`) est fusionné dans V-05, et l'ancien V-05 (hygiène de `trade-analysis`) dans V-06. Une seule release par dépôt : `dt-ducklake-manager` v0.7.0, `statflows` v0.5.0, `tradestat` v0.3.0, `armature` v0.3.0. Le SMAA corrigé (E-04) reste après la bascule : il recalcule la synthèse par construction. La phase 6 de `REFACTORING_PROMPTS.md` se réduit à E-04 | VC-01, VC-06, VC-12, VC-14, VD-10, VD-12, §4, VQ-01, VQ-05 |
 
@@ -363,7 +364,9 @@ La configuration refuse toute combinaison qui rend le score constant (profondeur
   - **Lacune à combler** : `tradestat.trade.aggregation.diagnostics`, qui contient
     `smaa_rank_acceptability` et `smaa_effective_depth`, figure dans les sources de
     `coherence` mais pas dans celles de `synthesis`, dont dépendent pourtant les valeurs du
-    SMAA. Il faut l'ajouter.
+    SMAA. Il faut l'ajouter. C'est fait en E-04, étape 2 (`REFACTORING_PROMPTS.md`), avec
+    l'empreinte de `smaa_top_share`. Ces deux points figurent aussi dans ses critères
+    d'acceptation.
   - Garde « score constant » et cône sans état : aucun effet attendu en production.
     - Plancher de 30 : aucun groupe constant n'a été observé à n = 30 sur données fictives.
     - `bootstrap_methods` de production : `critic_sum` et `auto_sum`, toutes deux à état

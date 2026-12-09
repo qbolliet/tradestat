@@ -1825,9 +1825,19 @@ TRAVAIL
    d'avertissement posé en V-06 pour l'alias déprécié de `statflows` : `tradestat` ne
    l'importe plus. Nouvelles clés de `parameters_synthesis.yml`
    selon la note d'adoption : propose les valeurs, et JE DÉCIDE. `config-check` à jour.
-2. Verrou méthodologique : `--bump` des seules sources dont la `revision` doit monter
-   (méthode SMAA, consensus qui l'intègrent, statistique de cohérence), `--accept` pour les
-   autres sources modifiées sans effet sur les valeurs. Justifie chaque cas.
+2. Verrou méthodologique et empreintes, selon la note d'adoption de VD-08 :
+   a. `trade_analysis/methodology_sources.py` : ajout de `tradestat.trade.aggregation.diagnostics`
+      aux sources de `synthesis`. Ce module contient le calcul SMAA
+      (`smaa_rank_acceptability`, `smaa_effective_depth`) mais ne figure aujourd'hui que dans
+      les sources de `coherence` : une modification de ce code ne serait pas signalée par le
+      verrou de la synthèse. Lock régénéré, test du verrou vert ;
+   b. `method_fingerprint_params` (`steps/synthesis.py`) : digestion de `smaa_top_share` pour
+      la méthode SMAA, à côté de `smaa_k`. Indispensable : c'est ce changement d'empreinte qui
+      replanifie la méthode SMAA, puis le consensus, et rien d'autre ;
+   c. `--accept synthesis` : le nom `synthesis` couvre toutes les méthodes et le consensus,
+      donc un `--bump` recalculerait toute la synthèse, Kantorovich compris. `--bump coherence`
+      (statistique renommée, à coût égal). Si tu proposes un autre arbitrage, chiffre-le et
+      JE DÉCIDE. Justifie chaque cas.
 3. Estimation du recalcul (lecture seule) : unités replanifiées par étape (fonctions de
    planification du projet, registres de fraîcheur), durées attendues d'après les runs
    MLflow de production. Fenêtre proposée (prochain `weekly`, ou exécution soumise).
@@ -1842,6 +1852,9 @@ TRAVAIL
 
 CRITÈRES D'ACCEPTATION
 - Tests verts (références comprises, seules différences admises) ; verrou cohérent.
+- `tradestat.trade.aggregation.diagnostics` figure dans les sources de `synthesis`
+  (`methodology_sources.py` et `methodology.lock`) ; `smaa_top_share` entre dans l'empreinte
+  de la méthode SMAA.
 - Estimation présentée AVANT déploiement ; recalcul limité au périmètre annoncé ;
   vérifications SQL rapportées.
 COMMITS
