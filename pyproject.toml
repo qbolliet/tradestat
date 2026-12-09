@@ -75,6 +75,12 @@ dev = [
     "statsmodels>=0.14.6",
     "xlwt>=1.3.0",
 ]
+# Site de documentation (mkdocs build), mêmes bornes que `statflows`
+docs = [
+    "mkdocs>=1.6.1,<2",
+    "mkdocs-material>=9.5.49,<10",
+    "mkdocstrings-python>=2.0.4",
+]
 
 [tool.uv.sources]
 statflows = { git = "https://github.com/qbolliet/statflows", tag = "v0.4.1" }
