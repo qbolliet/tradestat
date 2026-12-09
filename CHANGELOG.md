@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/qbolliet/tradestat/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Documentation
+
+* **refactoring:** plan the review fixes and the post-switch evolutions ([d070be0](https://github.com/qbolliet/tradestat/commit/d070be08e68dee665f2beb2da679b518f706f51e))
+* **refactoring:** record the creation of trade-analysis (R-10) ([7892580](https://github.com/qbolliet/tradestat/commit/7892580598cea28c7fbc1b6e37bfca902921d0fa))
+
 ## [0.2.0](https://github.com/qbolliet/tradestat/compare/v0.1.0...v0.2.0) (2026-12-07)
 
 
