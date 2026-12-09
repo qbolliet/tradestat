@@ -1,0 +1,1 @@
+::: tradestat.trade.aggregation.base

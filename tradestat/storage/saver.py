@@ -73,7 +73,7 @@ class Saver(S3Saver):
             obj: DataFrame to save.
             bucket (str, optional): S3 bucket name. If ``None``, saves to local
                 storage.
-            **kwargs: Additional arguments passed to the underlying saver.
+            **kwargs (Any): Additional arguments passed to the underlying saver.
                 For S3: ``aws_access_key_id``, ``aws_secret_access_key``,
                 ``aws_session_token``, ``endpoint_url``, ``verify``.
                 For both: forwarded to ``pandas.DataFrame.to_parquet``.

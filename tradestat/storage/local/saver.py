@@ -14,7 +14,7 @@ def save_local(filepath: str, obj: Optional[pd.DataFrame] = None, **kwargs) -> N
         filepath (str): Path where the Parquet file will be written. Parent
             directories are created automatically.
         obj: DataFrame to save.
-        **kwargs: Additional arguments forwarded to ``pandas.DataFrame.to_parquet``.
+        **kwargs (Any): Additional arguments forwarded to ``pandas.DataFrame.to_parquet``.
 
     Raises:
         ValueError: If the file extension is not ``.parquet``.

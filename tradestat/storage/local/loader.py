@@ -16,7 +16,7 @@ def load_local(filepath: str, **kwargs) -> pd.DataFrame:
     Args:
         filepath (str): Path to the local file (``.xls``, ``.xlsx`` or
             ``.parquet``).
-        **kwargs: Additional arguments forwarded to ``pd.read_excel`` (``.xls``
+        **kwargs (Any): Additional arguments forwarded to ``pd.read_excel`` (``.xls``
             via the ``xlrd`` engine, ``.xlsx`` via the ``openpyxl`` engine) or
             ``pd.read_parquet`` (``.parquet``).
 

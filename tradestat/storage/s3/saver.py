@@ -53,7 +53,7 @@ class S3Saver(S3Connection):
         """Establish a connection to the S3 bucket.
 
         Args:
-            **kwargs: Additional keyword arguments for establishing the connection.
+            **kwargs (Any): Additional keyword arguments for establishing the connection.
         """
         # Etablissement d'une connection
         return self._connect(**kwargs)
@@ -68,7 +68,7 @@ class S3Saver(S3Connection):
             bucket (str): The name of the S3 bucket.
             key (str): The S3 object key. Must end in ``.parquet``.
             obj: DataFrame to save.
-            **kwargs: Additional arguments forwarded to
+            **kwargs (Any): Additional arguments forwarded to
                 ``pandas.DataFrame.to_parquet``.
 
         Raises:

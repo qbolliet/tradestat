@@ -1,0 +1,65 @@
+name: docs
+
+# Site de documentation (mkdocs-material, mkdocstrings) : construction stricte sur chaque
+# pull request, publication sur GitHub Pages (branche gh-pages) à chaque push sur main.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Construction stricte
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+
+      # Pas d'extras : mkdocstrings analyse le code de façon statique (griffe), sans
+      # importer les dépendances optionnelles.
+      - name: Installer les dépendances de documentation
+        run: uv sync --group docs
+
+      # Un avertissement (référence croisée, docstring mal formée) fait échouer la construction
+      - name: Construire le site
+        run: uv run mkdocs build --strict
+
+  deploy:
+    name: Déploiement de la documentation
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Un seul déploiement à la fois, sans couper celui en cours : on ne publie pas un site
+    # partiellement construit.
+    concurrency:
+      group: docs-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+
+      - name: Installer les dépendances de documentation
+        run: uv sync --group docs
+
+      - name: Configurer les credentials Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Déployer la documentation sur GitHub Pages
+        run: uv run mkdocs gh-deploy --force
