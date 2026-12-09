@@ -1,6 +1,6 @@
 [project]
 name = "tradestat"
-version = "0.2.0"
+version = "0.2.1"
 description = "International trade statistics toolkit (methodology)"
 readme = "README.md"
 license = "MIT"
