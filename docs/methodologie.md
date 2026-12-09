@@ -419,15 +419,22 @@ l'incertitude de pondération.
 | `vikor_critic` | `vikor` | CRITIC, $v=0{,}5$ | `minmax` | 30 |
 | `bod` | `bod` | région d'assurance, $\rho=4$ | `minmax` | 3 |
 | `whitened` | `whitened_projection` | covariance MCD | `standard` | 30 |
-| `kantorovich` | `kantorovich` | `HHI`, `CDI2`, `CDI3`, `WORLD_HHI` | `quantile_gaussian` | 500 |
+| `kantorovich` | `kantorovich` | métriques de la configuration | `quantile_gaussian` | 500 |
 | `smaa` | `smaa` | somme pondérée | `minmax` | 3 |
 | `cone_quantile` | `cone_quantile` | borne basse | `none` | 3 |
 
 Les types `mahalanobis` et `pca_projection` sont disponibles sans figurer dans la liste.
 
-> **Attention** : `SynthesisConfig` déclare par défaut les métriques `HHI`, `CDI2`, `CDI3`, alors
-> que `kantorovich` demande aussi `WORLD_HHI`. Avec la liste par défaut, `metric_columns` doit
-> inclure `WORLD_HHI`, sinon une `ValueError` est levée.
+> **Cohérence de la configuration** : aucune méthode par défaut ne nomme de métrique ;
+> `kantorovich` s'ajuste sur les `metric_columns` de la configuration (la limite
+> `ot_dimension_limit` s'applique à leur nombre). `SynthesisConfig()` s'exécute donc de bout en
+> bout. `SynthesisConfig` est validée à sa construction (`validate_synthesis_config`, rejouée par
+> `run_synthesis`) : les métriques d'une méthode (`metrics`) doivent figurer dans `metric_columns`,
+> les polarités porter sur des métriques configurées avec la valeur $-1$ ou $+1$, `levels`,
+> `bootstrap_levels` et les niveaux d'une méthode appartenir à `by_product`, `by_reporter`,
+> `global`, `consensus` à `borda`, `copeland`, `kemeny`, `bootstrap_methods` aux noms des méthodes
+> configurées, chaque `kind` être inscrit au registre et chaque nom de méthode unique. Une
+> incohérence lève une `ValueError` qui liste les valeurs admises.
 
 ### 3.12 Déclarer une méthode
 

@@ -35,7 +35,6 @@ from .base import AggregationConfig
 from .diagnostics import borda_rank, copeland_rank, kemeny_rank
 from .methods import (
     DRAW_PARAMETERS,
-    METHOD_REGISTRY,
     MethodSpec,
     SEED_PARAMETERS,
     build_method,
@@ -153,7 +152,6 @@ DEFAULT_METHODS: Tuple[MethodSpec, ...] = (
     MethodSpec(
         name="kantorovich",
         kind="kantorovich",
-        metrics=("HHI", "CDI2", "CDI3", "WORLD_HHI"),
         params={
             "epsilon": 0.1,
             "n_target": 4096,
@@ -213,10 +211,24 @@ class SynthesisConfig:
             dimension.
         artifact_top_n: Number of rows kept in the ``top_*`` artifacts.
 
+    The configuration is validated on construction (see
+    :func:`validate_synthesis_config`): an inconsistent value raises a
+    ``ValueError`` listing the admitted values, instead of failing in the middle
+    of a run.
+
+    Raises:
+        ValueError: If a method asks for a metric absent from
+            ``metric_columns``, if a polarity, level, consensus rule, bootstrap
+            method or method kind is unknown, or if two methods share a name.
+
     Examples:
         >>> config = SynthesisConfig(metric_columns=("HHI", "CDI2"))
         >>> config.levels
         ('by_product', 'by_reporter', 'global')
+        >>> SynthesisConfig(metric_columns=("HHI",), consensus=("plurality",))
+        Traceback (most recent call last):
+        ...
+        ValueError: Unknown consensus rule(s) ['plurality']. Available: ['borda', 'copeland', 'kemeny'].
     """
     context_columns: Tuple[str, ...] = ("freq", "flow", "indicators", "TIME_PERIOD")
     reporter_col: str = "reporter"
@@ -240,6 +252,105 @@ class SynthesisConfig:
     random_state: int = 0
     ot_dimension_limit: int = 8
     artifact_top_n: int = 50
+
+    # Validation à la construction ; `dataclasses.replace` repasse aussi par ici
+    def __post_init__(self) -> None:
+        """Validate the configuration right after construction.
+
+        Raises:
+            ValueError: See :func:`validate_synthesis_config`.
+        """
+        validate_synthesis_config(self)
+
+
+# Fonction de validation de la cohérence d'une configuration de synthèse
+def validate_synthesis_config(config: SynthesisConfig) -> None:
+    """Check that a synthesis configuration is internally consistent.
+
+    Single validation point, called when the configuration is built and again
+    at the start of :func:`run_synthesis`. Each check lists the admitted values
+    in its message.
+
+    Checked: the metrics of every method are among ``metric_columns``; the
+    polarities name configured metrics and take the value ``-1`` or ``1``;
+    ``levels``, ``bootstrap_levels`` and the levels of every method are among
+    :data:`LEVELS`; ``consensus`` rules are known; ``bootstrap_methods`` are
+    configured method names; every method ``kind`` is registered and every
+    method name is unique.
+
+    Args:
+        config: Synthesis configuration to validate.
+
+    Raises:
+        ValueError: At the first inconsistency met.
+
+    Examples:
+        >>> validate_synthesis_config(SynthesisConfig())
+        >>> validate_synthesis_config(SynthesisConfig(metric_columns=("HHI",), levels=("global",)))
+        >>> SynthesisConfig(metric_columns=("HHI",), polarities=(("CDI2", -1),))
+        Traceback (most recent call last):
+        ...
+        ValueError: Polarity metric(s) ['CDI2'] are not in metric_columns ['HHI'].
+    """
+    metric_columns = list(config.metric_columns)
+
+    # Noms et types de méthodes : unicité (la colonne `method` en dépend) et registre
+    names = [spec.name for spec in config.methods]
+    duplicated = sorted({name for name in names if names.count(name) > 1})
+    if duplicated:
+        raise ValueError(f"Duplicated method name(s) {duplicated}: names must be unique.")
+    for spec in config.methods:
+        registry_entry(spec.kind)
+
+    # Métriques demandées par chaque méthode : incluses dans `metric_columns`
+    for spec in config.methods:
+        unknown = [name for name in (spec.metrics or ()) if name not in metric_columns]
+        if unknown:
+            raise ValueError(
+                f"Method {spec.name!r} asks for metric(s) {unknown} absent from "
+                f"metric_columns {metric_columns}."
+            )
+
+    # Polarités : métriques configurées et signe valant -1 ou +1
+    polarity_metrics = [metric for metric, _ in config.polarities]
+    unknown = [metric for metric in polarity_metrics if metric not in metric_columns]
+    if unknown:
+        raise ValueError(
+            f"Polarity metric(s) {unknown} are not in metric_columns {metric_columns}."
+        )
+    bad_signs = [(metric, sign) for metric, sign in config.polarities if sign not in (-1, 1)]
+    if bad_signs:
+        raise ValueError(f"Polarity {bad_signs} must be -1 or 1.")
+
+    # Niveaux : ceux de la synthèse, du bootstrap et de chaque méthode
+    unknown = [level for level in config.levels if level not in LEVELS]
+    if unknown:
+        raise ValueError(f"Unknown level(s) {unknown}. Available: {list(LEVELS)}.")
+    unknown = [level for level in config.bootstrap_levels if level not in LEVELS]
+    if unknown:
+        raise ValueError(
+            f"Unknown bootstrap level(s) {unknown}. Available: {list(LEVELS)}."
+        )
+    for spec in config.methods:
+        unknown = [level for level in (spec.levels or ()) if level not in LEVELS]
+        if unknown:
+            raise ValueError(
+                f"Method {spec.name!r} has unknown level(s) {unknown}. "
+                f"Available: {list(LEVELS)}."
+            )
+
+    # Consensus et méthodes à intervalle bootstrap
+    unknown = [rule for rule in config.consensus if rule not in _CONSENSUS_FUNCTIONS]
+    if unknown:
+        raise ValueError(
+            f"Unknown consensus rule(s) {unknown}. "
+            f"Available: {sorted(_CONSENSUS_FUNCTIONS)}."
+        )
+    unknown = [name for name in config.bootstrap_methods if name not in names]
+    if unknown:
+        raise ValueError(
+            f"Unknown bootstrap method(s) {unknown}. Configured methods: {names}."
+        )
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -811,9 +922,10 @@ def run_synthesis(
     Raises:
         KeyError: If a configured column is absent from ``df_metrics``, or a
             required column is absent from ``df_existing_scores``.
-        ValueError: If a configured level or method is unknown, if ``methods``
-            names a method absent from the configuration, or if a method asks
-            for an unavailable normalisation.
+        ValueError: If the configuration is inconsistent (see
+            :func:`validate_synthesis_config`), if ``methods`` names a method
+            absent from the configuration, or if a method asks for an
+            unavailable normalisation.
 
     Examples:
         >>> df = pd.DataFrame({
@@ -833,17 +945,10 @@ def run_synthesis(
         >>> run_synthesis(df, config, methods=[])[0].empty
         True
     """
+    # Cohérence de la configuration (déjà contrôlée à la construction, mais la fonction
+    # reste le point d'entrée unique), puis présence des colonnes
+    validate_synthesis_config(config)
     _check_columns(df_metrics, config)
-    # Vérification immédiate des niveaux et des consensus : une faute de frappe
-    # ne doit pas attendre le premier groupe pour être signalée
-    for level in config.levels:
-        group_keys(level, config)
-    unknown = [rule for rule in config.consensus if rule not in _CONSENSUS_FUNCTIONS]
-    if unknown:
-        raise ValueError(
-            f"Unknown consensus rule(s) {unknown}. "
-            f"Available: {sorted(_CONSENSUS_FUNCTIONS)}."
-        )
     # Méthodes effectivement ajustées (toutes par défaut) et scores déjà calculés
     # des autres, réservés au consensus
     specs = selected_methods(config, methods)

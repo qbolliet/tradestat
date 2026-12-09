@@ -9,6 +9,8 @@ test ne dépend de ``jax``.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -330,3 +332,89 @@ def test_group_seed_does_not_depend_on_the_type_of_the_key_values() -> None:
         for period in (2022, np.int64(2022), 2022.0)
     }
     assert len(seeds) == 1
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Cohérence de la configuration
+# ──────────────────────────────────────────────────────────────────────
+
+
+def test_default_config_runs_end_to_end(df_synthesis_toy: pd.DataFrame) -> None:
+    """``SynthesisConfig()`` s'exécute sur une table aux colonnes par défaut."""
+    config = SynthesisConfig()
+    # Colonnes par défaut seulement : `WORLD_HHI` n'est pas requise
+    df_metrics = df_synthesis_toy.drop(columns=["WORLD_HHI"])
+    df_scores, _, report = run_synthesis(df_metrics, config, log_artifacts=False)
+    assert list(df_scores.columns) == list(score_columns(config))
+    assert report.n_contexts == 2
+    # Niveau global : 60 cellules par contexte, au-dessus du plancher de taille
+    assert df_scores["score_global"].notna().any()
+    # Chaque méthode par défaut est ajustée sur les métriques de la configuration
+    assert set(df_scores["method"]) >= {spec.name for spec in config.methods}
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        (
+            {"methods": (MethodSpec(name="k", kind="mpi", metrics=("HHI", "WORLD_HHI")),)},
+            r"Method 'k' asks for metric\(s\) \['WORLD_HHI'\].*\['HHI', 'CDI2', 'CDI3'\]",
+        ),
+        (
+            {"polarities": (("WORLD_HHI", -1),)},
+            r"Polarity metric\(s\) \['WORLD_HHI'\] are not in metric_columns",
+        ),
+        ({"polarities": (("HHI", 2),)}, r"must be -1 or 1"),
+        (
+            {"levels": ("by_country",)},
+            r"Unknown level\(s\) \['by_country'\]. Available: \['by_product', "
+            r"'by_reporter', 'global'\]",
+        ),
+        (
+            {"bootstrap_levels": ("nowhere",)},
+            r"Unknown bootstrap level\(s\) \['nowhere'\]. Available",
+        ),
+        (
+            {"methods": (MethodSpec(name="m", kind="mpi", levels=("galaxy",)),)},
+            r"Method 'm' has unknown level\(s\) \['galaxy'\]. Available",
+        ),
+        (
+            {"consensus": ("plurality",)},
+            r"Unknown consensus rule\(s\) \['plurality'\]. "
+            r"Available: \['borda', 'copeland', 'kemeny'\]",
+        ),
+        (
+            {"bootstrap_methods": ("ghost",)},
+            r"Unknown bootstrap method\(s\) \['ghost'\]. Configured methods: \['mpi'\]",
+        ),
+        (
+            {"methods": (MethodSpec(name="x", kind="not_a_kind"),)},
+            r"Unknown method kind 'not_a_kind'. Available",
+        ),
+        (
+            {"methods": (MethodSpec(name="a", kind="mpi"), MethodSpec(name="a", kind="mpi"))},
+            r"Duplicated method name\(s\) \['a'\]",
+        ),
+    ],
+)
+def test_inconsistent_config_is_rejected_on_construction(overrides: dict, message: str) -> None:
+    """Chaque incohérence est rejetée à la construction, avec les valeurs admises."""
+    params = {"methods": (MethodSpec(name="mpi", kind="mpi"),), **overrides}
+    with pytest.raises(ValueError, match=message):
+        SynthesisConfig(**params)
+
+
+def test_replace_revalidates_config(_config: SynthesisConfig) -> None:
+    """``dataclasses.replace`` repasse par la validation."""
+    with pytest.raises(ValueError, match="Unknown consensus rule"):
+        replace(_config, consensus=("plurality",))
+    assert replace(_config, consensus=("borda",)).consensus == ("borda",)
+
+
+def test_run_synthesis_revalidates_config(
+    df_synthesis_toy: pd.DataFrame, _config: SynthesisConfig
+) -> None:
+    """Une configuration altérée après construction est rejetée au lancement."""
+    object.__setattr__(_config, "consensus", ("plurality",))
+    with pytest.raises(ValueError, match="Unknown consensus rule"):
+        run_synthesis(df_synthesis_toy, _config, log_artifacts=False)

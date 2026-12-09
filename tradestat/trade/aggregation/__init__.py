@@ -123,6 +123,7 @@ from .synthesis import (
     run_synthesis,
     score_columns,
     selected_methods,
+    validate_synthesis_config,
 )
 # Cohérence des métriques et des synthèses (contexte x niveau x groupe)
 from .coherence import (
@@ -249,6 +250,7 @@ __all__ = [
     "run_synthesis",
     "score_columns",
     "selected_methods",
+    "validate_synthesis_config",
     # Cohérence
     "COHERENCE_FAMILIES",
     "CoherenceConfig",
