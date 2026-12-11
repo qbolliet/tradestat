@@ -7,7 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Ce dépôt contient `tradestat`, la méthodologie d'analyse du commerce international : redressement des flux bilatéraux (BACI), métriques de vulnérabilité (partenaires et réseau) et synthèse multicritère de ces métriques. Il ne contient ni orchestration, ni configuration d'exécution, ni déploiement.
 
 Frontières avec les autres dépôts :
-- `statflows` (dépendance) : acquisition des données sources (conventions SDMX, rate limiting, clients Comtrade / Eurostat / UNSD) et stockage générique (JSON, tables DuckLake, connexion S3). Toute logique de stockage générique lui appartient.
+- `statflows` (dépendance) : acquisition des données sources (conventions SDMX, rate limiting, clients Comtrade / Eurostat / UNSD), stockage JSON et connexion S3.
+- `dt-ducklake-manager` (extra `ducklake`) : contrat des tables DuckLake (`fact_table`, `metadata`, `dataset_metadata`) et utilitaires de tables (`dt_ducklake_manager.tables` : écriture par création puis upsert, existence de la table de faits). Toute logique générique de tables DuckLake lui appartient.
 - `armature` : socle de mise en production de pipelines. Aucune dépendance, dans un sens ni dans l'autre.
 - `trade-analysis` : projet qui exploite `tradestat` (étapes, pipelines, configuration, déploiement, tableau de bord). Il dépend de `tradestat`, jamais l'inverse. Le verrou méthodologique (décision de recalculer la production après un changement de formule) vit dans ce projet, pas ici.
 
@@ -29,7 +30,7 @@ Je ne souhaite pas qu'il y ait de valeurs hardcodées qui présagent de l'exécu
 
 A des fins de lisibilité, j'aimerais respecter autant que possible dans les étapes de processing et de modélisation des données les conventions de l'API sklearn.
 
-Seule l'écriture DuckLake (`write_dataframe`) requiert `dt-ducklake-manager` (extra `ducklake`) : son absence lève une `ImportError` explicite, le reste du package s'importe et s'exécute sans lui. De même, `jax` et `ott-jax` (extra `optimal-transport`) sont importés paresseusement.
+Seules l'écriture DuckLake des résultats (`write_dataframe`) et leur relecture (`read_previous_result`, `read_previous_network_result`, qui testent l'existence de la table) requièrent `dt-ducklake-manager` (extra `ducklake`), importé paresseusement : son absence lève une `ImportError` explicite, le reste du package (lecture des tables sources comprise) s'importe et s'exécute sans lui. De même, `jax` et `ott-jax` (extra `optimal-transport`) sont importés paresseusement.
 
 ## Commandes
 

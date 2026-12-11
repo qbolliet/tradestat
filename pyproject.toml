@@ -32,9 +32,9 @@ dependencies = [
 # Écriture DuckLake des vulnérabilités (écrivain par défaut des runners) : le reste du
 # paquet s'importe et s'exécute sans lui, son absence lève une ImportError explicite.
 ducklake = [
-    "statflows[ducklake]",
-    # Déclaré ici pour que sa source git s'applique : il n'est publié sur aucun index
-    "dt-ducklake-manager>=0.6.1",
+    # Utilitaires de tables DuckLake (dt_ducklake_manager.tables). Déclaré ici pour que
+    # sa source git s'applique : il n'est publié sur aucun index
+    "dt-ducklake-manager>=0.7.0",
     "duckdb>=2.0,<3",
 ]
 # Score de Kantorovitch orienté (tradestat.trade.aggregation.optimal_transport) :
@@ -84,7 +84,7 @@ docs = [
 
 [tool.uv.sources]
 statflows = { git = "https://github.com/qbolliet/statflows", tag = "v0.4.1" }
-dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.6.1" }
+dt-ducklake-manager = { git = "https://github.com/qbolliet/dt-ducklake-manager", tag = "v0.7.0" }
 
 [tool.pytest.ini_options]
 # Les doctests du paquet sont exécutés avec la suite (isolés dans un dossier temporaire

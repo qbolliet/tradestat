@@ -275,8 +275,8 @@ wheels = [
 
 [[package]]
 name = "dt-ducklake-manager"
-version = "0.6.1"
-source = { git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.6.1#d06d341040e4faae40355c66a626408910c0fbab" }
+version = "0.7.0"
+source = { git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.7.0#b8cc9716fcca539e7495cc76881660fe99a07e21" }
 dependencies = [
     { name = "duckdb" },
     { name = "narwhals" },
@@ -1551,10 +1551,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-ducklake = [
-    { name = "dt-ducklake-manager" },
-    { name = "duckdb" },
-]
 s3 = [
     { name = "boto3" },
     { name = "s3fs" },
@@ -1643,7 +1639,6 @@ dependencies = [
 ducklake = [
     { name = "dt-ducklake-manager" },
     { name = "duckdb" },
-    { name = "statflows", extra = ["ducklake"] },
 ]
 optimal-transport = [
     { name = "jax" },
@@ -1672,7 +1667,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dt-ducklake-manager", marker = "extra == 'ducklake'", git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.6.1" },
+    { name = "dt-ducklake-manager", marker = "extra == 'ducklake'", git = "https://github.com/qbolliet/dt-ducklake-manager?tag=v0.7.0" },
     { name = "duckdb", marker = "extra == 'ducklake'", specifier = ">=2.0,<3" },
     { name = "jax", marker = "extra == 'optimal-transport'", specifier = ">=0.4.30" },
     { name = "joblib", specifier = ">=1.4" },
@@ -1684,7 +1679,6 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=24.0.0" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "scipy", specifier = ">=1.18.0" },
-    { name = "statflows", extras = ["ducklake"], marker = "extra == 'ducklake'", git = "https://github.com/qbolliet/statflows?tag=v0.4.1" },
     { name = "statflows", extras = ["s3"], git = "https://github.com/qbolliet/statflows?tag=v0.4.1" },
     { name = "tqdm", specifier = ">=4.67" },
     { name = "xlrd", specifier = ">=2.0.2" },
