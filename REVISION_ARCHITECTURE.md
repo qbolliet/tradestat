@@ -19,6 +19,8 @@
 | 2026-12-09 | **E-04 précisé** : ajout de `tradestat.trade.aggregation.diagnostics` aux sources de `synthesis` dans le verrou méthodologique, et empreinte de `smaa_top_share` pour la méthode SMAA. Le `--bump` / `--accept` est aligné sur la note d'adoption | VD-08 ; `REFACTORING_PROMPTS.md` (E-04) |
 | 2026-12-09 | **Correction du SMAA écrite (V-02)** : profondeur relative au groupe, plafond facultatif, garde « score constant », cône sans état ajusté, statistique `smaa_confidence_share`. Note d'adoption pour E-04 | VD-08 |
 | 2026-12-09 | **Restructuration des dépendances avancée avant M-06b**, pour ne faire qu'une recette demo sur le cluster (elle est lente). Les anciens E-01, E-02 et E-03 deviennent V-04, V-05 et V-06 de `REVISION_PROMPTS.md`. L'ancien V-04 (Python, garde des charts dans `armature`) est fusionné dans V-05, et l'ancien V-05 (hygiène de `trade-analysis`) dans V-06. Une seule release par dépôt : `dt-ducklake-manager` v0.7.0, `statflows` v0.5.0, `tradestat` v0.3.0, `armature` v0.3.0. Le SMAA corrigé (E-04) reste après la bascule : il recalcule la synthèse par construction. La phase 6 de `REFACTORING_PROMPTS.md` se réduit à E-04 | VC-01, VC-06, VC-12, VC-14, VD-10, VD-12, §4, VQ-01, VQ-05 |
+| 2026-12-11 | **Pas d'alias dans `statflows`** : `statflows.storage.ducklake` est supprimé dans v0.5.0. La production garde `statflows` v0.4.1 (compatible avec `dt-ducklake-manager` v0.7.0) tant qu'elle exécute `tradestat` v0.2.0, et adopte v0.5.0 avec `tradestat` v0.3.0 en E-04. E-05 ne retire plus d'alias | VD-01, VD-02, VD-12, VQ-02 ; `REVISION_PROMPTS.md` (V-04 à V-06) ; `REFACTORING_PROMPTS.md` (M-06b, E-04, E-05, ME-05) |
+| 2026-12-11 | **VQ-05 examiné en V-04** : `tradestat.storage` n'utilise plus de `statflows` que `S3Connection` ; `statflows[s3]` conservé, option de composition directe sur `boto3` consignée | VQ-05 |
 
 ## Sommaire
 
@@ -159,9 +161,17 @@ d'`armature` à `statflows`.
 `WriteResult`, `fact_table_exists`, `current_snapshot`, `changes_since`, `TableChanges`,
 `FACT_TABLE`) passent dans `dt-ducklake-manager`. Les valeurs propres au SDMX (colonne
 temporelle `TIME_PERIOD`) y deviennent des **arguments**. `statflows` les importe de
-`dt-ducklake-manager`. Il garde **une version mineure** un module d'alias qui émet une
-`DeprecationWarning` (bibliothèque publiée, consommateurs hors de ces dépôts). L'alias est
-retiré quand `armature`, `tradestat` et `trade-analysis` n'en dépendent plus (E-05).
+`dt-ducklake-manager` et **supprime son sous-paquet `statflows.storage.ducklake`, sans
+alias** (décision du 2026-12-11 : la bibliothèque n'a pas d'utilisateur hors de ces dépôts).
+
+**Conséquence pour la production.** `tradestat` v0.2.0 importe
+`statflows.storage.ducklake.tables` au chargement de `trade/vulnerabilities/runner.py` : il
+ne fonctionne pas avec `statflows` v0.5.0. Tant qu'elle exécute `tradestat` v0.2.0,
+`trade-analysis` reste donc sur `statflows` v0.4.1, qui fonctionne avec
+`dt-ducklake-manager` v0.7.0 (suite `-m "not slow"` verte, références du découpage
+comprises, vérifiée en V-04). `statflows` v0.5.0 est adopté avec `tradestat` v0.3.0, en
+E-04. `armature` v0.2.0 importe aussi ce module : il n'est compatible qu'avec `statflows`
+v0.4.1, et `armature` v0.3.0 (V-05) importe ses utilitaires de `dt-ducklake-manager`.
 
 **Pourquoi pas tout `statflows.storage`.** Le stockage JSON local / S3 (`Loader`, `Saver`,
 `S3Connection`) ne relève pas de DuckLake. Le déplacer dans `dt-ducklake-manager` ferait de
@@ -186,7 +196,8 @@ fraîcheur retombant alors sur les seules empreintes.
 - **Extra `ducklake`** : `dt-ducklake-manager`, `duckdb`, `psycopg2`, `pytz`. Modules :
   `ducklake/`, `serving/`, `steps/serving.py`, `steps/maintenance.py`, datasets Kedro
   DuckLake, contrôles de configuration DuckLake.
-- **Extra `downloads`** : `statflows` (sans son extra `ducklake`). Modules :
+- **Extra `downloads`** : `statflows` (sans son extra `ducklake`), borne inférieure
+  0.4.1 pour que `trade-analysis` garde v0.4.1 jusqu'à E-04 (voir VD-01). Modules :
   `steps/downloads.py`, dataset Kedro des clients. Il requiert aussi `ducklake` tant que
   l'orchestrateur écrit dans DuckLake.
 - **Registres de fraîcheur** : petit stockage JSON local / S3 propre à `armature` (le
@@ -443,8 +454,10 @@ Contrat externe de la production, noms de secrets (VC-07), noms de release (VC-0
 fonctionnel jusqu'à R-12 : **aucune valeur calculée ne change avant la bascule**.
 
 Avant M-06b, `trade-analysis` change seulement de **dépendances techniques** (V-06) :
-- `armature` v0.3.0 (avec extras), `statflows` v0.5.0, `dt-ducklake-manager` v0.7.0 ;
+- `armature` v0.3.0 (avec extras), `dt-ducklake-manager` v0.7.0 ;
 - `tradestat` reste en v0.2.0, donc aucune méthodologie ne change ;
+- `statflows` reste en v0.4.1 : v0.5.0 n'a plus le module que `tradestat` v0.2.0 importe
+  (VD-01). Il monte avec `tradestat` v0.3.0, en E-04 ;
 - l'absence d'effet se prouve hors ligne par les références du découpage, encore présentes
   (contrat externe, empreintes, DAG, SQL de service, rendu Kubernetes), avant d'être
   vérifiée sur le cluster par la recette de R-12.
@@ -487,8 +500,31 @@ Le détail des dépendances est dans les tableaux des deux fichiers de prompts.
 | # | Question | Hypothèse retenue par défaut |
 |---|---|---|
 | VQ-01 | Nom du module d'accueil dans `dt-ducklake-manager` | `dt_ducklake_manager.tables`, tranché en mode plan de V-04 |
-| VQ-02 | Durée de vie de l'alias de `statflows` | une version mineure ; retrait en E-05 |
+| VQ-02 | Durée de vie de l'alias de `statflows` | tranché le 2026-12-11 : aucun alias, `statflows.storage.ducklake` supprimé dans v0.5.0 ; la production garde `statflows` v0.4.1 jusqu'à E-04 (VD-01) |
 | VQ-03 | Navigation du portail générée depuis les métadonnées | évaluée après P-03, dans le dépôt `portal` |
 | VQ-04 | Domaine et Ingress de l'API et du portail sur Onyxia | à fournir avant P-03 (ME-05) |
-| VQ-05 | Rôle résiduel de `tradestat.storage` (lecture `.xls` / `.parquet` sur S3) | conservé : utilisé par deux étapes du projet. Sa dépendance à `statflows[s3]` (connexion S3) est réexaminée en V-04 |
+| VQ-05 | Rôle résiduel de `tradestat.storage` (lecture `.xls` / `.parquet` sur S3) | conservé : utilisé par deux étapes du projet. Dépendance à `statflows[s3]` examinée en V-04 et conservée (détail ci-dessous) |
 | VQ-06 | Ouverture à Python 3.14 | après la fin du parcours, avec matrice de CI |
+
+### VQ-05 — Examen de V-04 : `tradestat.storage` et `statflows`
+
+**Ce que `tradestat.storage` utilise encore de `statflows`.** Uniquement la connexion S3 :
+`S3Loader` (`storage/s3/loader.py`) et `S3Saver` (`storage/s3/saver.py`) héritent de
+`statflows.storage.S3Connection`. Cette classe ouvre la session `boto3` / `s3fs` à partir des
+variables `AWS_*` (extra `s3` de `statflows`). Depuis V-04, plus rien de DuckLake ne passe par
+`statflows` : les utilitaires de tables viennent de `dt_ducklake_manager.tables` (extra
+`ducklake` de `tradestat`).
+
+**`statflows` reste une dépendance de toute façon.** `trade/processing/classification.py`
+importe `statflows.sources.unsd` (`vintage_year`, `PARAMETERS`, `normalise_codes`) pour les
+nomenclatures. Retirer la connexion S3 ne supprimerait donc pas la dépendance, seulement
+l'extra `s3`.
+
+**Décision.** `statflows[s3]` est conservé : la connexion est partagée avec les autres
+consommateurs, et la dupliquer n'apporte rien tant que `statflows` est requis.
+
+**Option ultérieure, non planifiée.** Si l'on veut que les classes publiques de
+`tradestat.storage` ne dérivent plus d'une classe de `statflows`, composer directement avec
+`boto3` / `s3fs` dans `tradestat.storage` (une soixantaine de lignes : lecture des `AWS_*`,
+client, système de fichiers). Conséquences : la référence d'API de `tradestat` change (bases
+de classes de `S3Loader` / `S3Saver`) et la dépendance à `statflows` perd son extra `s3`.

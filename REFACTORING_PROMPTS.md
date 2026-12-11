@@ -110,7 +110,7 @@
 | 🖐 M-10 | Surveillance, arrêt des anciens services Onyxia | — | — | — | — | — | P-02 |
 | K-18 | Nettoyage final des quatre dépôts (réécrit) | 4 | **trade-analysis** (+ frères) | Sonnet | high | **Oui** | M-10 |
 | 🖐 M-09 | Commits, releases, nettoyage local | — | — | — | — | — | K-18 |
-| E-05 | Alignement sur le template après le découpage (cadences, versions des charts, alias `statflows`) | 7 | **trade-analysis** (+ `armature`, `statflows`, `platform`) | Sonnet | high | **Oui** | M-09 |
+| E-05 | Alignement sur le template après le découpage (cadences, versions des charts) | 7 | **trade-analysis** (+ `armature`, `platform`) | Sonnet | high | **Oui** | M-09 |
 | 🖐 ME-05 | Releases et montée de version dans `platform` | — | — | — | — | — | E-05 |
 | E-06 | `armature` : publication de service au contrat de données, fragment d'exposition | 7 | **armature** | **Opus** | high | **Oui** | M-09 |
 | E-07 | API GraphQL : secrets par catalogue, branchement des projets | 7 | **dashboard-template-api** | Sonnet | high | **Oui** | M-09 |
@@ -1591,8 +1591,8 @@ COMMITS
    - Le `<TAG>` d'image de R-12 est celui noté en MV-03, et non plus celui de M-06.
    - Si V-06 a republié les charts, leur nouvelle version est déjà reportée dans
      `platform` (`apps/`, recette).
-   - La production embarque alors `armature` v0.3.0, `statflows` v0.5.0 et
-     `dt-ducklake-manager` v0.7.0, avec `tradestat` v0.2.0.
+   - La production embarque alors `armature` v0.3.0 et `dt-ducklake-manager` v0.7.0,
+     avec `tradestat` v0.2.0 et `statflows` v0.4.1.
 1. Relire le diff de P-01, commiter, `git push -u origin main`, CI verte.
 2. Depuis le service VSCode Onyxia, suivre `platform/README.md` :
    - amorçage d'ArgoCD si nécessaire (`bootstrap/`), puis de l'`AppProject` et de
@@ -1817,13 +1817,15 @@ données : LECTURE SEULE, sauf opération annoncée en entier et CONFIRMÉE par 
 déploiement passe par un diff de `../platform` que je relis, commite et pousse.
 
 OBJECTIF : adopter `tradestat` v0.3.0 (configuration de synthèse validée, SMAA corrigé,
-imports DuckLake depuis `dt-ducklake-manager`) et recalculer EXACTEMENT ce que la correction
+imports DuckLake depuis `dt-ducklake-manager`) avec `statflows` v0.5.0, et recalculer
+EXACTEMENT ce que la correction
 touche, en connaissant son coût à l'avance.
 
 TRAVAIL
-1. Dépendance `tradestat` v0.3.0 (ou dernière v0.3.x), `uv lock`. Retrait du filtre
-   d'avertissement posé en V-06 pour l'alias déprécié de `statflows` : `tradestat` ne
-   l'importe plus. Nouvelles clés de `parameters_synthesis.yml`
+1. Dépendances `tradestat` v0.3.0 (ou dernière v0.3.x) et `statflows` v0.5.0 (ou
+   dernière v0.5.x), `uv lock`. `statflows` v0.5.0 n'a plus `statflows.storage.ducklake` :
+   vérifie qu'aucun import de ce module ne subsiste dans le projet. Nouvelles clés de
+   `parameters_synthesis.yml`
    selon la note d'adoption : propose les valeurs, et JE DÉCIDE. `config-check` à jour.
 2. Verrou méthodologique et empreintes, selon la note d'adoption de VD-08 :
    a. `trade_analysis/methodology_sources.py` : ajout de `tradestat.trade.aggregation.diagnostics`
@@ -2341,7 +2343,7 @@ facultatif et suit la recette du portail.
 ## E-05 — Alignement sur le template après le découpage
 
 - **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Phase** : 7 · **Dépend de** : M-09
-- **Dépôt** : `trade-analysis` ; dépôts frères modifiés : `../statflows`, `../platform` (documentation) · **Lancement** : `claude --add-dir ../armature --add-dir ../statflows --add-dir ../platform` depuis `trade-analysis`, en local
+- **Dépôt** : `trade-analysis` ; dépôt frère modifié : `../platform` (documentation) · **Lancement** : `claude --add-dir ../armature --add-dir ../platform` depuis `trade-analysis`, en local
 - **Après** : ME-05
 
 ````text
@@ -2395,16 +2397,13 @@ TRAVAIL
    restante normalise la version du label `helm.sh/chart`. Runbook de montée de version
    (`docs/exploitation.md`, `../platform/docs/montee-de-version.md`) : chaque release = PR
    dans `platform` qui monte la version des deux charts et l'étiquette d'image.
-4. `statflows` (VQ-02) : retrait de l'alias déprécié `statflows.storage.ducklake`, après
-   vérification qu'aucun dépôt frère ne l'importe plus ; changement incompatible signalé.
-5. `docs/template-deviations.md` : tableau des écarts mis à jour.
+4. `docs/template-deviations.md` : tableau des écarts mis à jour.
 
 CRITÈRES D'ACCEPTATION
 - `uv run pytest` complet vert ; `lint-imports` ; `ruff check` ; `kedro trade
   render-argo --check` (DAG identique) ; `kedro trade config-check` (base, cloud, test) ;
   `armature chart sync --check` ; `helm template` des préréglages ; `mkdocs build --strict` ;
   `actionlint`.
-- `statflows` : tests verts, aucun importateur de l'alias dans les dépôts frères.
 COMMITS
 - Ne crée JAMAIS de commit (ni `git commit`, ni `--amend`, ni rebase, ni tag, ni push) : je
   relis le diff avant tout commit et je commite moi-même.
@@ -2419,10 +2418,9 @@ COMMITS
 
 ## 🖐 ME-05 — Après E-05 : releases et montée de version
 
-1. `statflows` : PR, fusion, release (version mineure, alias retiré).
-2. `trade-analysis` : PR, fusion, release-please. Vérifier que les deux charts sont publiés
+1. `trade-analysis` : PR, fusion, release-please. Vérifier que les deux charts sont publiés
    à la version de la release (garde verte), noter l'étiquette d'image.
-3. `platform` : PR de montée de version (charts et image), CI, fusion, synchronisation ;
+2. `platform` : PR de montée de version (charts et image), CI, fusion, synchronisation ;
    surveiller le `daily` suivant.
 
 ---

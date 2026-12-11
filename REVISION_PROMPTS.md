@@ -472,9 +472,9 @@ TRAVAIL
    - dépendance `dt-ducklake-manager` à la nouvelle étiquette (extras et
      `[tool.uv.sources]`) ;
    - code et tests branchés sur le nouveau module ;
-   - `statflows.storage.ducklake` devient un alias qui réexporte en émettant une
-     `DeprecationWarning`, documenté, retiré en E-05 (VQ-02). C'est lui qui permet à
-     `tradestat` v0.2.0 de fonctionner jusqu'à la bascule ;
+   - `statflows.storage.ducklake` est supprimé, sans alias (VQ-02, tranché le
+     2026-12-11). `tradestat` v0.2.0 ne fonctionne donc qu'avec `statflows` v0.4.1, que
+     la production garde jusqu'à E-04 ;
    - `docs/storage.md` à jour ;
    - vérifie que l'import de `dt_ducklake_manager` reste confiné à l'extra `ducklake`,
      comme le déclare `pyproject.toml` (relève tout import de premier niveau qui
@@ -488,7 +488,7 @@ TRAVAIL
    jamais commitées), les suites suivantes passent avec les nouvelles versions :
    - `statflows`, `tradestat` et `armature` ;
    - `trade-analysis` (`-m "not slow"`, références du découpage comprises), avec
-     `tradestat` v0.2.0, par l'alias.
+     `tradestat` v0.2.0, `statflows` v0.4.1 et `dt-ducklake-manager` v0.7.0.
 
 CRITÈRES D'ACCEPTATION
 - Tests verts dans les trois dépôts modifiés ; plus aucun code dupliqué entre `statflows` et
@@ -591,7 +591,8 @@ OBJECTIF :
 
 TRAVAIL
 1. Dépendances : cœur, extras `ducklake` (`dt-ducklake-manager` v0.7.0, `duckdb`,
-   `psycopg2`, `pytz`) et `downloads` (`statflows` v0.5.0). En mode plan, vérifie fichier
+   `psycopg2`, `pytz`) et `downloads` (`statflows>=0.4.1` : la production garde v0.4.1
+   jusqu'à E-04, voir VARCH VD-01). En mode plan, vérifie fichier
    par fichier la répartition des modules proposée par VARCH VD-02 : tableau module → cœur
    / extra, avec les imports qui le justifient.
 2. Imports DuckLake depuis `dt-ducklake-manager` (plus aucun `statflows.storage.ducklake`).
@@ -642,7 +643,7 @@ TRAVAIL
     sur DuckLake, règles métier sur fichiers, prévision) ; `README.md`, `CLAUDE.md`.
 11. Non-régression du projet de production : suite complète de `../trade-analysis`
     (références du découpage comprises) contre cette branche d'`armature`, avec
-    `statflows` v0.5.0, `dt-ducklake-manager` v0.7.0 et `tradestat` v0.2.0, dans un
+    `statflows` v0.4.1, `dt-ducklake-manager` v0.7.0 et `tradestat` v0.2.0, dans un
     environnement temporaire du scratchpad (sources `path` jamais commitées).
     - Résultat attendu : aucune différence de référence, hors chemins de modules des
       paquets.
@@ -738,15 +739,15 @@ de la relecture, avant sa bascule. La recette de R-12 la validera en une seule f
 TRAVAIL
 1. Dépendances (VD-01, VD-02, VD-09) :
    - `armature` v0.3.0 avec les extras `ducklake`, `downloads`, `mlflow`, `reports` ;
-     `statflows` v0.5.0 ; override `dt-ducklake-manager` v0.7.0 ;
+     override `dt-ducklake-manager` v0.7.0 ; `statflows` reste en v0.4.1 (v0.5.0 n'a plus
+     le module qu'importe `tradestat` v0.2.0 ; il monte en E-04) ;
    - `requires-python = ">=3.13,<3.14"`, `uv lock`, extras de l'image (`Dockerfile`) ;
    - rapporte la liste exacte des paquets dont la version change (`uv export --frozen`,
-     avant / après) : seuls `armature`, `statflows`, `dt-ducklake-manager` et leurs
+     avant / après) : seuls `armature`, `dt-ducklake-manager` et leurs
      éventuelles dépendances nouvelles, justifiées.
 2. Imports `statflows.storage.ducklake` du projet remplacés par le module de
-   `dt-ducklake-manager`. `tradestat` v0.2.0 passe encore par l'alias déprécié de
-   `statflows` : filtre de l'avertissement limité à ce module, avec sa raison (retrait en
-   E-04, avec `tradestat` v0.3.0).
+   `dt-ducklake-manager`. `tradestat` v0.2.0 importe encore `statflows.storage.ducklake`,
+   présent dans `statflows` v0.4.1 sans avertissement : aucun filtre à poser.
 3. Charts : `armature chart sync`. Si les fichiers synchronisés ou la dépendance
    `armature-pipeline` changent :
    - passage à la bibliothèque 0.3.0 (OCI) et `Chart.lock` ;
