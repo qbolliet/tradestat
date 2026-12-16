@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.0](https://github.com/qbolliet/tradestat/compare/v0.2.0...v0.3.0) (2026-12-16)
+
+
+### Features
+
+* **docs:** publish the methodology and API reference as a mkdocs site ([b88bd56](https://github.com/qbolliet/tradestat/commit/b88bd56f284a82595d93c4b78db3d69fd02b2cfc))
+* **synthesis:** rank small groups with a group-relative SMAA depth ([57747b7](https://github.com/qbolliet/tradestat/commit/57747b7fb6076caeafcd966b91502250d6cabe34))
+
+
+### Bug Fixes
+
+* **synthesis:** validate SynthesisConfig on construction and make its defaults runnable ([9246ceb](https://github.com/qbolliet/tradestat/commit/9246ceb7ffcb51e6f144ee841422245d7b3aff79))
+
+
+### Documentation
+
+* **api:** fix docstrings rejected by the strict documentation build ([0000930](https://github.com/qbolliet/tradestat/commit/0000930637a5319ddfed0dfec0ad9fcdff16a6e8))
+* **refactoring:** plan the review fixes and the post-switch evolutions ([d070be0](https://github.com/qbolliet/tradestat/commit/d070be08e68dee665f2beb2da679b518f706f51e))
+* **refactoring:** record the creation of trade-analysis (R-10) ([7892580](https://github.com/qbolliet/tradestat/commit/7892580598cea28c7fbc1b6e37bfca902921d0fa))
+* **revision:** drop the statflows alias and record the VQ-05 review ([4ed0343](https://github.com/qbolliet/tradestat/commit/4ed03433c4044fdba3a1ee3f28352aae1dac5d0f))
+* **revision:** make E-04 add the SMAA module to the synthesis lock sources ([ded8eaf](https://github.com/qbolliet/tradestat/commit/ded8eafd31b1b621fb1da32af6e283d5f6a90aef))
+* **revision:** record the SMAA fix and its adoption note (VD-08) ([00c1ae8](https://github.com/qbolliet/tradestat/commit/00c1ae84e4a9349a3cea5db98dc78dae906cae4a))
+* **revision:** target dt-ducklake-manager 0.7.1 ([b6c2b30](https://github.com/qbolliet/tradestat/commit/b6c2b304d30a6a1b41aa0dc22eee0417e9154b1d))
+
 ## [0.2.0](https://github.com/qbolliet/tradestat/compare/v0.1.0...v0.2.0) (2026-12-07)
 
 
