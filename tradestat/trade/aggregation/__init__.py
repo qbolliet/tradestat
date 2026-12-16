@@ -88,6 +88,7 @@ from .diagnostics import (
     kendall_w,
     leave_one_metric_out,
     rank_biased_overlap,
+    smaa_effective_depth,
     smaa_rank_acceptability,
     topk_overlap,
     weighted_tau_matrix,
@@ -123,6 +124,7 @@ from .synthesis import (
     run_synthesis,
     score_columns,
     selected_methods,
+    validate_synthesis_config,
 )
 # Cohérence des métriques et des synthèses (contexte x niveau x groupe)
 from .coherence import (
@@ -220,6 +222,7 @@ __all__ = [
     "kendall_w",
     "leave_one_metric_out",
     "rank_biased_overlap",
+    "smaa_effective_depth",
     "smaa_rank_acceptability",
     "topk_overlap",
     "weighted_tau_matrix",
@@ -249,6 +252,7 @@ __all__ = [
     "run_synthesis",
     "score_columns",
     "selected_methods",
+    "validate_synthesis_config",
     # Cohérence
     "COHERENCE_FAMILIES",
     "CoherenceConfig",

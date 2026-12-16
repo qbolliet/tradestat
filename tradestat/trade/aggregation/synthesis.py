@@ -32,10 +32,9 @@ from sklearn.pipeline import Pipeline
 # Modules du package
 from ...tracking import NULL_TRACKER, RunTracker, flatten_metrics
 from .base import AggregationConfig
-from .diagnostics import borda_rank, copeland_rank, kemeny_rank
+from .diagnostics import _check_smaa_depth, borda_rank, copeland_rank, kemeny_rank
 from .methods import (
     DRAW_PARAMETERS,
-    METHOD_REGISTRY,
     MethodSpec,
     SEED_PARAMETERS,
     build_method,
@@ -153,7 +152,6 @@ DEFAULT_METHODS: Tuple[MethodSpec, ...] = (
     MethodSpec(
         name="kantorovich",
         kind="kantorovich",
-        metrics=("HHI", "CDI2", "CDI3", "WORLD_HHI"),
         params={
             "epsilon": 0.1,
             "n_target": 4096,
@@ -199,7 +197,12 @@ class SynthesisConfig:
             large groups.
         smaa_n_draws: Number of Dirichlet draws shared by SMAA and the cone
             quantile inside a group.
-        smaa_k: Depth of the SMAA confidence factor.
+        smaa_k: Absolute cap on the depth of the SMAA confidence factor;
+            ``None`` leaves the relative depth uncapped.
+        smaa_top_share: Share of the group forming the top the SMAA
+            confidence factor counts, strictly between 0 and 1: the depth is
+            ``max(1, min(ceil(smaa_top_share * n), smaa_k, n - 1))`` on a group
+            of ``n`` rows, never the whole group.
         bootstrap_methods: Names of the methods a rank interval is bootstrapped
             for.
         bootstrap_n: Number of bootstrap draws.
@@ -213,10 +216,26 @@ class SynthesisConfig:
             dimension.
         artifact_top_n: Number of rows kept in the ``top_*`` artifacts.
 
+    The configuration is validated on construction (see
+    :func:`validate_synthesis_config`): an inconsistent value raises a
+    ``ValueError`` listing the admitted values, instead of failing in the middle
+    of a run.
+
+    Raises:
+        ValueError: If a method asks for a metric absent from
+            ``metric_columns``, if a polarity, level, consensus rule, bootstrap
+            method or method kind is unknown, if two methods share a name, or
+            if a value would make a score or a rank interval degenerate (see
+            :func:`validate_synthesis_config`).
+
     Examples:
         >>> config = SynthesisConfig(metric_columns=("HHI", "CDI2"))
         >>> config.levels
         ('by_product', 'by_reporter', 'global')
+        >>> SynthesisConfig(metric_columns=("HHI",), consensus=("plurality",))
+        Traceback (most recent call last):
+        ...
+        ValueError: Unknown consensus rule(s) ['plurality']. Available: ['borda', 'copeland', 'kemeny'].
     """
     context_columns: Tuple[str, ...] = ("freq", "flow", "indicators", "TIME_PERIOD")
     reporter_col: str = "reporter"
@@ -232,7 +251,7 @@ class SynthesisConfig:
     consensus: Tuple[str, ...] = ("borda", "copeland")
     consensus_top_n: int = 100
     smaa_n_draws: int = 2_000
-    smaa_k: int = 50
+    smaa_k: Optional[int] = 50
     bootstrap_methods: Tuple[str, ...] = ()
     bootstrap_n: int = 50
     bootstrap_ci: float = 0.9
@@ -240,6 +259,164 @@ class SynthesisConfig:
     random_state: int = 0
     ot_dimension_limit: int = 8
     artifact_top_n: int = 50
+    smaa_top_share: float = 0.1
+
+    # Validation à la construction ; `dataclasses.replace` repasse aussi par ici
+    def __post_init__(self) -> None:
+        """Validate the configuration right after construction.
+
+        Raises:
+            ValueError: See :func:`validate_synthesis_config`.
+        """
+        validate_synthesis_config(self)
+
+
+# Fonction de validation de la cohérence d'une configuration de synthèse
+def validate_synthesis_config(config: SynthesisConfig) -> None:
+    """Check that a synthesis configuration is internally consistent.
+
+    Single validation point, called when the configuration is built and again
+    at the start of :func:`run_synthesis`. Each check lists the admitted values
+    in its message.
+
+    Checked: the metrics of every method are among ``metric_columns``; the
+    polarities name configured metrics and take the value ``-1`` or ``1``;
+    ``levels``, ``bootstrap_levels`` and the levels of every method are among
+    :data:`LEVELS`; ``consensus`` rules are known; ``bootstrap_methods`` are
+    configured method names; every method ``kind`` is registered and every
+    method name is unique.
+
+    Also refused, every one of them yielding a constant score or a
+    zero-width rank interval on a group the synthesis accepts: a method
+    ``min_group_size`` below 2 (a single row cannot be ranked); an SMAA depth
+    outside its domain (``smaa_top_share`` and a ``top_share`` method
+    parameter strictly between 0 and 1, ``smaa_k`` and a ``k`` method
+    parameter ``None`` or an integer ``>= 1``); ``smaa_n_draws < 1``;
+    ``consensus_top_n < 1``; ``bootstrap_n < 2``; ``bootstrap_ci`` outside
+    ``]0, 1[``; a bootstrap requested for a method whose ``kind`` has no
+    fitted state (refitting it on a resample gives back the same ranks).
+
+    Args:
+        config: Synthesis configuration to validate.
+
+    Raises:
+        ValueError: At the first inconsistency met.
+
+    Examples:
+        >>> validate_synthesis_config(SynthesisConfig())
+        >>> validate_synthesis_config(SynthesisConfig(metric_columns=("HHI",), levels=("global",)))
+        >>> SynthesisConfig(metric_columns=("HHI",), polarities=(("CDI2", -1),))
+        Traceback (most recent call last):
+        ...
+        ValueError: Polarity metric(s) ['CDI2'] are not in metric_columns ['HHI'].
+        >>> SynthesisConfig(metric_columns=("HHI",), bootstrap_methods=("cone_quantile",))
+        Traceback (most recent call last):
+        ...
+        ValueError: Bootstrap method(s) ['cone_quantile'] have no fitted state: refitting them on a resample gives back the same ranks. Methods admitting a bootstrap: ['entropy_sum', 'critic_sum', 'auto_sum', 'auto_geo', 'topsis_critic', 'vikor_critic', 'bod', 'whitened', 'kantorovich', 'smaa'].
+    """
+    metric_columns = list(config.metric_columns)
+
+    # Noms et types de méthodes : unicité (la colonne `method` en dépend) et registre
+    names = [spec.name for spec in config.methods]
+    duplicated = sorted({name for name in names if names.count(name) > 1})
+    if duplicated:
+        raise ValueError(f"Duplicated method name(s) {duplicated}: names must be unique.")
+    for spec in config.methods:
+        registry_entry(spec.kind)
+
+    # Métriques demandées par chaque méthode : incluses dans `metric_columns`
+    for spec in config.methods:
+        unknown = [name for name in (spec.metrics or ()) if name not in metric_columns]
+        if unknown:
+            raise ValueError(
+                f"Method {spec.name!r} asks for metric(s) {unknown} absent from "
+                f"metric_columns {metric_columns}."
+            )
+
+    # Polarités : métriques configurées et signe valant -1 ou +1
+    polarity_metrics = [metric for metric, _ in config.polarities]
+    unknown = [metric for metric in polarity_metrics if metric not in metric_columns]
+    if unknown:
+        raise ValueError(
+            f"Polarity metric(s) {unknown} are not in metric_columns {metric_columns}."
+        )
+    bad_signs = [(metric, sign) for metric, sign in config.polarities if sign not in (-1, 1)]
+    if bad_signs:
+        raise ValueError(f"Polarity {bad_signs} must be -1 or 1.")
+
+    # Niveaux : ceux de la synthèse, du bootstrap et de chaque méthode
+    unknown = [level for level in config.levels if level not in LEVELS]
+    if unknown:
+        raise ValueError(f"Unknown level(s) {unknown}. Available: {list(LEVELS)}.")
+    unknown = [level for level in config.bootstrap_levels if level not in LEVELS]
+    if unknown:
+        raise ValueError(
+            f"Unknown bootstrap level(s) {unknown}. Available: {list(LEVELS)}."
+        )
+    for spec in config.methods:
+        unknown = [level for level in (spec.levels or ()) if level not in LEVELS]
+        if unknown:
+            raise ValueError(
+                f"Method {spec.name!r} has unknown level(s) {unknown}. "
+                f"Available: {list(LEVELS)}."
+            )
+
+    # Consensus et méthodes à intervalle bootstrap
+    unknown = [rule for rule in config.consensus if rule not in _CONSENSUS_FUNCTIONS]
+    if unknown:
+        raise ValueError(
+            f"Unknown consensus rule(s) {unknown}. "
+            f"Available: {sorted(_CONSENSUS_FUNCTIONS)}."
+        )
+    unknown = [name for name in config.bootstrap_methods if name not in names]
+    if unknown:
+        raise ValueError(
+            f"Unknown bootstrap method(s) {unknown}. Configured methods: {names}."
+        )
+    # Bootstrap sans état ajusté : réajustement identique, intervalle de largeur nulle
+    stateful = [
+        spec.name for spec in config.methods if registry_entry(spec.kind).has_fitted_state
+    ]
+    stateless = [name for name in config.bootstrap_methods if name not in stateful]
+    if stateless:
+        raise ValueError(
+            f"Bootstrap method(s) {stateless} have no fitted state: refitting them on "
+            f"a resample gives back the same ranks. Methods admitting a bootstrap: "
+            f"{stateful}."
+        )
+
+    # Valeurs dégénérées : score constant ou intervalle de rang de largeur nulle
+    too_small = [
+        spec.name
+        for spec in config.methods
+        if spec.min_group_size is not None and spec.min_group_size < 2
+    ]
+    if too_small:
+        raise ValueError(
+            f"Method(s) {too_small} have a min_group_size below 2: a single row "
+            "cannot be ranked. Admitted: an integer >= 2."
+        )
+    _check_smaa_depth(config.smaa_top_share, config.smaa_k)
+    for spec in config.methods:
+        if spec.kind == "smaa":
+            _check_smaa_depth(
+                spec.params.get("top_share", config.smaa_top_share),
+                spec.params.get("k", config.smaa_k),
+            )
+    for field_name, minimum in (
+        ("smaa_n_draws", 1),
+        ("consensus_top_n", 1),
+        ("bootstrap_n", 2),
+    ):
+        value = getattr(config, field_name)
+        if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < minimum:
+            raise ValueError(
+                f"{field_name} must be an integer >= {minimum}, got {value!r}."
+            )
+    if not 0.0 < config.bootstrap_ci < 1.0:
+        raise ValueError(
+            f"bootstrap_ci must lie strictly between 0 and 1, got {config.bootstrap_ci!r}."
+        )
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -529,6 +706,7 @@ def _seeded_spec(spec: MethodSpec, config: SynthesisConfig, seed: int) -> Method
         params.setdefault(DRAW_PARAMETERS[spec.kind], config.smaa_n_draws)
     if spec.kind == "smaa":
         params.setdefault("k", config.smaa_k)
+        params.setdefault("top_share", config.smaa_top_share)
     return replace(spec, params=params)
 
 
@@ -771,7 +949,10 @@ def run_synthesis(
     than its ``min_group_size`` is skipped with a ``skipped_min_group_size``
     diagnostic, and so is the Kantorovitch score when ``jax`` is missing
     (``skipped_missing_dependency``) or when the dimension exceeds
-    ``ot_dimension_limit`` (``skipped_dimension_limit``).
+    ``ot_dimension_limit`` (``skipped_dimension_limit``). A method whose
+    scores are all equal on a group ranks nothing there: it is skipped too
+    (``skipped_constant_score``), its scores and ranks left ``NaN`` and the
+    group consensus run without it.
 
     Incremental use. ``methods`` restricts the run to a subset of the
     configured methods: the others are neither fitted nor scored, and emit no
@@ -811,9 +992,10 @@ def run_synthesis(
     Raises:
         KeyError: If a configured column is absent from ``df_metrics``, or a
             required column is absent from ``df_existing_scores``.
-        ValueError: If a configured level or method is unknown, if ``methods``
-            names a method absent from the configuration, or if a method asks
-            for an unavailable normalisation.
+        ValueError: If the configuration is inconsistent (see
+            :func:`validate_synthesis_config`), if ``methods`` names a method
+            absent from the configuration, or if a method asks for an
+            unavailable normalisation.
 
     Examples:
         >>> df = pd.DataFrame({
@@ -833,17 +1015,10 @@ def run_synthesis(
         >>> run_synthesis(df, config, methods=[])[0].empty
         True
     """
+    # Cohérence de la configuration (déjà contrôlée à la construction, mais la fonction
+    # reste le point d'entrée unique), puis présence des colonnes
+    validate_synthesis_config(config)
     _check_columns(df_metrics, config)
-    # Vérification immédiate des niveaux et des consensus : une faute de frappe
-    # ne doit pas attendre le premier groupe pour être signalée
-    for level in config.levels:
-        group_keys(level, config)
-    unknown = [rule for rule in config.consensus if rule not in _CONSENSUS_FUNCTIONS]
-    if unknown:
-        raise ValueError(
-            f"Unknown consensus rule(s) {unknown}. "
-            f"Available: {sorted(_CONSENSUS_FUNCTIONS)}."
-        )
     # Méthodes effectivement ajustées (toutes par défaut) et scores déjà calculés
     # des autres, réservés au consensus
     specs = selected_methods(config, methods)
@@ -1280,6 +1455,15 @@ def _score_method(
     level_report.seconds[spec.name] = (
         level_report.seconds.get(spec.name, 0.0) + elapsed
     )
+
+    # Score constant sur le groupe : il ne classe rien, et retenu il fausserait le
+    # consensus (majorité de Copeland diluée) et la cohérence (W abaissé, part de
+    # cellules litigieuses gonflée). Égalité exacte : les scores constants par
+    # construction (aucune dominance, toutes les unités au front) sont exacts
+    finite_scores = scores[np.isfinite(scores)]
+    if n_scored >= 2 and finite_scores.size and np.all(finite_scores == finite_scores[0]):
+        skip("skipped_constant_score")
+        return
     level_report.n_cells_scored += n_scored
 
     # Rangs : 1 = plus vulnérable, ex aequo selon `rank_ties`, NaN propagés
@@ -1304,20 +1488,12 @@ def _score_method(
         )
     )
 
-    # Intervalle de rang par bootstrap, méthodes à état ajusté seulement
+    # Intervalle de rang par bootstrap (méthodes à état ajusté, garanti par la
+    # validation de la configuration)
     if spec.name in config.bootstrap_methods and level in config.bootstrap_levels:
-        if not entry.has_fitted_state:
-            diagnostic_rows.append(
-                _diagnostic_row(
-                    group, "skipped_bootstrap_stateless", 1.0, item_a=spec.name
-                )
-            )
-        else:
-            low, high = _bootstrap_bounds(
-                seeded, config, metrics, X_complete, group.seed
-            )
-            buffers[f"rank_low_{level}"][positions_scored] = low
-            buffers[f"rank_high_{level}"][positions_scored] = high
+        low, high = _bootstrap_bounds(seeded, config, metrics, X_complete, group.seed)
+        buffers[f"rank_low_{level}"][positions_scored] = low
+        buffers[f"rank_high_{level}"][positions_scored] = high
 
 
 # Fonction de calcul des pseudo-méthodes de consensus d'un groupe

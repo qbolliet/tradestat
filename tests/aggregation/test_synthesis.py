@@ -9,6 +9,8 @@ test ne dépend de ``jax``.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -330,3 +332,216 @@ def test_group_seed_does_not_depend_on_the_type_of_the_key_values() -> None:
         for period in (2022, np.int64(2022), 2022.0)
     }
     assert len(seeds) == 1
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Cohérence de la configuration
+# ──────────────────────────────────────────────────────────────────────
+
+
+def test_default_config_runs_end_to_end(df_synthesis_toy: pd.DataFrame) -> None:
+    """``SynthesisConfig()`` s'exécute sur une table aux colonnes par défaut."""
+    config = SynthesisConfig()
+    # Colonnes par défaut seulement : `WORLD_HHI` n'est pas requise
+    df_metrics = df_synthesis_toy.drop(columns=["WORLD_HHI"])
+    df_scores, _, report = run_synthesis(df_metrics, config, log_artifacts=False)
+    assert list(df_scores.columns) == list(score_columns(config))
+    assert report.n_contexts == 2
+    # Niveau global : 60 cellules par contexte, au-dessus du plancher de taille
+    assert df_scores["score_global"].notna().any()
+    # Chaque méthode par défaut est ajustée sur les métriques de la configuration
+    assert set(df_scores["method"]) >= {spec.name for spec in config.methods}
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        (
+            {"methods": (MethodSpec(name="k", kind="mpi", metrics=("HHI", "WORLD_HHI")),)},
+            r"Method 'k' asks for metric\(s\) \['WORLD_HHI'\].*\['HHI', 'CDI2', 'CDI3'\]",
+        ),
+        (
+            {"polarities": (("WORLD_HHI", -1),)},
+            r"Polarity metric\(s\) \['WORLD_HHI'\] are not in metric_columns",
+        ),
+        ({"polarities": (("HHI", 2),)}, r"must be -1 or 1"),
+        (
+            {"levels": ("by_country",)},
+            r"Unknown level\(s\) \['by_country'\]. Available: \['by_product', "
+            r"'by_reporter', 'global'\]",
+        ),
+        (
+            {"bootstrap_levels": ("nowhere",)},
+            r"Unknown bootstrap level\(s\) \['nowhere'\]. Available",
+        ),
+        (
+            {"methods": (MethodSpec(name="m", kind="mpi", levels=("galaxy",)),)},
+            r"Method 'm' has unknown level\(s\) \['galaxy'\]. Available",
+        ),
+        (
+            {"consensus": ("plurality",)},
+            r"Unknown consensus rule\(s\) \['plurality'\]. "
+            r"Available: \['borda', 'copeland', 'kemeny'\]",
+        ),
+        (
+            {"bootstrap_methods": ("ghost",)},
+            r"Unknown bootstrap method\(s\) \['ghost'\]. Configured methods: \['mpi'\]",
+        ),
+        (
+            {"methods": (MethodSpec(name="x", kind="not_a_kind"),)},
+            r"Unknown method kind 'not_a_kind'. Available",
+        ),
+        (
+            {"methods": (MethodSpec(name="a", kind="mpi"), MethodSpec(name="a", kind="mpi"))},
+            r"Duplicated method name\(s\) \['a'\]",
+        ),
+    ],
+)
+def test_inconsistent_config_is_rejected_on_construction(overrides: dict, message: str) -> None:
+    """Chaque incohérence est rejetée à la construction, avec les valeurs admises."""
+    params = {"methods": (MethodSpec(name="mpi", kind="mpi"),), **overrides}
+    with pytest.raises(ValueError, match=message):
+        SynthesisConfig(**params)
+
+
+def test_replace_revalidates_config(_config: SynthesisConfig) -> None:
+    """``dataclasses.replace`` repasse par la validation."""
+    with pytest.raises(ValueError, match="Unknown consensus rule"):
+        replace(_config, consensus=("plurality",))
+    assert replace(_config, consensus=("borda",)).consensus == ("borda",)
+
+
+def test_run_synthesis_revalidates_config(
+    df_synthesis_toy: pd.DataFrame, _config: SynthesisConfig
+) -> None:
+    """Une configuration altérée après construction est rejetée au lancement."""
+    object.__setattr__(_config, "consensus", ("plurality",))
+    with pytest.raises(ValueError, match="Unknown consensus rule"):
+        run_synthesis(df_synthesis_toy, _config, log_artifacts=False)
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Scores dégénérés : SMAA sur les petits groupes, garde « score constant »
+# ──────────────────────────────────────────────────────────────────────
+
+
+# Fonction de construction d'un contexte à un produit et `n` déclarants
+def _single_product_frame(n: int, seed: int = 0, **extra_columns) -> pd.DataFrame:
+    """Table fictive : un contexte, un produit, ``n`` déclarants.
+
+    Le groupe ``by_product`` et le groupe ``global`` comptent ``n`` lignes ;
+    chaque groupe ``by_reporter`` n'en compte qu'une (sauté).
+    """
+    rng = np.random.default_rng(seed)
+    common = rng.normal(size=(n, 1))
+    metrics = np.abs(0.6 * common + rng.normal(size=(n, 3)))
+    df = pd.DataFrame(metrics, columns=["HHI", "CDI2", "CDI3"])
+    df["freq"], df["flow"], df["indicators"], df["TIME_PERIOD"] = "A", "M", "V", "2023"
+    df["reporter"] = [f"R{index:03d}" for index in range(n)]
+    df["product"] = "P1"
+    for name, value in extra_columns.items():
+        df[name] = value
+    return df
+
+
+def test_default_smaa_ranks_a_group_of_forty_rows() -> None:
+    """Valeurs par défaut sur 40 lignes : le facteur SMAA prend au moins deux
+    valeurs (la profondeur absolue de 50 rendait tous les facteurs égaux à 1)."""
+    df_scores, _, _ = run_synthesis(
+        _single_product_frame(40), SynthesisConfig(), log_artifacts=False
+    )
+    smaa = df_scores[df_scores["method"] == "smaa"]
+    assert smaa["score_by_product"].nunique() >= 2
+    assert smaa["score_global"].nunique() >= 2
+
+
+@pytest.mark.parametrize("n", [30, 40, 50, 51, 100])
+def test_no_accepted_group_receives_a_constant_score(n: int) -> None:
+    """Aucun groupe accepté, pour aucune méthode ni aucun consensus, ne reçoit
+    un score constant : la garde saute la méthode plutôt que de l'écrire."""
+    config = SynthesisConfig(smaa_n_draws=500)
+    df_scores, _, _ = run_synthesis(_single_product_frame(n, seed=n), config, log_artifacts=False)
+    for level in LEVELS:
+        keys = list(group_keys(level, config))
+        for method, df_method in df_scores.groupby("method"):
+            scored = df_method.dropna(subset=[f"score_{level}"])
+            groups = scored.groupby(keys) if keys else [(None, scored)]
+            for _, df_group in groups:
+                if len(df_group) >= 2:
+                    assert df_group[f"score_{level}"].nunique() >= 2, (method, level)
+
+
+def test_constant_score_is_skipped_and_left_out_of_the_consensus() -> None:
+    """Une méthode ajustée sur une métrique constante classe tout le monde à
+    égalité : elle est sautée (``skipped_constant_score``) et le consensus du
+    groupe est identique à celui calculé sans elle."""
+    df = _single_product_frame(40, CONST=1.0)
+    methods = (
+        MethodSpec(name="rank_mean", kind="rank_mean"),
+        MethodSpec(name="mpi", kind="mpi"),
+        MethodSpec(name="flat", kind="rank_mean", metrics=("CONST",)),
+    )
+    config = SynthesisConfig(
+        metric_columns=("HHI", "CDI2", "CDI3", "CONST"),
+        methods=methods,
+        levels=("by_product",),
+        min_group_size=3,
+    )
+    df_scores, df_fit, _ = run_synthesis(df, config, log_artifacts=False)
+    flat = df_scores[df_scores["method"] == "flat"]
+    assert flat["score_by_product"].isna().all()
+    assert flat["rank_by_product"].isna().all()
+    skipped = df_fit[df_fit["statistic"] == "skipped_constant_score"]
+    assert set(skipped["item_a"]) == {"flat"}
+
+    reference, _, _ = run_synthesis(
+        df, replace(config, methods=methods[:2]), log_artifacts=False
+    )
+    for rule in ("borda", "copeland"):
+        name = f"{CONSENSUS_PREFIX}{rule}"
+        with_flat = df_scores[df_scores["method"] == name].set_index("reporter")
+        without = reference[reference["method"] == name].set_index("reporter")
+        pd.testing.assert_series_equal(
+            with_flat["rank_by_product"], without["rank_by_product"].reindex(with_flat.index)
+        )
+
+
+@pytest.mark.parametrize(
+    "overrides, message",
+    [
+        ({"bootstrap_methods": ("cone_quantile",)}, r"\['cone_quantile'\] have no fitted state"),
+        ({"bootstrap_methods": ("pareto",)}, r"\['pareto'\] have no fitted state"),
+        ({"bootstrap_n": 1}, r"bootstrap_n must be an integer >= 2"),
+        ({"bootstrap_ci": 1.0}, r"bootstrap_ci must lie strictly between 0 and 1"),
+        ({"smaa_n_draws": 0}, r"smaa_n_draws must be an integer >= 1"),
+        ({"consensus_top_n": 0}, r"consensus_top_n must be an integer >= 1"),
+        ({"smaa_top_share": 1.0}, r"top share must lie strictly between 0 and 1"),
+        ({"smaa_k": 0}, r"cap k must be None or an integer >= 1"),
+        (
+            {"methods": (MethodSpec(name="s", kind="smaa", params={"top_share": 0.0}),)},
+            r"top share must lie strictly between 0 and 1",
+        ),
+        (
+            {"methods": (MethodSpec(name="m", kind="mpi", min_group_size=1),)},
+            r"\['m'\] have a min_group_size below 2",
+        ),
+    ],
+)
+def test_degenerate_config_is_rejected_on_construction(overrides: dict, message: str) -> None:
+    """Toute valeur qui rendrait un score constant ou un intervalle de rang de
+    largeur nulle est refusée à la construction."""
+    params = {
+        "methods": (
+            MethodSpec(name="pareto", kind="pareto"),
+            MethodSpec(name="cone_quantile", kind="cone_quantile"),
+            MethodSpec(name="smaa", kind="smaa"),
+        ),
+        **overrides,
+    }
+    with pytest.raises(ValueError, match=message):
+        SynthesisConfig(**params)
+
+
+def test_smaa_cap_is_optional() -> None:
+    """``smaa_k=None`` : profondeur relative sans plafond, configuration admise."""
+    assert SynthesisConfig(smaa_k=None).smaa_k is None

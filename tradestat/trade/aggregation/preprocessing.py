@@ -427,7 +427,7 @@ def make_normalizer(name: str, **kwargs) -> TransformerMixin:
         name: One of ``"minmax"``, ``"standard"``, ``"robust"`` (median/MAD,
             see :class:`MedianMadScaler`), ``"rank"`` (see :class:`RankScaler`)
             or ``"quantile_gaussian"`` (see :class:`GaussianQuantileScaler`).
-        **kwargs: Forwarded to the transformer's constructor.
+        **kwargs (Any): Forwarded to the transformer's constructor.
 
     Returns:
         A fresh, unfitted transformer instance.

@@ -28,6 +28,7 @@ from tradestat.trade.aggregation.diagnostics import (
     kendall_w,
     leave_one_metric_out,
     rank_biased_overlap,
+    smaa_effective_depth,
     smaa_rank_acceptability,
     topk_overlap,
     weighted_tau_matrix,
@@ -220,6 +221,56 @@ def test_smaa_confidence_factor_is_one_at_full_depth() -> None:
         X, weighted_sum_score, k=5, n_draws=200, random_state=0
     )
     np.testing.assert_allclose(result.confidence_factor, 1.0)
+
+
+def test_smaa_confidence_factor_ties_are_exact() -> None:
+    """Facteur calculé sur les comptes entiers : à pleine profondeur, les
+    facteurs sont exactement égaux (une somme de fractions flottantes les
+    scindait en ``0.9999999999999999`` et ``1.0``, d'où des rangs arbitraires)."""
+    rng = np.random.default_rng(0)
+    X = rng.random((40, 6))
+    result = smaa_rank_acceptability(
+        X, weighted_sum_score, k=50, n_draws=2000, random_state=0
+    )
+    assert np.unique(result.confidence_factor).size == 1
+
+
+@pytest.mark.parametrize(
+    "n, top_share, k, expected",
+    [
+        (40, 0.1, 50, 4),
+        (30, 0.1, 50, 3),
+        (3, 0.1, 50, 1),
+        (2, 0.99, None, 1),
+        (6, 0.99, None, 5),
+        (6, 0.99, 5, 5),
+        (5, 0.99, 5, 4),
+        (1000, 0.1, 50, 50),
+        (1000, 0.1, None, 100),
+    ],
+)
+def test_smaa_effective_depth(n: int, top_share: float, k, expected: int) -> None:
+    """Profondeur ``max(1, min(ceil(part * n), k, n - 1))``."""
+    assert smaa_effective_depth(n, top_share, k) == expected
+
+
+@pytest.mark.parametrize(
+    "n, top_share, k, message",
+    [
+        (1, 0.1, 50, "at least two units"),
+        (10, 0.0, 50, "strictly between 0 and 1"),
+        (10, 1.0, 50, "strictly between 0 and 1"),
+        (10, 0.1, 0, "integer >= 1"),
+        (10, 0.1, 2.5, "integer >= 1"),
+    ],
+)
+def test_smaa_effective_depth_rejects_degenerate_values(
+    n: int, top_share: float, k, message: str
+) -> None:
+    """Un groupe d'une ligne, une part hors de ``]0, 1[`` ou un plafond non
+    entier positif lèvent ``ValueError``."""
+    with pytest.raises(ValueError, match=message):
+        smaa_effective_depth(n, top_share, k)
 
 
 def test_bootstrap_rank_stability_columns_and_bounds(df_metrics_toy) -> None:

@@ -14,9 +14,8 @@ cells never being pooled.
 
 Source and result are reached through DuckDB connections opened by the caller.
 The result schema is built on
-first encounter and upserted afterwards, through the shared
-:mod:`statflows.storage.ducklake.tables` helpers also used by
-:mod:`statflows.core.download`.
+first encounter and upserted afterwards, through the table helpers of
+``dt_ducklake_manager.tables`` (``ducklake`` extra, imported lazily).
 
 The same three-layer structure (compute / read previous / orchestrate) is
 repeated for the **network** family, which scores the world trade graph of a
@@ -31,6 +30,7 @@ plumbing, nothing else.
 from __future__ import annotations
 # Modules de base
 import logging
+from types import ModuleType
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -53,12 +53,6 @@ import pandas as pd
 # l'appelant), donc importé au seul typage pour ne pas imposer l'extra `ducklake`
 if TYPE_CHECKING:
     import duckdb
-# Modules de gestion des tables DuckLake (fournis par statflows)
-from statflows.storage.ducklake.tables import (
-    FACT_TABLE,
-    fact_table_exists,
-    write_dataframe,
-)
 # Modules du package
 from ...tracking import NULL_TRACKER, RunTracker, run_params
 from .base import (
@@ -98,6 +92,43 @@ _Metric = TypeVar("_Metric", VulnerabilityMetric, NetworkVulnerabilityMetric)
 TableWriter = Callable[[Any, Sequence[str]], bool]
 
 
+# Nom de la table des observations dans les catalogues au contrat de
+# dt-ducklake-manager. Gardé local : la lecture d'une table source n'exige qu'une
+# connexion DuckDB, pas l'extra `ducklake` (son égalité avec la constante de
+# dt-ducklake-manager est vérifiée par les tests)
+_FACT_TABLE = "fact_table"
+
+
+# Fonction d'accès paresseux aux utilitaires de tables DuckLake
+def _ducklake_tables() -> ModuleType:
+    """Import ``dt_ducklake_manager.tables``, naming the extra when it is missing.
+
+    Writing a result table, and checking whether one exists before reading it
+    back, are the only steps that need ``dt-ducklake-manager``: the import is
+    deferred to them so that the package imports and computes without it.
+
+    Returns:
+        The ``dt_ducklake_manager.tables`` module.
+
+    Raises:
+        ImportError: If the optional ``dt-ducklake-manager`` dependency is not
+            installed.
+
+    Examples:
+        >>> _ducklake_tables().FACT_TABLE  # doctest: +SKIP
+        'fact_table'
+    """
+    try:
+        from dt_ducklake_manager import tables
+    except ImportError as exc:
+        raise ImportError(
+            "Writing or reading back DuckLake result tables requires the optional "
+            "'dt-ducklake-manager' dependency. Install it with: "
+            "pip install 'tradestat[ducklake]'"
+        ) from exc
+    return tables
+
+
 # Fonction d'écriture du résultat d'un runner
 def _write_result(
     result: Any,
@@ -132,7 +163,7 @@ def _write_result(
     # Compactage laissé à la maintenance quotidienne, sauf option contraire explicite
     options = dict(write_options or {})
     options["update_options"] = {"compact_after_update": False, **dict(options.get("update_options") or {})}
-    return write_dataframe(
+    return _ducklake_tables().write_dataframe(
         conn,
         result,
         list(primary_keys),
@@ -478,7 +509,7 @@ def _read_source_fact_table(
     col_list = ", ".join(f'"{c}"' for c in columns)
     query = (
         f'SELECT {col_list} '
-        f'FROM "{catalog_alias}"."{source_schema}"."{FACT_TABLE}"'
+        f'FROM "{catalog_alias}"."{source_schema}"."{_FACT_TABLE}"'
     )
     # Restriction éventuelle au périmètre recalculé
     predicates = []
@@ -596,9 +627,13 @@ def read_previous_result(
     Returns:
         Narwhals frame of the previous scores, or ``None`` when no result table
         exists yet.
+
+    Raises:
+        ImportError: If the optional ``dt-ducklake-manager`` dependency is not
+            installed (``ducklake`` extra).
     """
     # Première exécution : aucune table résultat, donc aucune dérive mesurable
-    if not fact_table_exists(conn, catalog_alias, result_schema):
+    if not _ducklake_tables().fact_table_exists(conn, catalog_alias, result_schema):
         # Logging
         logger.info(
             f"No result table in '{result_schema}' yet: drift diagnostics skipped"
@@ -606,7 +641,7 @@ def read_previous_result(
         return None
 
     # Projection intégrale : la table résultat est étroite (clés + métriques)
-    query = f'SELECT * FROM "{catalog_alias}"."{result_schema}"."{FACT_TABLE}"'
+    query = f'SELECT * FROM "{catalog_alias}"."{result_schema}"."{_FACT_TABLE}"'
     # Restriction éventuelle au périmètre recalculé : couples et flux
     predicates = []
     if reporters_products:
@@ -686,7 +721,7 @@ def run_vulnerabilities(
     ``config.key_columns``) into the result
     schema. Initialisation and incremental update are the same call: the result
     schema is built on first encounter and upserted by primary key afterwards
-    (see :func:`statflows.storage.ducklake.tables.write_dataframe`).
+    (see :func:`dt_ducklake_manager.tables.write_dataframe`).
 
     Connections are passed in and are **never opened or closed here**: their
     lifecycle belongs to the caller. Nothing assumes a particular catalog
@@ -730,14 +765,14 @@ def run_vulnerabilities(
         df_previous: Result of the previous run over the same perimeter,
             enabling the drift diagnostics (see :func:`read_previous_result`).
         write_options: Extra keyword arguments forwarded to
-            :func:`~statflows.storage.ducklake.tables.write_dataframe`
+            :func:`~dt_ducklake_manager.tables.write_dataframe`
             (``update_options``, ``run_id``, ``commit_message``). ``None``
             keeps the library defaults.
         writer: Writer of the result table, ``(frame, primary_keys) -> created``
             (e.g. the ``writer`` of a DuckLake table handle), which
             then carries the write options itself; ``write_options`` is
             ignored. ``None`` writes through
-            :func:`~statflows.storage.ducklake.tables.write_dataframe`.
+            :func:`~dt_ducklake_manager.tables.write_dataframe`.
 
     Returns:
         A :class:`VulnerabilityReport` summarising the run, with one
@@ -865,14 +900,14 @@ def run_vulnerabilities_on_frame(
         df_previous: Result of the previous run over the same perimeter,
             enabling the drift diagnostics.
         write_options: Extra keyword arguments forwarded to
-            :func:`~statflows.storage.ducklake.tables.write_dataframe`
+            :func:`~dt_ducklake_manager.tables.write_dataframe`
             (``update_options``, ``build_options``, ``run_id``,
             ``commit_message``).
         writer: Writer of the result table, ``(frame, primary_keys) -> created``
             (e.g. the ``writer`` of a DuckLake table handle), which
             then carries the write options itself; ``write_options`` is
             ignored. ``None`` writes through
-            :func:`~statflows.storage.ducklake.tables.write_dataframe`.
+            :func:`~dt_ducklake_manager.tables.write_dataframe`.
         annotate: Function adding descriptive columns to the scores before
             the write (columns derived from the keys, outside the primary
             key). ``None`` writes the scores as computed.
@@ -1189,9 +1224,13 @@ def read_previous_network_result(
     Returns:
         Narwhals frame of the previous scores, or ``None`` when no result table
         exists yet.
+
+    Raises:
+        ImportError: If the optional ``dt-ducklake-manager`` dependency is not
+            installed (``ducklake`` extra).
     """
     # Première exécution : aucune table résultat, donc aucune dérive mesurable
-    if not fact_table_exists(conn, catalog_alias, result_schema):
+    if not _ducklake_tables().fact_table_exists(conn, catalog_alias, result_schema):
         # Logging
         logger.info(
             f"No network result table in '{result_schema}' yet: "
@@ -1201,7 +1240,7 @@ def read_previous_network_result(
 
     # Projection intégrale : la table résultat est étroite (clés + métriques)
     query = (
-        f'SELECT * FROM "{catalog_alias}"."{result_schema}"."{FACT_TABLE}" '
+        f'SELECT * FROM "{catalog_alias}"."{result_schema}"."{_FACT_TABLE}" '
         "WHERE "
         + _classification_predicate(config.classification_col, classification)
     )
@@ -1467,14 +1506,14 @@ def run_network_vulnerabilities(
         df_previous: Result of the previous run over the same vintage, enabling
             the drift diagnostics (see :func:`read_previous_network_result`).
         write_options: Extra keyword arguments forwarded to
-            :func:`~statflows.storage.ducklake.tables.write_dataframe`
+            :func:`~dt_ducklake_manager.tables.write_dataframe`
             (``update_options``, ``run_id``, ``commit_message``). ``None``
             keeps the library defaults.
         writer: Writer of the result table, ``(frame, primary_keys) -> created``
             (e.g. the ``writer`` of a DuckLake table handle), which
             then carries the write options itself; ``write_options`` is
             ignored. ``None`` writes through
-            :func:`~statflows.storage.ducklake.tables.write_dataframe`.
+            :func:`~dt_ducklake_manager.tables.write_dataframe`.
         annotate: Function adding descriptive columns to the scores before
             the write (e.g. whether the vintage is the one in force each
             year). ``None`` writes the scores as computed.

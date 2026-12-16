@@ -129,7 +129,7 @@ def transposed(frame: pd.DataFrame) -> pd.DataFrame:
 
     Examples:
         >>> df = network_frame()
-        >>> (transposed(df)["exporter"] == df["importer"]).all()
+        >>> bool((transposed(df)["exporter"] == df["importer"]).all())
         True
     """
     return frame.rename(columns={"exporter": "importer", "importer": "exporter"})

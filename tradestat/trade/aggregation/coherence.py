@@ -844,16 +844,20 @@ def _methods_family(
 def _smaa_rows(
     data: _GroupData, synthesis_config: SynthesisConfig
 ) -> List[Dict[str, Any]]:
-    """Emit ``smaa_confidence_top{k}_share`` for every SMAA method.
+    """Emit ``smaa_confidence_share`` for every SMAA method.
 
     The SMAA score is the confidence factor ``p_i``, the share of weight draws
-    placing the cell in the top ``k``; the share of cells whose ``p_i`` reaches
-    ``0.5`` says how much of the ranking survives an agnostic weighting.
+    placing the cell in the top of its group (a depth ``k_eff`` relative to
+    the group size, set by ``smaa_top_share`` and capped by ``smaa_k``); the
+    share of cells whose ``p_i`` reaches ``0.5`` says how much of the ranking
+    survives an agnostic weighting. The factors of a group sum to ``k_eff``,
+    so this share is at most ``2 * k_eff / n``: read it against
+    ``smaa_top_share``, not against 1. The name does not carry the depth,
+    which belongs to the configuration (and may be overridden per method).
 
     Args:
         data: Group data carrying the scores.
-        synthesis_config: Configuration the scores were produced with, whose
-            ``smaa_k`` names the depth.
+        synthesis_config: Configuration the scores were produced with.
 
     Returns:
         One row per configured SMAA method, ``item_a`` empty when a single one
@@ -864,7 +868,7 @@ def _smaa_rows(
         for spec in synthesis_config.methods
         if spec.kind == "smaa" and spec.name in data.scores
     ]
-    statistic = f"smaa_confidence_top{synthesis_config.smaa_k}_share"
+    statistic = "smaa_confidence_share"
     rows: List[Dict[str, Any]] = []
     for name in smaa_names:
         scores = data.scores[name]

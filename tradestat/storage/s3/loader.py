@@ -28,13 +28,18 @@ class S3Loader(S3Connection):
         s3_package (str): The package being used for S3 connectivity.
 
     Examples:
-        Load an xlsx file from S3 using boto3:
+        The loader is built without connecting:
         >>> loader = S3Loader()
+        >>> loader.s3_package
+        'boto3'
+
+        Connecting and loading need a real bucket and credentials, hence
+        ``+SKIP``:
         >>> loader.connect(
         ...     aws_access_key_id='YOUR_KEY',
         ...     aws_secret_access_key='YOUR_SECRET'
-        ... )
-        >>> data = loader.load(bucket='my-bucket', key='path/to/file.xlsx')
+        ... )  # doctest: +SKIP
+        >>> data = loader.load(bucket='my-bucket', key='path/to/file.xlsx')  # doctest: +SKIP
     """
 
     # Initialisation
@@ -53,7 +58,7 @@ class S3Loader(S3Connection):
         """Establish a connection to the S3 bucket.
 
         Args:
-            **kwargs: Additional keyword arguments for establishing the connection.
+            **kwargs (Any): Additional keyword arguments for establishing the connection.
         """
         # Etablissement d'une connection
         return self._connect(**kwargs)
@@ -66,7 +71,7 @@ class S3Loader(S3Connection):
             bucket (str): The name of the S3 bucket.
             key (str): The S3 object key. Must end in ``.xls``, ``.xlsx`` or
                 ``.parquet``.
-            **kwargs: Additional arguments forwarded to ``pd.read_excel``
+            **kwargs (Any): Additional arguments forwarded to ``pd.read_excel``
                 (``.xls`` via the ``xlrd`` engine, ``.xlsx`` via the ``openpyxl``
                 engine) or ``pd.read_parquet`` (``.parquet``).
 
@@ -78,8 +83,17 @@ class S3Loader(S3Connection):
                 ``.parquet``.
 
         Examples:
-            >>> data = loader.load(bucket='my-bucket', key='data/my-data.xlsx')
-            >>> data = loader.load(bucket='my-bucket', key='data/my-table.parquet')
+            An unsupported extension is rejected before any connection:
+            >>> S3Loader().load(bucket='my-bucket', key='data/table.csv')
+            Traceback (most recent call last):
+                ...
+            ValueError: Unsupported extension '.csv': only ('xls', 'xlsx', 'parquet') files are supported.
+
+            Loading an object needs a real bucket and credentials, hence
+            ``+SKIP``:
+            >>> data = S3Loader().load(
+            ...     bucket='my-bucket', key='data/my-table.parquet'
+            ... )  # doctest: +SKIP
         """
         # Extraction de l'extension
         extension = key.rsplit(".", 1)[-1].lower()

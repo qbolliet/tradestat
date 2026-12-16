@@ -22,13 +22,19 @@ class S3Saver(S3Connection):
         s3_package (str): The package being used for S3 connectivity.
 
     Examples:
-        Save a DataFrame to S3 using boto3:
+        The saver is built without connecting:
         >>> saver = S3Saver()
+        >>> saver.s3_package
+        'boto3'
+
+        Connecting and saving need a real bucket and credentials, hence
+        ``+SKIP``:
         >>> saver.connect(
         ...     aws_access_key_id='YOUR_KEY',
         ...     aws_secret_access_key='YOUR_SECRET'
-        ... )
-        >>> saver.save(bucket='my-bucket', key='path/to/file.parquet', obj=df)
+        ... )  # doctest: +SKIP
+        >>> df = pd.DataFrame({'a': [1, 2]})
+        >>> saver.save(bucket='my-bucket', key='path/to/file.parquet', obj=df)  # doctest: +SKIP
     """
 
     # Initialisation
@@ -47,7 +53,7 @@ class S3Saver(S3Connection):
         """Establish a connection to the S3 bucket.
 
         Args:
-            **kwargs: Additional keyword arguments for establishing the connection.
+            **kwargs (Any): Additional keyword arguments for establishing the connection.
         """
         # Etablissement d'une connection
         return self._connect(**kwargs)
@@ -62,18 +68,27 @@ class S3Saver(S3Connection):
             bucket (str): The name of the S3 bucket.
             key (str): The S3 object key. Must end in ``.parquet``.
             obj: DataFrame to save.
-            **kwargs: Additional arguments forwarded to
+            **kwargs (Any): Additional arguments forwarded to
                 ``pandas.DataFrame.to_parquet``.
 
         Raises:
             ValueError: If the key does not end in ``.parquet``.
 
         Examples:
-            >>> saver.save(
+            Only Parquet is supported, checked before any connection:
+            >>> df = pd.DataFrame({'a': [1, 2]})
+            >>> S3Saver().save(bucket='my-bucket', key='data/table.csv', obj=df)
+            Traceback (most recent call last):
+                ...
+            ValueError: Unsupported extension '.csv': only '.parquet' files are supported.
+
+            Saving an object needs a real bucket and credentials, hence
+            ``+SKIP``:
+            >>> S3Saver().save(
             ...     bucket='my-bucket',
             ...     key='data/table.parquet',
             ...     obj=df,
-            ... )
+            ... )  # doctest: +SKIP
         """
         # Extraction de l'extension
         extension = key.rsplit(".", 1)[-1].lower()

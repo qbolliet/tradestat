@@ -1,0 +1,141 @@
+site_name: tradestat
+site_description: International trade statistics methodology (BACI reconciliation, vulnerability metrics, multicriteria synthesis)
+site_url: https://qbolliet.github.io/tradestat/
+repo_url: https://github.com/qbolliet/tradestat
+site_dir: site
+docs_dir: docs
+# Liens internes et ancres vérifiés : un lien cassé fait échouer `build --strict`
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+theme:
+  name: material
+  pygments_style: lovelace
+  language: fr
+  features:
+  - content.tabs.link
+  - content.code.annotate
+  - content.code.copy
+  - navigation.sections
+  - navigation.path
+  palette:
+  - scheme: default
+    toggle:
+      icon: material/brightness-7
+      name: Switch to dark mode
+  - scheme: slate
+    toggle:
+      icon: material/brightness-4
+      name: Switch to light mode
+markdown_extensions:
+- admonition
+- tables
+- pymdownx.highlight:
+    anchor_linenums: true
+    line_spans: __span
+    pygments_lang_class: true
+- pymdownx.inlinehilite
+- pymdownx.snippets
+- pymdownx.superfences:
+    custom_fences:
+    - name: mermaid
+      class: mermaid
+      format: !!python/name:pymdownx.superfences.fence_code_format
+- markdown.extensions.sane_lists
+- attr_list
+- pymdownx.arithmatex:
+    generic: true
+plugins:
+- search
+- autorefs
+- mkdocstrings:
+    handlers:
+      python:
+        # Le paquet est à la racine du dépôt (pas de répertoire src/).
+        paths:
+        - .
+        inventories:
+        - https://docs.python.org/3/objects.inv
+        - https://pandas.pydata.org/docs/objects.inv
+        - https://mkdocstrings.github.io/objects.inv
+        - https://mkdocstrings.github.io/autorefs/objects.inv
+        - https://mkdocstrings.github.io/griffe/objects.inv
+        - https://python-markdown.github.io/objects.inv
+        options:
+          docstring_options:
+            ignore_init_summary: true
+          show_root_heading: true
+          merge_init_into_class: false
+          docstring_style: google
+          docstring_section_style: table
+          heading_level: 1
+          filters:
+          - '!^_'
+          inherited_members: true
+          parameter_headings: true
+          preload_modules:
+          - mkdocstrings
+          relative_crossrefs: true
+          scoped_crossrefs: true
+          separate_signature: true
+          show_bases: false
+          show_inheritance_diagram: true
+          show_root_full_path: false
+          show_signature_annotations: true
+          show_source: true
+          show_symbol_type_heading: false
+          show_symbol_type_toc: true
+          signature_crossrefs: true
+          summary: true
+          unwrap_annotated: true
+extra_javascript:
+- https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.4/MathJax.js?config=TeX-AMS-MML_HTMLorMML
+nav:
+- Accueil: index.md
+- Guide d'usage: guide.md
+- Méthodologie:
+  - Vue d'ensemble: methodologie/index.md
+  - Redressement BACI: methodologie/baci.md
+  - Métriques de vulnérabilité: methodologie/metriques.md
+  - Synthèse multicritère: methodologie/synthese.md
+  - Contrôle de cohérence: methodologie/coherence.md
+  - Références: methodologie/references.md
+- Référence de l'API:
+  - trade.processing:
+    - aggregation: api/trade/processing/aggregation.md
+    - baci: api/trade/processing/baci.md
+    - classification: api/trade/processing/classification.md
+    - streaming: api/trade/processing/streaming.md
+  - trade.vulnerabilities:
+    - base: api/trade/vulnerabilities/base.md
+    - diagnostics: api/trade/vulnerabilities/diagnostics.md
+    - graph: api/trade/vulnerabilities/graph.md
+    - metrics: api/trade/vulnerabilities/metrics.md
+    - network_metrics: api/trade/vulnerabilities/network_metrics.md
+    - runner: api/trade/vulnerabilities/runner.md
+  - trade.aggregation:
+    - base: api/trade/aggregation/base.md
+    - coherence: api/trade/aggregation/coherence.md
+    - diagnostics: api/trade/aggregation/diagnostics.md
+    - estimators: api/trade/aggregation/estimators.md
+    - functions: api/trade/aggregation/functions.md
+    - methods: api/trade/aggregation/methods.md
+    - optimal_transport: api/trade/aggregation/optimal_transport.md
+    - pareto: api/trade/aggregation/pareto.md
+    - preprocessing: api/trade/aggregation/preprocessing.md
+    - runner: api/trade/aggregation/runner.md
+    - synthesis: api/trade/aggregation/synthesis.md
+    - weights: api/trade/aggregation/weights.md
+  - trade.methodology: api/trade/methodology.md
+  - storage:
+    - loader: api/storage/loader.md
+    - saver: api/storage/saver.md
+  - storage.local:
+    - loader: api/storage/local/loader.md
+    - saver: api/storage/local/saver.md
+  - storage.s3:
+    - loader: api/storage/s3/loader.md
+    - saver: api/storage/s3/saver.md
+  - tracking: api/tracking.md

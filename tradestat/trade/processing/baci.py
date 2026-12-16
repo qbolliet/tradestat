@@ -625,12 +625,12 @@ def build_mirror_flows(
         A tuple ``(df_mirror, df_nes, report)``:
 
         * ``df_mirror``: one row per ``(exporter, importer, product, year)`` with
-          columns ``v_x, q_x, unit_x, nw_x`` (export/FOB side) and
-          ``v_m, q_m, unit_m, nw_m`` (import/CIF side), outer-joined.
+            columns ``v_x, q_x, unit_x, nw_x`` (export/FOB side) and
+            ``v_m, q_m, unit_m, nw_m`` (import/CIF side), outer-joined.
         * ``df_nes``: import/export declarations whose partner is an "Areas NES"
-          aggregate (``nes_partner_codes``), kept aside for the reallocation step.
+            aggregate (``nes_partner_codes``), kept aside for the reallocation step.
         * ``report``: :class:`MirrorReport` describing the double-declaration
-          coverage of the built table.
+            coverage of the built table.
 
     Raises:
         ValueError: If the ``period_start``/``period_end`` filter empties
