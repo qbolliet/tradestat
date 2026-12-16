@@ -1,0 +1,2757 @@
+
+<!doctype html>
+<html lang="fr" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="International trade statistics methodology (BACI reconciliation, vulnerability metrics, multicriteria synthesis)">
+      
+      
+      
+        <link rel="canonical" href="https://qbolliet.github.io/tradestat/methodologie/synthese/">
+      
+      
+        <link rel="prev" href="../metriques/">
+      
+      
+        <link rel="next" href="../coherence/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Synthèse multicritère - tradestat</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#synthese-multicritere" class="md-skip">
+          Aller au contenu
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="En-tête">
+    <a href="../.." title="tradestat" class="md-header__button md-logo" aria-label="tradestat" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            tradestat
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Synthèse multicritère
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Rechercher" placeholder="Rechercher" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Recherche">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Effacer" aria-label="Effacer" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initialisation de la recherche
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/qbolliet/tradestat" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="tradestat" class="md-nav__button md-logo" aria-label="tradestat" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    tradestat
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/qbolliet/tradestat" title="Aller au dépôt" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide d'usage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Méthodologie
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Méthodologie
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Vue d'ensemble
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../baci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redressement BACI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metriques/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Métriques de vulnérabilité
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthèse multicritère
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Synthèse multicritère
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unites-contextes-groupes-et-niveaux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unités, contextes, groupes et niveaux
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dominance-et-proprietes-attendues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dominance et propriétés attendues
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pretraitement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prétraitement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#valeurs-manquantes-et-tailles-de-groupe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Valeurs manquantes et tailles de groupe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ordres-partiels-et-fronts-de-pareto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ordres partiels et fronts de Pareto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ponderations-endogenes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pondérations endogènes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fonctions-agregation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fonctions d'agrégation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#score-de-kantorovich-oriente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score de Kantorovich orienté
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smaa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exploration de l'espace des poids (SMAA)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#methodes-par-defaut" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Méthodes par défaut
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#declarer-une-methode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Déclarer une méthode
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coherence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contrôle de cohérence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Références
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Référence de l'API
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Référence de l'API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    trade.processing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    trade.processing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/processing/aggregation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    aggregation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/processing/baci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    baci
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/processing/classification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    classification
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/processing/streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    streaming
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    trade.vulnerabilities
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    trade.vulnerabilities
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/vulnerabilities/base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/vulnerabilities/diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/vulnerabilities/graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    graph
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/vulnerabilities/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/vulnerabilities/network_metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    network_metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/vulnerabilities/runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    trade.aggregation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    trade.aggregation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/coherence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    coherence
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/diagnostics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    diagnostics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/estimators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    estimators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    methods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/optimal_transport/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    optimal_transport
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/pareto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pareto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/preprocessing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    preprocessing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/runner/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    runner
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/synthesis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    synthesis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/aggregation/weights/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    weights
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trade/methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    trade.methodology
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_5" id="__nav_4_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    storage
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    storage
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/storage/loader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/storage/saver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    saver
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    storage.local
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    storage.local
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/storage/local/loader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/storage/local/saver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    saver
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    storage.s3
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    storage.s3
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/storage/s3/loader/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loader
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/storage/s3/saver/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    saver
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/tracking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    tracking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table des matières">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table des matières
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unites-contextes-groupes-et-niveaux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unités, contextes, groupes et niveaux
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dominance-et-proprietes-attendues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dominance et propriétés attendues
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pretraitement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prétraitement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#valeurs-manquantes-et-tailles-de-groupe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Valeurs manquantes et tailles de groupe
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ordres-partiels-et-fronts-de-pareto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ordres partiels et fronts de Pareto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ponderations-endogenes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pondérations endogènes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fonctions-agregation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fonctions d'agrégation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#score-de-kantorovich-oriente" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Score de Kantorovich orienté
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#smaa" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exploration de l'espace des poids (SMAA)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#methodes-par-defaut" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Méthodes par défaut
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#declarer-une-methode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Déclarer une méthode
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Accueil
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Méthodologie
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="synthese-multicritere">Synthèse multicritère</h1>
+<p>La synthèse (<code>tradestat.trade.aggregation</code>) transforme une matrice <span class="arithmatex">\(X\)</span> de <span class="arithmatex">\(n\)</span> unités par <span class="arithmatex">\(d\)</span>
+métriques en un score et un rang par unité. Aucune pondération a priori n'existe dans <span class="arithmatex">\(\mathbb{R}^d\)</span> :
+chaque méthode apporte sa propre hypothèse, d'où l'intérêt d'en comparer plusieurs.</p>
+<h2 id="unites-contextes-groupes-et-niveaux">Unités, contextes, groupes et niveaux</h2>
+<p><code>run_synthesis(df_metrics, config)</code> attend une ligne par couple (déclarant, produit) et par
+contexte. La jointure des métriques partenaires et réseau relève de l'appelant.</p>
+<ul>
+<li>Un <strong>contexte</strong> est défini par <code>context_columns</code> (fréquence, flux, indicateur, période). Deux
+  contextes ne sont jamais comparés : un classement à l'import n'est jamais mêlé à l'export.</li>
+<li>Un <strong>groupe</strong> est l'ensemble sur lequel une méthode est ajustée et ses rangs calculés.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Niveau</th>
+<th>Groupe</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>by_product</code></td>
+<td>les déclarants d'un produit</td>
+<td>quels pays sont les plus exposés sur ce produit ?</td>
+</tr>
+<tr>
+<td><code>by_reporter</code></td>
+<td>les produits d'un déclarant</td>
+<td>quels produits exposent le plus ce pays ?</td>
+</tr>
+<tr>
+<td><code>global</code></td>
+<td>toutes les cellules du contexte</td>
+<td>quels couples pays-produit sont les plus exposés ?</td>
+</tr>
+</tbody>
+</table>
+<p>Les poids, bornes et pôles sont estimés <strong>dans chaque groupe</strong> : un score ne se compare ni d'un
+groupe à l'autre, ni d'un niveau à l'autre.</p>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li>Un <strong>score élevé</strong> signifie plus vulnérable ; le <strong>rang 1 désigne l'unité la plus vulnérable</strong>.</li>
+<li>Les ex æquo reçoivent le rang moyen (<code>rank_ties="average"</code>).</li>
+<li>Les métriques à polarité négative sont déclarées par <code>polarities</code> et changées de signe
+  (<code>PolarityOrienter</code>). Les <a href="../metriques/">métriques de vulnérabilité</a> ont toutes une polarité positive. Une
+  polarité mal déclarée inverse la contribution d'une métrique sans erreur visible.</li>
+</ul>
+<h2 id="dominance-et-proprietes-attendues">Dominance et propriétés attendues</h2>
+<p><span class="arithmatex">\(x_i\)</span> <strong>domine</strong> <span class="arithmatex">\(x_k\)</span> si <span class="arithmatex">\(x_{ij}\ge x_{kj}\)</span> pour tout <span class="arithmatex">\(j\)</span>, avec au moins une inégalité stricte.
+Une synthèse est <em>monotone</em> si elle ne classe jamais une unité dominée devant celle qui la domine
+(faiblement si elle admet l'égalité). Elle est <em>compensatoire</em> si une métrique faible peut être
+rachetée par une métrique forte.</p>
+<h2 id="pretraitement">Prétraitement</h2>
+<p>Chaque méthode est un <code>sklearn.pipeline.Pipeline</code> : <code>orient</code>, <code>winsorize</code>, <code>scale</code>, <code>estimate</code>.</p>
+<p><strong>Queues de distribution.</strong> La winsorisation (<code>Winsorizer</code>) est <strong>désactivée par défaut</strong>
+(<code>winsorize_quantile=None</code>). Activée, elle plafonne la queue haute au quantile demandé et crée des
+ex æquo précisément parmi les unités les plus vulnérables. Les normalisations par rangs traitent
+les extrêmes sans cet effet de plafond.</p>
+<table>
+<thead>
+<tr>
+<th>Normalisation</th>
+<th>Transformation</th>
+<th>Remarque</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>minmax</code></td>
+<td><span class="arithmatex">\((x-\min)/(\max-\min)\)</span></td>
+<td>positive ; sensible aux extrêmes</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td><span class="arithmatex">\((r-1)/(n-1)\)</span></td>
+<td>perd les écarts cardinaux</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>centrage-réduction</td>
+<td>valeurs signées</td>
+</tr>
+<tr>
+<td><code>robust</code></td>
+<td><span class="arithmatex">\((x-\text{médiane})/\mathrm{MAD}\)</span></td>
+<td>valeurs signées</td>
+</tr>
+<tr>
+<td><code>quantile_gaussian</code></td>
+<td>marges gaussiennes</td>
+<td>conserve l'ordre de chaque métrique</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>identité</td>
+<td>méthodes ordinales</td>
+</tr>
+</tbody>
+</table>
+<p>La normalisation d'une méthode est, dans l'ordre : celle qu'elle déclare (erreur si non
+admissible) ; sinon celle de la configuration (<code>minmax</code>) si admissible ; sinon le défaut de son
+type.</p>
+<h2 id="valeurs-manquantes-et-tailles-de-groupe">Valeurs manquantes et tailles de groupe</h2>
+<ul>
+<li>Pour chaque méthode et groupe, seules les <strong>lignes complètes</strong> sur les métriques de la méthode
+  (ni manquantes, ni infinies) sont ajustées et scorées ; les autres ont score et rang manquants.
+  Il n'y a pas d'imputation.</li>
+<li>La taille minimale est <code>min_group_size</code> de la méthode si elle est déclarée, sinon
+  <span class="arithmatex">\(\max(\text{minimum du type}, \text{minimum global})\)</span>. Le minimum global vaut <strong>30</strong> : par
+  défaut, aucun groupe de moins de 30 lignes complètes n'est scoré, quelle que soit la méthode.</li>
+<li>Une taille minimale déclarée par une méthode vaut au moins 2 (refus à la construction de la
+  configuration) : une ligne seule ne se classe pas.</li>
+<li><strong>Score constant.</strong> Une méthode dont tous les scores sont égaux sur un groupe (égalité exacte) ne
+  classe rien. C'est le cas, par exemple, d'un front de Pareto sans aucune dominance, d'un benefit of
+  the doubt qui vaut 1 partout, ou de métriques réseau constantes en <code>by_product</code>. Retenu, un tel
+  score diluerait la majorité de Copeland, abaisserait <span class="arithmatex">\(W\)</span> et gonflerait <code>disputed_share</code>. La
+  méthode est donc sautée sur ce groupe : score et rang manquants, consensus calculé sans elle.</li>
+<li>Une méthode sautée produit un diagnostic (<code>skipped_min_group_size</code>, <code>skipped_missing_dependency</code>,
+  <code>skipped_dimension_limit</code>, <code>skipped_constant_score</code>).</li>
+</ul>
+<h2 id="ordres-partiels-et-fronts-de-pareto">Ordres partiels et fronts de Pareto</h2>
+<p><code>ParetoScorer</code> (type <code>pareto</code>) ne demande aucun poids ni normalisation. Son score est le comptage
+de dominance normalisé <span class="arithmatex">\(\delta_i = (D_i - E_i)/(n-1) \in [-1,1]\)</span>, où <span class="arithmatex">\(D_i\)</span> est le nombre d'unités
+que <span class="arithmatex">\(i\)</span> domine et <span class="arithmatex">\(E_i\)</span> le nombre d'unités qui la dominent. Il est strictement monotone.</p>
+<ul>
+<li><strong>Front</strong> : les unités non dominées. <strong>Couches</strong> (<code>layers</code>) : fronts successifs après retrait,
+  accessibles sur l'estimateur mais absentes de la table des scores.</li>
+<li><strong>Alerte</strong> : appartenance au <strong>sous-ensemble <span class="arithmatex">\(\varepsilon\)</span>-représentatif</strong> du front, sélection
+  gloutonne telle que tout point est couvert à <span class="arithmatex">\(\varepsilon\)</span> près (<span class="arithmatex">\(\varepsilon_j\)</span> = multiplicateur
+  d'une échelle robuste de la colonne, MAD par défaut). Sans <code>epsilon</code>, c'est le front exact.</li>
+<li><strong>Réduction préalable</strong> (<code>MetricReducer</code>) : classification hiérarchique des métriques sur
+  <span class="arithmatex">\(1-\lvert\rho_{\text{Spearman}}\rvert\)</span>, chaque groupe étant remplacé par la moyenne de ses rangs.
+  Elle préserve la dominance et réduit le front. Deux métriques fortement <strong>anti</strong>-corrélées sont
+  aussi regroupées, et leur moyenne neutralise leur désaccord.</li>
+</ul>
+<p>À préférer comme point de départ sans hypothèse. Limite : quand <span class="arithmatex">\(d\)</span> croît ou que les métriques
+sont peu corrélées, le front absorbe une grande part des unités et discrimine peu.</p>
+<p><code>ConeQuantileScorer</code> (type <code>cone_quantile</code>) prend le <strong>pire rang</strong> d'une unité sur l'ensemble des
+pondérations positives (fonction de répartition conique) :
+<span class="arithmatex">\(F_C(x) = \min_{w\in\Delta} F_{w^\top X}(w^\top x)\)</span>, approchée sur des tirages de Dirichlet. Il est
+faiblement monotone, non compensatoire et produit des ex æquo. La borne <code>"upper"</code> donne le meilleur
+rang ; l'écart entre les deux mesure l'indétermination due à l'absence de pondération.</p>
+<h2 id="ponderations-endogenes">Pondérations endogènes</h2>
+<p>Les poids sont déduits de <span class="arithmatex">\(X\)</span>, dans le simplexe (positifs, de somme 1).</p>
+<table>
+<thead>
+<tr>
+<th>Schéma (<code>weighting</code>)</th>
+<th>Principe</th>
+<th>À savoir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>equal</code></td>
+<td><span class="arithmatex">\(w_j = 1/d\)</span></td>
+<td>référence ; compte deux fois l'information redondante</td>
+</tr>
+<tr>
+<td><code>entropy</code></td>
+<td><span class="arithmatex">\(w_j \propto 1 - H_j\)</span>, entropie de Shannon normalisée</td>
+<td>exige <span class="arithmatex">\(X\ge 0\)</span> ; ignore les corrélations</td>
+</tr>
+<tr>
+<td><code>critic</code></td>
+<td><span class="arithmatex">\(w_j \propto s_j \sum_k (1 - r_{jk})\)</span></td>
+<td>dispersion et originalité ; une anti-corrélation augmente le poids</td>
+</tr>
+<tr>
+<td><code>pca_oecd</code></td>
+<td>axes de valeur propre supérieure à 1, rotation varimax, saturations au carré</td>
+<td>suppose une structure factorielle</td>
+</tr>
+<tr>
+<td><code>auto</code></td>
+<td>sélection heuristique par groupe</td>
+<td>voir ci-dessous</td>
+</tr>
+</tbody>
+</table>
+<p><code>critic</code> accepte <code>method</code> (<code>pearson</code> par défaut, ou <code>spearman</code>), <code>scale</code> (<code>std</code> par défaut, ou
+<code>mad</code>) et <code>abs_corr</code>. Avec <code>mad</code>, une métrique dont plus de la moitié des valeurs sont identiques
+reçoit un poids nul. Une métrique constante dans le groupe reçoit un poids nul avec <code>entropy</code> et
+<code>critic</code> (poids uniformes si toutes le sont).</p>
+<p><code>auto</code> retient <code>pca_oecd</code> si KMO <span class="arithmatex">\(\ge 0{,}6\)</span>, test de Bartlett significatif à 5 % et part du premier
+axe <span class="arithmatex">\(\ge 0{,}5\)</span> ; sinon <code>critic</code> si la corrélation de Spearman absolue moyenne atteint 0,3 ; sinon
+<code>entropy</code>. Un candidat dont le plus grand poids atteint 0,6 est rejeté au profit du suivant
+(<code>pca_oecd</code>, <code>critic</code>, <code>entropy</code>, <code>equal</code>). Le schéma peut donc changer d'un groupe à l'autre.</p>
+<p>Deux objets ne sont pas des vecteurs de poids partagés :</p>
+<ul>
+<li><strong>Projection ACP</strong> (<code>PcaProjectionScorer</code>, type <code>pca_projection</code>) : projection des données
+  standardisées sur le premier axe. Des saturations négatives violent la monotonie. La clé <code>pca</code>
+  est refusée par les agrégateurs pondérés.</li>
+<li><strong>Benefit of the doubt</strong> (<code>BenefitOfDoubtScorer</code>, type <code>bod</code>) : chaque unité reçoit les poids qui
+  maximisent son score de vulnérabilité,
+  <span class="arithmatex">\(s_o = \max_w w^\top x_o\)</span> sous <span class="arithmatex">\(w \ge 0\)</span> et <span class="arithmatex">\(Xw \le 1\)</span>. La région d'assurance par défaut impose
+  <span class="arithmatex">\(w_j \le 4\,w_k\)</span> pour tout couple ; l'alternative <code>"shares"</code> borne les contributions relatives.
+  Score dans <span class="arithmatex">\([0,1]\)</span>, monotonie faible avec la région d'assurance, nombreux ex æquo possibles à 1.</li>
+</ul>
+<h2 id="fonctions-agregation">Fonctions d'agrégation</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Score</th>
+<th>Monotonie</th>
+<th>Compensation et usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>weighted</code> + <code>weighted_sum</code></td>
+<td><span class="arithmatex">\(\sum_j w_j x_{ij}\)</span></td>
+<td>stricte si tous <span class="arithmatex">\(w_j&gt;0\)</span></td>
+<td>totale ; lecture la plus simple</td>
+</tr>
+<tr>
+<td><code>weighted</code> + <code>geometric_mean</code></td>
+<td><span class="arithmatex">\(\prod_j (x_{ij}+\epsilon)^{w_j}\)</span>, <span class="arithmatex">\(\epsilon=10^{-3}\)</span></td>
+<td>stricte si <span class="arithmatex">\(w&gt;0\)</span></td>
+<td>partielle ; pénalise les valeurs proches de 0</td>
+</tr>
+<tr>
+<td><code>rank_mean</code></td>
+<td>moyenne des rangs normalisés</td>
+<td>stricte si <span class="arithmatex">\(w&gt;0\)</span></td>
+<td>totale sur les rangs ; insensible aux échelles</td>
+</tr>
+<tr>
+<td><code>mpi</code></td>
+<td><span class="arithmatex">\(M_i + S_i^2/M_i\)</span></td>
+<td><strong>non</strong></td>
+<td>pénalise le déséquilibre ; sans poids</td>
+</tr>
+<tr>
+<td><code>topsis</code></td>
+<td><span class="arithmatex">\(D^-_i/(D^+_i+D^-_i)\)</span></td>
+<td>oui avec les pôles min et max ; non garantie en <code>robust</code></td>
+<td>forte ; proximité aux pôles empiriques</td>
+</tr>
+<tr>
+<td><code>vikor</code></td>
+<td><span class="arithmatex">\(1-Q_i\)</span></td>
+<td>stricte si <span class="arithmatex">\(w&gt;0\)</span> et <span class="arithmatex">\(v&gt;0\)</span></td>
+<td>réglable par <span class="arithmatex">\(v\)</span></td>
+</tr>
+<tr>
+<td><code>mahalanobis</code></td>
+<td>distance à un pôle</td>
+<td><strong>non</strong></td>
+<td>mesure plutôt l'atypicité</td>
+</tr>
+<tr>
+<td><code>whitened_projection</code></td>
+<td>projection blanchie orientée</td>
+<td>non garantie</td>
+<td>tient compte des corrélations ; sans poids</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Mazziotta-Pareto.</strong> Les colonnes sont recalées à moyenne 100 et écart-type 10 ; <span class="arithmatex">\(M_i\)</span> et <span class="arithmatex">\(S_i\)</span>
+sont la moyenne et l'écart-type en ligne. Augmenter la métrique la plus faible d'une unité réduit
+<span class="arithmatex">\(S_i\)</span> et peut <strong>faire baisser</strong> son score.</p>
+<p><strong>TOPSIS.</strong> Les colonnes sont normées (norme euclidienne) puis pondérées ; <span class="arithmatex">\(D^+\)</span> et <span class="arithmatex">\(D^-\)</span> sont les
+distances aux pôles idéal et anti-idéal. <code>robust=True</code> place les pôles aux quantiles 1 % et 99 %.</p>
+<p><strong>VIKOR.</strong> Avec <span class="arithmatex">\(g_{ij} = w_j (A^+_j - x_{ij})/(A^+_j - A^-_j)\)</span>, <span class="arithmatex">\(S_i=\sum_j g_{ij}\)</span> et
+<span class="arithmatex">\(R_i=\max_j g_{ij}\)</span> :
+<span class="arithmatex">\(Q_i = v\,\dfrac{S_i - S_{\min}}{S_{\max}-S_{\min}} + (1-v)\,\dfrac{R_i-R_{\min}}{R_{\max}-R_{\min}}\)</span>,
+avec <span class="arithmatex">\(v=0{,}5\)</span>. <span class="arithmatex">\(v=1\)</span> est compensatoire, <span class="arithmatex">\(v=0\)</span> ne retient que le pire écart pondéré.</p>
+<p><strong>Mahalanobis et projection blanchie.</strong> La covariance <span class="arithmatex">\(\Sigma\)</span> et le centre <span class="arithmatex">\(\mu\)</span> sont estimés par
+<code>mcd</code> (défaut), <code>ledoit_wolf</code> ou <code>empirical</code>. Mahalanobis mesure la distance au pôle marginal à 1 %
+(<code>anti_ideal</code>) ou à <span class="arithmatex">\(\mu\)</span> (<code>robust_center</code>) : une unité extrême par le bas peut avoir un score
+élevé. La projection blanchie est signée :</p>
+<div class="arithmatex">\[s(x) = \left\langle \Sigma^{-1/2}(x-\mu),\ \frac{v}{\lVert v\rVert} \right\rangle,
+\qquad v = \Sigma^{-1/2}(x^+ - \mu)\]</div>
+<p>où <span class="arithmatex">\(x^+\)</span> est le vecteur des quantiles marginaux à 99 %.</p>
+<h2 id="score-de-kantorovich-oriente">Score de Kantorovich orienté</h2>
+<p><code>OrientedKantorovichScorer</code> (type <code>kantorovich</code>) transporte la loi empirique des métriques vers la
+loi <strong>uniforme sphérique</strong> de la boule unité (direction uniforme, rayon uniforme sur <span class="arithmatex">\([0,1]\)</span>), par
+transport optimal entropique (Sinkhorn). La norme <span class="arithmatex">\(\lVert T(x)\rVert\)</span> est un rang multivarié du
+centre vers la périphérie, dans toutes les directions. Pour l'orienter, on projette sur l'image du
+pôle le plus vulnérable :</p>
+<div class="arithmatex">\[s(x) = \langle T(x), u^\star \rangle, \qquad
+u^\star = \frac{T(x^+)}{\lVert T(x^+)\rVert}\]</div>
+<p>avec <span class="arithmatex">\(x^+\)</span> au quantile 99 %. Les variantes <code>cone</code> et <code>modulated</code> conservent la norme, annulée hors
+d'un cône autour de <span class="arithmatex">\(u^\star\)</span> ou modulée par l'alignement.</p>
+<ul>
+<li>Alerte au niveau <span class="arithmatex">\(\alpha=0{,}05\)</span>, seuil calibré par prédiction conforme sur une moitié réservée
+  (<code>split</code>). <code>projected</code> seuille le score ; <code>radial</code> seuille la norme dans un cône de demi-angle
+  60 degrés.</li>
+<li>Ajustement sur au plus 20 000 lignes, transport par lots, grille de 4 096 points.</li>
+<li>La régularisation <code>epsilon</code> est relative au coût moyen : 0,005 pour l'estimateur seul, <strong>0,1
+  dans la liste de méthodes par défaut</strong>.</li>
+<li>Au moins 500 lignes ; sautée au-delà de 8 métriques (<code>ot_dimension_limit</code>) ; dépendance
+  optionnelle <code>tradestat[optimal-transport]</code>.</li>
+</ul>
+<p>À préférer pour de grands groupes de faible dimension à structure non elliptique. La monotonie
+n'est pas garantie et l'estimation se dégrade avec la dimension. L'alerte est <strong>relative au
+groupe</strong> : elle signale environ une fraction <span class="arithmatex">\(\alpha\)</span> de la distribution, quel que soit le niveau
+absolu de vulnérabilité.</p>
+<h2 id="smaa">Exploration de l'espace des poids (SMAA)</h2>
+<p><code>SmaaScorer</code> (type <code>smaa</code>) tire des poids uniformément sur le simplexe (2 000 tirages dans la
+synthèse), classe les unités pour chaque tirage et retient le <strong>facteur de confiance</strong> : part des
+tirages plaçant l'unité dans la tête de son groupe. <code>smaa_rank_acceptability</code> donne en outre la
+distribution des premiers rangs et les poids centraux. La méthode exprime directement l'incertitude
+de pondération.</p>
+<p><strong>Profondeur relative au groupe.</strong> Sur un groupe de <span class="arithmatex">\(n\)</span> unités, la tête compte</p>
+<div class="arithmatex">\[k_{\text{eff}}(n) = \max\bigl(1,\ \min(\lceil q\,n \rceil,\ k,\ n-1)\bigr)\]</div>
+<p>unités (<code>smaa_effective_depth</code>), où <span class="arithmatex">\(q\)</span> est la part de tête (<code>smaa_top_share</code>, ou <code>top_share</code> de
+l'estimateur ; <span class="arithmatex">\(0&lt;q&lt;1\)</span>, défaut 0,1) et <span class="arithmatex">\(k\)</span> un plafond absolu facultatif (<code>smaa_k</code>, ou <code>k</code> ; défaut
+50, <code>None</code> sans plafond).</p>
+<ul>
+<li><strong>Pourquoi <span class="arithmatex">\(n-1\)</span>.</strong> Chaque tirage laisse au moins une unité hors de la tête. Les facteurs d'un
+  groupe ont pour somme <span class="arithmatex">\(k_{\text{eff}} &lt; n\)</span> et ne peuvent donc pas tous valoir 1. Une profondeur
+  absolue <span class="arithmatex">\(k \ge n\)</span> rendait au contraire tous les facteurs égaux à 1 : avec <span class="arithmatex">\(k=50\)</span> et une taille
+  minimale de 30, tout groupe de 30 à 50 unités recevait un score constant. Juste au-dessus de <span class="arithmatex">\(k\)</span>,
+  la discrimination restait faible : sur des données fictives à six métriques, pour <span class="arithmatex">\(n=51\)</span>, 76 %
+  des unités valaient 1 et 98 % atteignaient 0,5.</li>
+<li><strong>Pourquoi un plafond.</strong> Sur un grand groupe (niveau <code>global</code>), il conserve la lecture « dans les
+  50 premières » et borne la mémoire de la matrice d'acceptabilité, en <span class="arithmatex">\(O(n\,k_{\text{eff}})\)</span>.</li>
+<li><strong>Lecture.</strong> Le facteur dit « dans les <span class="arithmatex">\(q\)</span> premiers pour cent du groupe sous telle part des
+  pondérations admissibles » tant que le plafond n'est pas atteint, puis « dans les <span class="arithmatex">\(k\)</span> premières ».
+  Hors de la tête, les facteurs sont souvent nuls.</li>
+<li><strong>Propriétés.</strong></li>
+<li>Les tirages ont des composantes strictement positives. Pour une agrégation monotone (somme
+    pondérée, moyenne géométrique), une unité qui en domine une autre la précède donc sous chaque
+    tirage et reçoit un facteur au moins égal.</li>
+<li>Le facteur est calculé sur des comptes entiers : deux unités placées en tête sous les mêmes
+    tirages ont exactement le même facteur, donc le même rang moyen.</li>
+<li>Les tirages sont partagés avec le quantile de cône et tirés avec la graine du groupe.</li>
+<li>Sur deux lignes identiques, l'égalité de score d'un tirage est départagée par l'ordre des lignes.</li>
+</ul>
+<h2 id="methodes-par-defaut">Méthodes par défaut</h2>
+<p><code>DEFAULT_METHODS</code> contient quinze méthodes.</p>
+<table>
+<thead>
+<tr>
+<th>Nom</th>
+<th>Type</th>
+<th>Paramètres principaux</th>
+<th>Normalisation</th>
+<th>Taille minimale du type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pareto</code></td>
+<td><code>pareto</code></td>
+<td><span class="arithmatex">\(\varepsilon\)</span> = 0,1 MAD, réduction à 0,3, couches</td>
+<td><code>none</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>pareto_global</code></td>
+<td><code>pareto</code></td>
+<td>idem sans couches, niveau <code>global</code> seul</td>
+<td><code>none</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>rank_mean</code></td>
+<td><code>rank_mean</code></td>
+<td>poids égaux</td>
+<td><code>rank</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>entropy_sum</code></td>
+<td><code>weighted</code></td>
+<td>entropie, somme</td>
+<td><code>minmax</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>critic_sum</code></td>
+<td><code>weighted</code></td>
+<td>CRITIC Spearman et MAD, somme</td>
+<td><code>minmax</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>auto_sum</code></td>
+<td><code>weighted</code></td>
+<td><code>auto</code>, somme</td>
+<td><code>minmax</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>auto_geo</code></td>
+<td><code>weighted</code></td>
+<td><code>auto</code>, moyenne géométrique</td>
+<td><code>minmax</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>mpi</code></td>
+<td><code>mpi</code></td>
+<td>aucun</td>
+<td><code>minmax</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>topsis_critic</code></td>
+<td><code>topsis</code></td>
+<td>CRITIC, pôles robustes</td>
+<td><code>minmax</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>vikor_critic</code></td>
+<td><code>vikor</code></td>
+<td>CRITIC, <span class="arithmatex">\(v=0{,}5\)</span></td>
+<td><code>minmax</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>bod</code></td>
+<td><code>bod</code></td>
+<td>région d'assurance, <span class="arithmatex">\(\rho=4\)</span></td>
+<td><code>minmax</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>whitened</code></td>
+<td><code>whitened_projection</code></td>
+<td>covariance MCD</td>
+<td><code>standard</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>kantorovich</code></td>
+<td><code>kantorovich</code></td>
+<td>métriques de la configuration</td>
+<td><code>quantile_gaussian</code></td>
+<td>500</td>
+</tr>
+<tr>
+<td><code>smaa</code></td>
+<td><code>smaa</code></td>
+<td>somme pondérée, tête de 10 % plafonnée à 50</td>
+<td><code>minmax</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>cone_quantile</code></td>
+<td><code>cone_quantile</code></td>
+<td>borne basse</td>
+<td><code>none</code></td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>Les types <code>mahalanobis</code> et <code>pca_projection</code> sont disponibles sans figurer dans la liste.</p>
+<blockquote>
+<p><strong>Cohérence de la configuration</strong> : aucune méthode par défaut ne nomme de métrique ;
+<code>kantorovich</code> s'ajuste sur les <code>metric_columns</code> de la configuration (la limite
+<code>ot_dimension_limit</code> s'applique à leur nombre). <code>SynthesisConfig()</code> s'exécute donc de bout en
+bout. <code>SynthesisConfig</code> est validée à sa construction (<code>validate_synthesis_config</code>, rejouée par
+<code>run_synthesis</code>) : les métriques d'une méthode (<code>metrics</code>) doivent figurer dans <code>metric_columns</code>,
+les polarités porter sur des métriques configurées avec la valeur <span class="arithmatex">\(-1\)</span> ou <span class="arithmatex">\(+1\)</span>, <code>levels</code>,
+<code>bootstrap_levels</code> et les niveaux d'une méthode appartenir à <code>by_product</code>, <code>by_reporter</code>,
+<code>global</code>, <code>consensus</code> à <code>borda</code>, <code>copeland</code>, <code>kemeny</code>, <code>bootstrap_methods</code> aux noms des méthodes
+configurées, chaque <code>kind</code> être inscrit au registre et chaque nom de méthode unique. Sont aussi
+refusées les valeurs qui rendraient un score constant ou un intervalle de rang de largeur nulle :
+- une taille minimale de méthode inférieure à 2 ;
+- une part de tête SMAA hors de <span class="arithmatex">\(]0,1[\)</span> (<code>smaa_top_share</code>, ou <code>top_share</code> d'une méthode) ;
+- un plafond qui n'est ni <code>None</code> ni un entier <span class="arithmatex">\(\ge 1\)</span> (<code>smaa_k</code>, ou <code>k</code>) ;
+- <code>smaa_n_draws</code> ou <code>consensus_top_n</code> inférieurs à 1 ;
+- <code>bootstrap_n</code> inférieur à 2 ;
+- <code>bootstrap_ci</code> hors de <span class="arithmatex">\(]0,1[\)</span> ;
+- un bootstrap demandé pour une méthode sans état ajusté (voir <a href="#declarer-une-methode">Déclarer une méthode</a>).</p>
+<p>Une incohérence lève une <code>ValueError</code> qui liste les valeurs admises.</p>
+</blockquote>
+<h2 id="declarer-une-methode">Déclarer une méthode</h2>
+<p>Une méthode est un dictionnaire que <code>method_spec_from_mapping</code> convertit en <code>MethodSpec</code> (<code>name</code>,
+<code>kind</code> obligatoires ; <code>metrics</code>, <code>normalization</code>, <code>params</code>, <code>min_group_size</code>, <code>levels</code>
+facultatifs). <code>METHOD_REGISTRY</code> associe à chaque <code>kind</code> la fabrique de l'estimateur, les
+normalisations admissibles et la taille minimale ; <code>build_method</code> assemble le pipeline.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tradestat.trade.aggregation.methods</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_method</span><span class="p">,</span> <span class="n">method_spec_from_mapping</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tradestat.trade.aggregation.synthesis</span><span class="w"> </span><span class="kn">import</span> <span class="n">SynthesisConfig</span><span class="p">,</span> <span class="n">run_synthesis</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">method_spec_from_mapping</span><span class="p">({</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"critic_sum"</span><span class="p">,</span> <span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"weighted"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="s2">"params"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"weighting"</span><span class="p">:</span> <span class="s2">"critic"</span><span class="p">,</span> <span class="s2">"aggregation"</span><span class="p">:</span> <span class="s2">"weighted_sum"</span><span class="p">},</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">})</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">config</span> <span class="o">=</span> <span class="n">SynthesisConfig</span><span class="p">(</span><span class="n">metric_columns</span><span class="o">=</span><span class="p">(</span><span class="s2">"HHI"</span><span class="p">,</span> <span class="s2">"CDI2"</span><span class="p">,</span> <span class="s2">"CDI3"</span><span class="p">),</span> <span class="n">methods</span><span class="o">=</span><span class="p">(</span><span class="n">spec</span><span class="p">,))</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">pipeline</span> <span class="o">=</span> <span class="n">build_method</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>          <span class="c1"># orient -&gt; winsorize -&gt; scale -&gt; estimate</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">scores</span><span class="p">,</span> <span class="n">fit_diagnostics</span><span class="p">,</span> <span class="n">report</span> <span class="o">=</span> <span class="n">run_synthesis</span><span class="p">(</span><span class="n">df_metrics</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>scores</code> contient une ligne par cellule et par méthode, avec par niveau le score, le rang,
+l'effectif, l'alerte et les bornes de rang. <code>fit_diagnostics</code> conserve notamment les poids ajustés,
+le schéma choisi par <code>auto</code> et les contrôles du transport.</p>
+<p><strong>Intervalles de rang.</strong> Pour les méthodes citées dans <code>bootstrap_methods</code> (aucune par défaut), la
+chaîne est réajustée sur 50 rééchantillons puis appliquée à toute la population ; l'intervalle à
+90 % des rangs est rapporté (niveaux <code>by_product</code> et <code>by_reporter</code> par défaut). Il couvre
+l'incertitude d'estimation de la méthode, pas l'erreur de mesure des métriques.</p>
+<p>Seules les méthodes à état ajusté l'admettent (poids, covariance, transport, ou normalisation
+estimée sur le groupe) : la configuration refuse les autres, ainsi que <code>bootstrap_n</code> inférieur à 2.
+Pour une méthode sans état, le réajustement redonne les mêmes rangs et l'intervalle aurait une
+largeur nulle, sans rien dire de la stabilité : c'est le cas de <code>pareto</code>, <code>rank_mean</code>, <code>mpi</code> et
+<code>cone_quantile</code>, dont les tirages ne dépendent que de la graine du groupe.</p>
+<p><strong>Consensus.</strong> Les règles <code>borda</code> (rang moyen) et <code>copeland</code> (duels majoritaires) sont ajoutées par
+défaut comme pseudo-méthodes <code>consensus_*</code> ; <code>kemeny</code> (classement médian) est disponible. Elles
+portent sur les lignes scorées par toutes les méthodes retenues dans le groupe. Copeland et Kemeny
+sont résolus sur les 100 premières unités de Borda, les autres suivant l'ordre de Borda. Le score
+d'un consensus est l'opposé de son rang.</p>
+<p>Hors de la synthèse multiniveau, <code>run_aggregation</code> compare des estimateurs fournis sur une seule
+matrice, et <code>recommended_workflow</code> enchaîne front de Pareto, SMAA, trois agrégations contrastées,
+bootstrap et, si le groupe s'y prête, transport optimal.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.tabs.link", "content.code.annotate", "content.code.copy", "navigation.sections", "navigation.path"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copi\u00e9 dans le presse-papier", "clipboard.copy": "Copier dans le presse-papier", "search.result.more.one": "1 de plus sur cette page", "search.result.more.other": "# de plus sur cette page", "search.result.none": "Aucun document trouv\u00e9", "search.result.one": "1 document trouv\u00e9", "search.result.other": "# documents trouv\u00e9s", "search.result.placeholder": "Taper pour d\u00e9marrer la recherche", "search.result.term.missing": "Non trouv\u00e9", "select.version": "S\u00e9lectionner la version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.4/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+      
+    
+  </body>
+</html>
