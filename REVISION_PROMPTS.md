@@ -51,7 +51,7 @@ Mêmes règles que `REFACTORING_PROMPTS.md` (section « Mode d'emploi ») :
 | V-02 | `tradestat` : SMAA sur les petits groupes (méthodologie) | tradestat | **Opus** | high | **Oui** | V-01 |
 | V-03 | `tradestat` : site de documentation (mkdocstrings, méthodologie) | tradestat | Sonnet | medium | Non | V-02 |
 | V-04 | Utilitaires de tables DuckLake dans `dt-ducklake-manager` | **dashboard-template-database** (+ `statflows`, `tradestat`) | **Opus** | high | **Oui** | MV-00 |
-| 🖐 MV-01a | Releases `dt-ducklake-manager` v0.7.0 (pendant V-04) et `statflows` v0.5.0 | — | — | — | — | V-04 |
+| 🖐 MV-01a | Releases `dt-ducklake-manager` v0.7.1 (pendant V-04) et `statflows` v0.5.0 | — | — | — | — | V-04 |
 | 🖐 MV-01b | Release `tradestat` v0.3.0, Pages | — | — | — | — | V-03, V-04 |
 | V-05 | `armature` : cœur sans base imposée, Python 3.13, garde de version des charts | **armature** | **Opus** | xhigh | **Oui** | MV-01a |
 | 🖐 MV-02 | Release `armature` v0.3.0 | — | — | — | — | V-05 |
@@ -488,7 +488,7 @@ TRAVAIL
    jamais commitées), les suites suivantes passent avec les nouvelles versions :
    - `statflows`, `tradestat` et `armature` ;
    - `trade-analysis` (`-m "not slow"`, références du découpage comprises), avec
-     `tradestat` v0.2.0, `statflows` v0.4.1 et `dt-ducklake-manager` v0.7.0.
+     `tradestat` v0.2.0, `statflows` v0.4.1 et `dt-ducklake-manager` v0.7.1.
 
 CRITÈRES D'ACCEPTATION
 - Tests verts dans les trois dépôts modifiés ; plus aucun code dupliqué entre `statflows` et
@@ -511,7 +511,7 @@ COMMITS
 ## 🖐 MV-01a — Pendant et après V-04 : releases `dt-ducklake-manager` et `statflows`
 
 1. Au point d'arrêt de V-04 : `dt-ducklake-manager`, PR `refactor/table-helpers` → `main`,
-   CI verte, fusion, release-please → `v0.7.0`. Donner l'étiquette à la session.
+   CI verte, fusion, release-please → `v0.7.1`. Donner l'étiquette à la session.
 2. Après V-04 : `statflows`, PR, CI verte, fusion, release-please → `v0.5.0`. Vérifier le
    site de documentation publié des deux dépôts.
 3. Commiter l'étape `tradestat` de V-04 sur `revision/tradestat`, sans la pousser seule :
@@ -590,7 +590,7 @@ OBJECTIF :
 - VD-10 : aucun chart publié dont la version diffère de l'étiquette.
 
 TRAVAIL
-1. Dépendances : cœur, extras `ducklake` (`dt-ducklake-manager` v0.7.0, `duckdb`,
+1. Dépendances : cœur, extras `ducklake` (`dt-ducklake-manager` v0.7.1, `duckdb`,
    `psycopg2`, `pytz`) et `downloads` (`statflows>=0.4.1` : la production garde v0.4.1
    jusqu'à E-04, voir VARCH VD-01). En mode plan, vérifie fichier
    par fichier la répartition des modules proposée par VARCH VD-02 : tableau module → cœur
@@ -643,7 +643,7 @@ TRAVAIL
     sur DuckLake, règles métier sur fichiers, prévision) ; `README.md`, `CLAUDE.md`.
 11. Non-régression du projet de production : suite complète de `../trade-analysis`
     (références du découpage comprises) contre cette branche d'`armature`, avec
-    `statflows` v0.4.1, `dt-ducklake-manager` v0.7.0 et `tradestat` v0.2.0, dans un
+    `statflows` v0.4.1, `dt-ducklake-manager` v0.7.1 et `tradestat` v0.2.0, dans un
     environnement temporaire du scratchpad (sources `path` jamais commitées).
     - Résultat attendu : aucune différence de référence, hors chemins de modules des
       paquets.
@@ -739,7 +739,7 @@ de la relecture, avant sa bascule. La recette de R-12 la validera en une seule f
 TRAVAIL
 1. Dépendances (VD-01, VD-02, VD-09) :
    - `armature` v0.3.0 avec les extras `ducklake`, `downloads`, `mlflow`, `reports` ;
-     override `dt-ducklake-manager` v0.7.0 ; `statflows` reste en v0.4.1 (v0.5.0 n'a plus
+     override `dt-ducklake-manager` v0.7.1 ; `statflows` reste en v0.4.1 (v0.5.0 n'a plus
      le module qu'importe `tradestat` v0.2.0 ; il monte en E-04) ;
    - `requires-python = ">=3.13,<3.14"`, `uv lock`, extras de l'image (`Dockerfile`) ;
    - rapporte la liste exacte des paquets dont la version change (`uv export --frozen`,

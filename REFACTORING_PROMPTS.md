@@ -1591,7 +1591,7 @@ COMMITS
    - Le `<TAG>` d'image de R-12 est celui noté en MV-03, et non plus celui de M-06.
    - Si V-06 a republié les charts, leur nouvelle version est déjà reportée dans
      `platform` (`apps/`, recette).
-   - La production embarque alors `armature` v0.3.0 et `dt-ducklake-manager` v0.7.0,
+   - La production embarque alors `armature` v0.3.0 et `dt-ducklake-manager` v0.7.1,
      avec `tradestat` v0.2.0 et `statflows` v0.4.1.
 1. Relire le diff de P-01, commiter, `git push -u origin main`, CI verte.
 2. Depuis le service VSCode Onyxia, suivre `platform/README.md` :

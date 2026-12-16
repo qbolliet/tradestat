@@ -18,8 +18,8 @@
 | 2026-12-09 | Version initiale | — |
 | 2026-12-09 | **E-04 précisé** : ajout de `tradestat.trade.aggregation.diagnostics` aux sources de `synthesis` dans le verrou méthodologique, et empreinte de `smaa_top_share` pour la méthode SMAA. Le `--bump` / `--accept` est aligné sur la note d'adoption | VD-08 ; `REFACTORING_PROMPTS.md` (E-04) |
 | 2026-12-09 | **Correction du SMAA écrite (V-02)** : profondeur relative au groupe, plafond facultatif, garde « score constant », cône sans état ajusté, statistique `smaa_confidence_share`. Note d'adoption pour E-04 | VD-08 |
-| 2026-12-09 | **Restructuration des dépendances avancée avant M-06b**, pour ne faire qu'une recette demo sur le cluster (elle est lente). Les anciens E-01, E-02 et E-03 deviennent V-04, V-05 et V-06 de `REVISION_PROMPTS.md`. L'ancien V-04 (Python, garde des charts dans `armature`) est fusionné dans V-05, et l'ancien V-05 (hygiène de `trade-analysis`) dans V-06. Une seule release par dépôt : `dt-ducklake-manager` v0.7.0, `statflows` v0.5.0, `tradestat` v0.3.0, `armature` v0.3.0. Le SMAA corrigé (E-04) reste après la bascule : il recalcule la synthèse par construction. La phase 6 de `REFACTORING_PROMPTS.md` se réduit à E-04 | VC-01, VC-06, VC-12, VC-14, VD-10, VD-12, §4, VQ-01, VQ-05 |
-| 2026-12-11 | **Pas d'alias dans `statflows`** : `statflows.storage.ducklake` est supprimé dans v0.5.0. La production garde `statflows` v0.4.1 (compatible avec `dt-ducklake-manager` v0.7.0) tant qu'elle exécute `tradestat` v0.2.0, et adopte v0.5.0 avec `tradestat` v0.3.0 en E-04. E-05 ne retire plus d'alias | VD-01, VD-02, VD-12, VQ-02 ; `REVISION_PROMPTS.md` (V-04 à V-06) ; `REFACTORING_PROMPTS.md` (M-06b, E-04, E-05, ME-05) |
+| 2026-12-09 | **Restructuration des dépendances avancée avant M-06b**, pour ne faire qu'une recette demo sur le cluster (elle est lente). Les anciens E-01, E-02 et E-03 deviennent V-04, V-05 et V-06 de `REVISION_PROMPTS.md`. L'ancien V-04 (Python, garde des charts dans `armature`) est fusionné dans V-05, et l'ancien V-05 (hygiène de `trade-analysis`) dans V-06. Une seule release par dépôt : `dt-ducklake-manager` v0.7.1, `statflows` v0.5.0, `tradestat` v0.3.0, `armature` v0.3.0. Le SMAA corrigé (E-04) reste après la bascule : il recalcule la synthèse par construction. La phase 6 de `REFACTORING_PROMPTS.md` se réduit à E-04 | VC-01, VC-06, VC-12, VC-14, VD-10, VD-12, §4, VQ-01, VQ-05 |
+| 2026-12-11 | **Pas d'alias dans `statflows`** : `statflows.storage.ducklake` est supprimé dans v0.5.0. La production garde `statflows` v0.4.1 (compatible avec `dt-ducklake-manager` v0.7.1) tant qu'elle exécute `tradestat` v0.2.0, et adopte v0.5.0 avec `tradestat` v0.3.0 en E-04. E-05 ne retire plus d'alias | VD-01, VD-02, VD-12, VQ-02 ; `REVISION_PROMPTS.md` (V-04 à V-06) ; `REFACTORING_PROMPTS.md` (M-06b, E-04, E-05, ME-05) |
 | 2026-12-11 | **VQ-05 examiné en V-04** : `tradestat.storage` n'utilise plus de `statflows` que `S3Connection` ; `statflows[s3]` conservé, option de composition directe sur `boto3` consignée | VQ-05 |
 
 ## Sommaire
@@ -168,8 +168,8 @@ alias** (décision du 2026-12-11 : la bibliothèque n'a pas d'utilisateur hors d
 `statflows.storage.ducklake.tables` au chargement de `trade/vulnerabilities/runner.py` : il
 ne fonctionne pas avec `statflows` v0.5.0. Tant qu'elle exécute `tradestat` v0.2.0,
 `trade-analysis` reste donc sur `statflows` v0.4.1, qui fonctionne avec
-`dt-ducklake-manager` v0.7.0 (suite `-m "not slow"` verte, références du découpage
-comprises, vérifiée en V-04). `statflows` v0.5.0 est adopté avec `tradestat` v0.3.0, en
+`dt-ducklake-manager` v0.7.1 (suite `-m "not slow"` verte, références du découpage
+comprises, vérifiée en V-04 avec v0.7.0, dont v0.7.1 ne change aucun code exécuté). `statflows` v0.5.0 est adopté avec `tradestat` v0.3.0, en
 E-04. `armature` v0.2.0 importe aussi ce module : il n'est compatible qu'avec `statflows`
 v0.4.1, et `armature` v0.3.0 (V-05) importe ses utilitaires de `dt-ducklake-manager`.
 
@@ -454,7 +454,7 @@ Contrat externe de la production, noms de secrets (VC-07), noms de release (VC-0
 fonctionnel jusqu'à R-12 : **aucune valeur calculée ne change avant la bascule**.
 
 Avant M-06b, `trade-analysis` change seulement de **dépendances techniques** (V-06) :
-- `armature` v0.3.0 (avec extras), `dt-ducklake-manager` v0.7.0 ;
+- `armature` v0.3.0 (avec extras), `dt-ducklake-manager` v0.7.1 ;
 - `tradestat` reste en v0.2.0, donc aucune méthodologie ne change ;
 - `statflows` reste en v0.4.1 : v0.5.0 n'a plus le module que `tradestat` v0.2.0 importe
   (VD-01). Il monte avec `tradestat` v0.3.0, en E-04 ;
