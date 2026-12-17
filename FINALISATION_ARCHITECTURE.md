@@ -14,6 +14,7 @@
 | 2026-12-16 | Version initiale : arriver au plus vite à la production |
 | 2026-12-17 | Nouvelle priorité : l'ordre le plus logique, pas le plus rapide. Production lancée une seule fois, après la recette et les relectures (FD-05). `demo` devient un environnement permanent et isolé (FD-06). Contrat commun entre `armature` et `platform` (FD-07), API et portail facultatifs (FD-08), instance reconfigurable en un fichier (FD-09), GitLab comme second déploiement (FD-10). `armature` est déclaré définitif sans attendre le projet PIB (FD-11) |
 | 2026-12-17 | MF-00 fait : quota Comtrade connu, choisi par abonnement (FD-13) ; `tradestat` relu |
+| 2026-12-17 | F-01 et MF-01 faits : `statflows` v0.6.0 (abonnement choisi par l'argument `subscription`), diff relu |
 
 ## 1. Objectif
 

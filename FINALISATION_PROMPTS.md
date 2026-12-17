@@ -44,8 +44,8 @@
 |---|---|---|---|---|---|---|
 | ✅ MF-00 | Fin de M-06b, quota Comtrade, branches (fait le 2026-12-17) | — | — | — | — | M-06b (points 1 et 2) |
 | ✅ | **`tradestat`** (v0.3.0) relu le 2026-12-17 | — | — | — | — | — |
-| F-01 | `statflows` : arrêt propre sur quota épuisé, quota configurable | **statflows** | Sonnet | high | **Oui** | MF-00 |
-| 🖐 MF-01 | Release `statflows` ; 📖 diff seulement | — | — | — | — | F-01 |
+| ✅ F-01 | `statflows` : arrêt propre sur quota épuisé, quota configurable (fait le 2026-12-17) | **statflows** | Sonnet | high | **Oui** | MF-00 |
+| ✅ MF-01 | Release `statflows` v0.6.0, diff relu (fait le 2026-12-17) | — | — | — | — | F-01 |
 | F-02 | `platform` : instance en un fichier, contrat de projet, services facultatifs | **platform** | **Opus** | high | **Oui** | MF-00 (parallèle à F-01) |
 | F-03 | API GraphQL : secrets par catalogue | **dashboard-template-api** | Sonnet | high | **Oui** | MF-00 (parallèle) |
 | F-04 | `armature` : fragment conforme au contrat, exposition facultative | **armature** (+ `platform`) | **Opus** | high | **Oui** | MF-01, F-02 |
@@ -86,7 +86,7 @@ session agit sur le cluster (F-08 à F-10). **Sonnet** quand la spécification e
 | Dépôt | Quand | Version | Ensuite |
 |---|---|---|---|
 | `dt-ducklake-manager` | déjà relu | v0.7.1 | plus aucun changement |
-| `statflows` | déjà relu ; **diff de F-01 seulement** en MF-01 | release de MF-01 | plus aucun changement |
+| `statflows` | déjà relu, diff de F-01 compris (2026-12-17) | v0.6.0 | plus aucun changement |
 | `tradestat` | déjà relu (2026-12-17) | v0.3.0 | F-12 ne retire que les documents de travail (`REFACTORING_*`, `REVISION_*`, `FINALISATION_*`, `refactoring/`) |
 | `armature` | **MF-09** | release de MF-04 (ou correctif) | plus aucun changement, jusqu'au projet PIB |
 | `dashboard-template-api` | **MF-09** | release de MF-04 (ou correctif) | plus aucun changement |
@@ -123,7 +123,7 @@ Une correction trouvée en relisant suit le circuit normal : PR, release, monté
 
 ---
 
-## F-01 — `statflows` : arrêt propre sur quota épuisé, quota configurable
+## ✅ F-01 — `statflows` : arrêt propre sur quota épuisé, quota configurable (fait le 2026-12-17)
 
 - **Modèle** : Sonnet · **Effort** : high · **Mode plan** : Oui · **Dépend de** : MF-00
 - **Dépôt** : `statflows`, branche `fix/quota-stop` · **Lancement** : `claude --add-dir ../trade-analysis --add-dir ../armature --add-dir ../tradestat` depuis `statflows`, en local
@@ -216,10 +216,10 @@ COMMITS
 
 ---
 
-## 🖐 MF-01 — Après F-01 : release `statflows`
+## ✅ MF-01 — Après F-01 : release `statflows` (fait le 2026-12-17)
 
-1. 📖 Relire **le diff de F-01** (le reste du dépôt l'est déjà), commiter, PR, CI verte, fusion.
-2. Fusionner la PR de release-please et noter l'étiquette : c'est `<STATFLOWS>` de F-04 et F-05.
+1. 📖 Diff de F-01 relu et fusionné.
+2. PR de release-please fusionnée : étiquette **`v0.6.0`**, reprise dans F-04 et F-05.
 
 ---
 
@@ -433,8 +433,6 @@ Contrat de données : `../dashboard-template-database/docs/{index,schema,archite
 `dt_ducklake_manager/schema/`, `operations/`. Côté lecture :
 `../dashboard-template-api/README.md` et les valeurs de son chart (`catalogs`).
 
-VALEUR FOURNIE (demande-la si elle manque) : `<STATFLOWS>` = étiquette publiée en MF-01.
-
 OBJECTIF : un projet généré entre dans `platform` sans retouche, et peut, S'IL LE SOUHAITE,
 publier ses résultats au contrat de données pour être lu par l'API GraphQL. `armature` n'impose
 ni `platform`, ni l'API, ni un frontend. C'est le DERNIER changement prévu de ce dépôt : il doit
@@ -468,7 +466,7 @@ TRAVAIL
    `catalogs.<nom>` du projet, secret du rôle de lecture aux clés
    `catalogs.<nom>.postgres.existingSecret`, `userKey`, `passwordKey`. Si non : aucun fichier,
    aucune mention de l'API dans le projet.
-5. Dépendances : `statflows` `<STATFLOWS>` dans l'extra et dans le template ; exemple
+5. Dépendances : `statflows` v0.6.0 dans l'extra et dans le template ; exemple
    `forecast-toy` régénéré.
 6. Essai de bout en bout : le fragment de trois projets générés (DuckLake avec exposition,
    DuckLake sans exposition, fichiers Parquet) copié sans retouche dans `../platform` passe sa CI.
@@ -558,17 +556,16 @@ Dépôt `trade-analysis`. Lis `CLAUDE.md`, `pyproject.toml`, `docs/exploitation.
 `../tradestat/FINALISATION_ARCHITECTURE.md`, `../tradestat/REVISION_ARCHITECTURE.md` (VD-08 et
 sa note d'adoption), les CHANGELOG de `../tradestat` et `../statflows`.
 
-VALEURS FOURNIES (demande-les si elles manquent) : `<STATFLOWS>` = étiquette publiée en
-MF-01. La clé Comtrade du projet (`COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY`) est un
-abonnement premium institutionnel : appels par jour illimités, 250 000 enregistrements par
-appel.
+VALEUR FOURNIE : la clé Comtrade du projet
+(`COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY`) est un abonnement premium
+institutionnel : appels par jour illimités, 250 000 enregistrements par appel.
 
 CONTEXTE : rien n'est en production. Elle démarrera avec ces réglages, sur des bases
 vides. Les données `demo`, calculées par la version précédente, servent de recette.
 Tout ce qui change une valeur ou une clé de registre doit donc entrer maintenant.
 
 TRAVAIL
-1. Dépendances : `tradestat` v0.3.0 (ou dernière v0.3.x) et `statflows` `<STATFLOWS>`,
+1. Dépendances : `tradestat` v0.3.0 (ou dernière v0.3.x) et `statflows` v0.6.0,
    `uv lock`. Si les étiquettes git des paquets se contredisent, applique le mécanisme déjà
    utilisé pour `dt-ducklake-manager`. Aucun import de `statflows.storage.ducklake` ne subsiste.
    Mets à jour les phrases du dépôt qui expliquent l'ancien blocage à v0.2.0 / v0.4.1.
@@ -579,8 +576,8 @@ TRAVAIL
    - `tradestat.trade.aggregation.diagnostics` ajouté aux sources `synthesis` du verrou ;
    - `--accept synthesis` et `--bump coherence` : la recette `demo` doit montrer que seuls SMAA,
      consensus et cohérence sont recalculés.
-3. Comtrade : abonnement passé en option de `clients.comtrade` (`premium_institutional`), à
-   côté de la clé, avec un commentaire qui les lie : qui change de clé change cette valeur.
+3. Comtrade : abonnement passé en option de `clients.comtrade`
+   (`subscription: premium_institutional`), à côté de la clé, avec un commentaire qui les lie : qui change de clé change cette valeur.
    Puis, avec 250 000 lignes par appel au lieu de 100 000, réexamine `products_step` (10
    aujourd'hui) : mesure sur les journaux ou les données `demo` la part des requêtes
    subdivisées et la durée d'un appel, estime la durée du rattrapage et propose une valeur ; JE
