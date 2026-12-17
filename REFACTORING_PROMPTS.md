@@ -20,6 +20,12 @@
 > des services partagés et des projets, sans code), plus l'arbre de travail en lecture
 > seule **`tradestat-pre-split`** (tag `pre-split`, créé en M-01).
 >
+> **Révision du 2026-12-16** (après le point 2 de M-06b) : **la suite se trouve dans
+> `FINALISATION_PROMPTS.md`**, qui remplace tout à partir du point 3 de M-06b. Rien n'est en
+> production, donc la bascule prudente et ses semaines de surveillance n'ont plus d'objet. Ne
+> reste à exécuter depuis ce fichier que R-13, quand le projet PIB sera prêt. E-10 est abandonné
+> (Superset est conservé) et P-04 n'a plus d'objet.
+>
 > **Révision du 2026-12-03** (après M-00) : `armature` ne gabarise que le backend ; le
 > frontend Superset devient un chart autonome du projet ; la bascule R-12 se fait sous
 > ArgoCD ; les services avec état (PostgreSQL, MLflow) sont migrés sous `platform` en P-02.
@@ -1605,6 +1611,9 @@ COMMITS
 3. Noter l'URL d'ArgoCD et le moyen de s'y authentifier (CLI `argocd` ou interface).
 
 ---
+
+> **Arrêt ici.** Toute la suite, sauf R-13, est remplacée par `FINALISATION_PROMPTS.md`, à
+> partir de 🖐 MF-00. Ne pas exécuter les prompts ci-dessous.
 
 ## R-12 🔌 — Recette post-découpage (zéro recalcul) et bascule de la production sous ArgoCD
 
