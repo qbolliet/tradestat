@@ -19,10 +19,10 @@
   copie dans `platform` sans retouche. L'API et le portail sont facultatifs.
 - **Une instance = un fichier** : namespace, domaine, bucket et registres se changent à un seul
   endroit.
-- **Seul délai incompressible : les téléchargements**, après F-10. Au quota actuel, Comtrade
-  demande au moins 35 jours pour 1994-2025, années récentes d'abord. Deux leviers peuvent
-  réduire les téléchargements : le quota réel de la clé premium (MF-00) et les lots de produits
-  Comext (F-05).
+- **Seul délai incompressible : les téléchargements**, après F-10. La clé Comtrade premium
+  institutionnelle n'a pas de limite d'appels par jour : le délai de 1994-2025 dépend de la
+  cadence d'appel et de la durée des réponses, à mesurer en F-05. Deux leviers : la taille des
+  lots Comtrade et les lots de produits Comext (F-05).
 
 ## Mode d'emploi
 
@@ -42,8 +42,8 @@
 
 | ID | Titre | Dépôt de la session | Modèle | Effort | Mode plan | Dépend de |
 |---|---|---|---|---|---|---|
-| 🖐 MF-00 | Fin de M-06b, quota Comtrade, branches | — | — | — | — | M-06b (points 1 et 2) |
-| 📖 | **`tradestat`** (v0.3.0) | — | — | — | — | dès maintenant |
+| ✅ MF-00 | Fin de M-06b, quota Comtrade, branches (fait le 2026-12-17) | — | — | — | — | M-06b (points 1 et 2) |
+| ✅ | **`tradestat`** (v0.3.0) relu le 2026-12-17 | — | — | — | — | — |
 | F-01 | `statflows` : arrêt propre sur quota épuisé, quota configurable | **statflows** | Sonnet | high | **Oui** | MF-00 |
 | 🖐 MF-01 | Release `statflows` ; 📖 diff seulement | — | — | — | — | F-01 |
 | F-02 | `platform` : instance en un fichier, contrat de projet, services facultatifs | **platform** | **Opus** | high | **Oui** | MF-00 (parallèle à F-01) |
@@ -87,7 +87,7 @@ session agit sur le cluster (F-08 à F-10). **Sonnet** quand la spécification e
 |---|---|---|---|
 | `dt-ducklake-manager` | déjà relu | v0.7.1 | plus aucun changement |
 | `statflows` | déjà relu ; **diff de F-01 seulement** en MF-01 | release de MF-01 | plus aucun changement |
-| `tradestat` | **dès maintenant**, et avant F-10 | v0.3.0 | F-12 ne retire que les documents de travail (`REFACTORING_*`, `REVISION_*`, `FINALISATION_*`, `refactoring/`) |
+| `tradestat` | déjà relu (2026-12-17) | v0.3.0 | F-12 ne retire que les documents de travail (`REFACTORING_*`, `REVISION_*`, `FINALISATION_*`, `refactoring/`) |
 | `armature` | **MF-09** | release de MF-04 (ou correctif) | plus aucun changement, jusqu'au projet PIB |
 | `dashboard-template-api` | **MF-09** | release de MF-04 (ou correctif) | plus aucun changement |
 | `trade-analysis` | **MF-09** | release de MF-07 (ou correctif) | F-12 n'y ajoute que `docs/history/` |
@@ -100,23 +100,26 @@ Une correction trouvée en relisant suit le circuit normal : PR, release, monté
 
 ---
 
-## 🖐 MF-00 — Fin de M-06b, quota Comtrade, branches
+## ✅ MF-00 — Fin de M-06b, quota Comtrade, branches (fait le 2026-12-17)
 
-1. **ArgoCD** (point 3 de M-06b) : vérifier l'accès à
-   <https://user-qbollietdgddi-argo-cd.user.lab.sspcloud.fr>. Les deux Applications
-   `trade-analysis-*` sont `OutOfSync`. Ne rien synchroniser.
-2. **Quota Comtrade**, sur le portail développeur (<https://comtradedeveloper.un.org>),
-   rubrique des abonnements, pour la clé `COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY` :
-   noter les **appels par jour** et les **enregistrements par appel**. Ce sont `<QUOTA_JOUR>`
-   et `<MAX_ENREGISTREMENTS>` de F-05. Sans réponse claire, garder 500 et 100 000, et poser la
-   question au support du portail : à quota double, le rattrapage dure deux fois moins longtemps.
-3. **Documents** : commiter `FINALISATION_*.md` et les renvois ajoutés aux deux documents
-   `REFACTORING_*.md`, sur une branche `docs/finalisation`, puis PR et fusion (commit `docs:`,
-   aucune release).
-4. **Branches**, depuis `main` à jour : `statflows` `fix/quota-stop` ; `platform`
+1. **ArgoCD** : accès à <https://user-qbollietdgddi-argo-cd.user.lab.sspcloud.fr> vérifié, par
+   l'interface et par la CLI, avec un utilisateur et un mot de passe. Depuis Onyxia, ils seront
+   lus dans un Secret (MF-04, point 4).
+2. **Quota Comtrade** :
+
+   | Abonnement | Appels par jour | Enregistrements par appel |
+   |---|---|---|
+   | gratuit | 500 | 100 000 |
+   | premium individuel | 5 000 | 250 000 |
+   | premium institutionnel | illimité | 250 000 |
+
+   Clés détenues : gratuite et premium institutionnelle. Le projet utilise la seconde. Le niveau
+   doit rester au choix de chaque utilisateur, selon sa clé (F-01).
+3. **Documents** commités sur `main`.
+4. **Branches** créées depuis `main` et poussées : `statflows` `fix/quota-stop` ; `platform`
    `feat/instance-config` ; `dashboard-template-api` `feat/catalog-secrets` ; `armature`
    `feat/platform-contract` ; `trade-analysis` `feat/production-start`.
-5. 📖 **Commencer la relecture de `tradestat`.**
+5. **`tradestat`** relu.
 
 ---
 
@@ -160,7 +163,7 @@ Dépôt `statflows`. Lis `CLAUDE.md`, `statflows/core/rate_limiter.py`,
 `../armature/armature/kedro/client_dataset.py` (options d'un client venues d'un YAML).
 
 PROBLÈME, à reproduire d'abord par un test à horloge simulée : le quota journalier Comtrade
-épuisé, `RateLimiter.acquire` dort jusqu'à la libération de la fenêtre glissante, soit près de
+épuisé (clé gratuite ou premium individuelle), `RateLimiter.acquire` dort jusqu'à la libération de la fenêtre glissante, soit près de
 24 h, à l'intérieur d'une requête. `max_runtime` n'est contrôlé qu'entre deux requêtes : il
 est dépassé, et le pod attend jusqu'à être tué par le délai du workflow. La docstring de
 `ComtradeClient.get_data` annonce une exception `RateLimitExceeded` qui n'existe pas.
@@ -176,11 +179,23 @@ TRAVAIL
    jour repart d'un compteur vide) : établis la réponse exacte de l'API d'après le code et la
    documentation du dépôt. Une clé invalide reste une erreur, pas un quota épuisé. Si la
    distinction n'est pas établie, dis-le et ne devine pas.
-3. Quota configurable : deux arguments de `ComtradeClient`, valeurs simples exprimables en
-   YAML, l'un pour les limites de débit (même format que `RATE_LIMIT`), l'autre pour le
-   plafond de lignes par appel qui déclenche la subdivision. Défauts : ceux de
-   `comtrade.json`. Ils passent par `ClientFactory(options=…)`.
-4. Tests hors ligne de ces trois points. Documentation anglaise et française.
+3. Quota choisi par abonnement. Trois niveaux, à déclarer sous un nom dans `comtrade.json` :
+   - `free` : 500 appels par jour, 100 000 enregistrements par appel ;
+   - `premium_individual` : 5 000 appels par jour, 250 000 par appel ;
+   - `premium_institutional` : appels par jour illimités (aucune limite journalière dans le
+     limiteur), 250 000 par appel.
+   La limite actuelle d'un appel par seconde reste pour les trois. `ComtradeClient` reçoit un
+   argument (nom à proposer, par ex. `subscription`), valeur simple exprimable en YAML, défaut
+   `free` ; un nom inconnu lève une erreur qui liste les noms admis. Deux arguments facultatifs
+   remplacent au besoin les limites de débit (même format que `RATE_LIMIT`) ou le plafond par
+   appel. Tous passent par `ClientFactory(options=…)`.
+   PIÈGE à couvrir : la troncature est détectée par `len(df) >= PARAMETERS["LIMIT"]`. Un
+   abonnement déclaré plus haut que celui de la clé laisserait passer des réponses tronquées,
+   sans subdivision. Établis comment l'API borne une réponse (argument `maxRecords` compris) et
+   propose le garde-fou ; au minimum, une réponse d'exactement 100 000 lignes est traitée comme
+   tronquée.
+4. Tests hors ligne de ces trois points. Documentation anglaise et française, avec le tableau
+   des abonnements et la manière d'en choisir un.
 
 LIMITE : ce dépôt a déjà été relu en entier. Le diff reste minimal : aucun renommage ni
 remaniement voisin, aucun changement pour Eurostat, l'OCDE ou l'UNSD hors du point 1.
@@ -211,7 +226,7 @@ COMMITS
 ## F-02 — `platform` : instance en un fichier, contrat de projet, services facultatifs
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Dépend de** : MF-00 (parallèle à F-01)
-- **Dépôt** : `platform`, branche `feat/instance-config` · **Lancement** : `claude --add-dir ../armature --add-dir ../trade-analysis --add-dir ../dashboard-template-api --add-dir ../tradestat` depuis `platform`, en local, sans accès au cluster (scripts de `ci/` sous Linux ou WSL)
+- **Dépôt** : `platform`, branche `feat/instance-config` · **Lancement** : `claude --add-dir ../armature --add-dir ../trade-analysis --add-dir ../dashboard-template-api --add-dir ../tradestat` depuis `platform`, en local, sans accès au cluster (scripts de `ci/` sous WSL `Ubuntu-22.04` : `helm` et `kubeconform` présents, **`yq` v4 à installer avant**)
 - **Après** : relire, commiter, PR, fusion, puis F-04
 
 ````text
@@ -489,6 +504,18 @@ COMMITS
 2. `dashboard-template-api` : PR, fusion, release ; image et chart OCI publics ; noter les
    versions.
 3. Choisir les noms d'hôte de l'API et du portail sur Onyxia, et les noter pour F-09 et F-11.
+4. **Avant F-08**, accès à ArgoCD depuis Onyxia. Lancer le service VSCode avec un rôle
+   Kubernetes `admin` sur le namespace, puis, dans son terminal (et non dans Claude Code) :
+
+   ```bash
+   read -rp "Utilisateur ArgoCD : " U; read -rsp "Mot de passe : " P; echo
+   kubectl create secret generic argocd-cli-credentials \
+     --from-literal=username="$U" --from-literal=password="$P"
+   unset U P
+   ```
+
+   La saisie n'entre pas dans l'historique du shell. Les sessions F-08 à F-10 lisent ce Secret
+   sans afficher ses valeurs.
 
 ---
 
@@ -532,7 +559,9 @@ Dépôt `trade-analysis`. Lis `CLAUDE.md`, `pyproject.toml`, `docs/exploitation.
 sa note d'adoption), les CHANGELOG de `../tradestat` et `../statflows`.
 
 VALEURS FOURNIES (demande-les si elles manquent) : `<STATFLOWS>` = étiquette publiée en
-MF-01 ; `<QUOTA_JOUR>` et `<MAX_ENREGISTREMENTS>` = quota de la clé Comtrade premium.
+MF-01. La clé Comtrade du projet (`COMTRADE_PREMIUM_INSTITUTIONNAL_SUBSCRIPTION_KEY`) est un
+abonnement premium institutionnel : appels par jour illimités, 250 000 enregistrements par
+appel.
 
 CONTEXTE : rien n'est en production. Elle démarrera avec ces réglages, sur des bases
 vides. Les données `demo`, calculées par la version précédente, servent de recette.
@@ -550,8 +579,13 @@ TRAVAIL
    - `tradestat.trade.aggregation.diagnostics` ajouté aux sources `synthesis` du verrou ;
    - `--accept synthesis` et `--bump coherence` : la recette `demo` doit montrer que seuls SMAA,
      consensus et cohérence sont recalculés.
-3. Comtrade : limites de débit et plafond de lignes passés en options de `clients.comtrade`,
-   aux valeurs fournies. `MAX_RUNTIME` adapté à ce quota.
+3. Comtrade : abonnement passé en option de `clients.comtrade` (`premium_institutional`), à
+   côté de la clé, avec un commentaire qui les lie : qui change de clé change cette valeur.
+   Puis, avec 250 000 lignes par appel au lieu de 100 000, réexamine `products_step` (10
+   aujourd'hui) : mesure sur les journaux ou les données `demo` la part des requêtes
+   subdivisées et la durée d'un appel, estime la durée du rattrapage et propose une valeur ; JE
+   DÉCIDE (la changer après le lancement ferait tout redemander ; si elle change, dis ce que
+   `demo` redemandera). `MAX_RUNTIME` ajusté à cette mesure.
 4. Comext, lots de produits (aujourd'hui `products_step: 1`, toute autre valeur refusée) :
    a. MESURE d'abord, sur l'API publique et sans dépasser 30 requêtes par minute : lots de 1,
       10, 25 et 50 codes NC8 d'un même chapitre, pour un grand et un petit déclarant. Relève la
@@ -800,6 +834,10 @@ RD-19, RS-13, RS-14), la page « Contrat plateforme » d'`../armature/docs/`.
 
 RÈGLES
 - Ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement).
+- Accès à ArgoCD : Secret `argocd-cli-credentials` du namespace (clés `username`, `password` ;
+  s'il manque, demande-moi de le créer). Les valeurs passent directement du Secret à
+  `argocd login user-qbollietdgddi-argo-cd.user.lab.sspcloud.fr --grpc-web`, par substitution de
+  commande, sortie redirigée, sans `set -x` : jamais affichées ni écrites dans un fichier.
 - Toute commande qui modifie le cluster ou les données est affichée en entier et CONFIRMÉE par
   moi avant exécution. Tu peux en regrouper plusieurs dans une seule demande si elles forment
   une étape cohérente.
@@ -926,6 +964,10 @@ rapport de F-08.
 
 RÈGLES
 - Ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement).
+- Accès à ArgoCD : Secret `argocd-cli-credentials` du namespace (clés `username`, `password` ;
+  s'il manque, demande-moi de le créer). Les valeurs passent directement du Secret à
+  `argocd login user-qbollietdgddi-argo-cd.user.lab.sspcloud.fr --grpc-web`, par substitution de
+  commande, sortie redirigée, sans `set -x` : jamais affichées ni écrites dans un fichier.
 - Toute commande qui modifie le cluster ou les données est affichée en entier et CONFIRMÉE par
   moi avant exécution. Tu peux en regrouper plusieurs dans une seule demande si elles forment
   une étape cohérente.
@@ -1007,8 +1049,8 @@ COMMITS
 2. 📖 **`armature` est définitif et vient de servir à un projet réel : le relire.**
 3. 📖 **`dashboard-template-api` est définitif : le relire.**
 4. 📖 **`trade-analysis` est définitif : le relire.**
-5. Terminer la relecture de **`tradestat`** : c'est la dernière occasion de corriger une formule
-   sans recalculer la production.
+5. **`tradestat`** est déjà relu. Un doute apparu pendant la recette se traite ici : c'est la
+   dernière occasion de corriger une formule sans recalculer la production.
 6. Corrections éventuelles : PR, release, montée de version. Si une valeur calculée change,
    rejouer la passe `weekly` sur `demo` (`docs/exploitation.md`). Puis F-10.
 
@@ -1052,6 +1094,10 @@ Dépôt `platform`, depuis un service VSCode Onyxia. Lis `CLAUDE.md`, `README.md
 
 RÈGLES
 - Ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement).
+- Accès à ArgoCD : Secret `argocd-cli-credentials` du namespace (clés `username`, `password` ;
+  s'il manque, demande-moi de le créer). Les valeurs passent directement du Secret à
+  `argocd login user-qbollietdgddi-argo-cd.user.lab.sspcloud.fr --grpc-web`, par substitution de
+  commande, sortie redirigée, sans `set -x` : jamais affichées ni écrites dans un fichier.
 - Toute commande qui modifie le cluster ou les données est affichée en entier et CONFIRMÉE par
   moi avant exécution. Tu peux en regrouper plusieurs dans une seule demande si elles forment
   une étape cohérente.
@@ -1107,7 +1153,8 @@ COMMITS
 
 1. **Le lendemain matin, dix minutes** : la `daily` de 01:00 s'est terminée d'elle-même (et non
    par le délai de 23 h), `publish_serving` a tourné, et `coverage/eta_days` baisse dans MLflow.
-   C'est la preuve en vrai du correctif de F-01.
+   Avec la clé institutionnelle, aucun quota journalier n'est atteint : l'arrêt sur quota de
+   F-01 n'est prouvé que par ses tests.
 2. **Template frontend** (possible dès maintenant, sans attendre F-10) :
    `qb-templatization` a 140 commits d'avance sur `main`, et « Use this template » part de
    `main`. La fusionner d'abord (PR, CI verte).

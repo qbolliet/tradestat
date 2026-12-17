@@ -13,6 +13,7 @@
 |---|---|
 | 2026-12-16 | Version initiale : arriver au plus vite à la production |
 | 2026-12-17 | Nouvelle priorité : l'ordre le plus logique, pas le plus rapide. Production lancée une seule fois, après la recette et les relectures (FD-05). `demo` devient un environnement permanent et isolé (FD-06). Contrat commun entre `armature` et `platform` (FD-07), API et portail facultatifs (FD-08), instance reconfigurable en un fichier (FD-09), GitLab comme second déploiement (FD-10). `armature` est déclaré définitif sans attendre le projet PIB (FD-11) |
+| 2026-12-17 | MF-00 fait : quota Comtrade connu, choisi par abonnement (FD-13) ; `tradestat` relu |
 
 ## 1. Objectif
 
@@ -32,9 +33,9 @@ dans un nouvel environnement.
 | # | Constat | Source | Conséquence |
 |---|---|---|---|
 | FC-01 | Rien n'est en production, et le tableau de bord n'a aucun utilisateur. RARCH et `PIPELINE_ARCHITECTURE.md` supposaient l'inverse | indiqué le 2026-12-16 ; vérifié en F-08, étape 0 | ni adoption de la release Helm, ni « zéro recalcul » en production, ni retour d'urgence vers Helm, ni semaines de surveillance |
-| FC-02 | Le téléchargement est le seul délai incompressible. Comtrade : environ 540 lots par année × 32 années, soit au moins 17 000 appels, à 500 par jour : **35 jours au minimum**, années récentes d'abord. Comext : une requête par produit et par déclarant, 18 000 par jour au plus | `parameters_comtrade.yml`, `parameters_eurostat.yml`, `statflows/parameters/*.json` | l'historique complet arrive au moins 35 jours après le lancement, au quota actuel |
-| FC-03 | **Le quota Comtrade bloque le `daily`.** Les 500 appels consommés, le limiteur de `statflows` dort près de 24 h à l'intérieur d'une requête, alors que `MAX_RUNTIME` n'est contrôlé qu'entre deux requêtes. `publish_serving` attend la fin de `download_comtrade` : le workflow atteindrait son délai de 23 h et échouerait chaque jour du rattrapage | `statflows/core/rate_limiter.py`, `core/download.py`, `files/dag-cloud.yaml` | correctif indispensable avant la production (F-01) |
-| FC-04 | Le quota appliqué (500 appels par jour, 100 000 lignes par appel) est celui de la clé gratuite, alors que le projet utilise la clé premium institutionnelle | `config/base/credentials.yml`, `statflows/parameters/comtrade.json` | lire le quota réel sur le portail (MF-00) |
+| FC-02 | Le téléchargement est le seul délai incompressible. Comtrade : environ 540 lots par année × 32 années, soit au moins 17 000 appels. Avec la clé premium institutionnelle, pas de limite par jour : restent l'appel par seconde appliqué par `statflows` (au moins 5 h d'appels cumulés) et la durée des réponses, non mesurée. Avec la clé gratuite : au moins 35 jours. Comext : une requête par produit et par déclarant, 18 000 par jour au plus | `parameters_comtrade.yml`, `parameters_eurostat.yml`, `statflows/parameters/*.json`, FD-13 | durée du rattrapage à mesurer en F-05, années récentes d'abord |
+| FC-03 | **Un quota Comtrade journalier bloque le `daily`** (clé gratuite ou premium individuelle) : les appels consommés, le limiteur de `statflows` dort près de 24 h à l'intérieur d'une requête, alors que `MAX_RUNTIME` n'est contrôlé qu'entre deux requêtes. Le workflow atteindrait son délai de 23 h. La clé institutionnelle n'y est plus exposée une fois son abonnement déclaré | `statflows/core/rate_limiter.py`, `core/download.py`, `files/dag-cloud.yaml` | correctif maintenu avant la production (F-01) : la bibliothèque sert d'autres clés |
+| FC-04 | Le quota appliqué (500 appels par jour, 100 000 lignes par appel) est celui de la clé gratuite, alors que le projet utilise la clé premium institutionnelle (illimité, 250 000) | `config/base/credentials.yml`, `statflows/parameters/comtrade.json`, MF-00 | abonnement choisi par l'appelant (FD-13) |
 | FC-05 | Une requête Comext ne porte qu'un produit, faute de mesure. Le registre sait déjà lire une requête à plusieurs produits | `steps/downloads.py`, `io/registry_views.py` | mesurer et activer les lots avant le premier téléchargement de production : les changer ensuite ferait tout redemander |
 | FC-06 | Relancer deux fois de suite `weekly` ne prouve rien : synthèse et cohérence sautent à moins de 6 jours d'intervalle, une révision BACI à moins de 7, la maintenance lourde ne tourne que le dimanche | `parameters_{baci,synthesis,maintenance}.yml` | intervalles neutralisés par `extra-params` pendant la recette |
 | FC-07 | `pg_dump` refuse un serveur plus récent que lui, et l'image n'épingle pas sa version | `docker/Dockerfile` | version majeure du nouveau PostgreSQL inférieure ou égale à celle du client |
@@ -77,7 +78,7 @@ chaque passe.
 | La cadence hebdomadaire fonctionne | intervalles minimaux mis à 0 par `extra-params`, sans toucher à la configuration |
 | La maintenance du dimanche et la sauvegarde fonctionnent | jour de maintenance forcé au jour courant |
 | Les données survivent à un incident | sauvegarde CloudNativePG restaurée dans un cluster temporaire |
-| Un téléchargement long s'arrête proprement | test hors ligne de F-01, puis première nuit de production |
+| Un téléchargement long s'arrête proprement | tests hors ligne de F-01 (quota), puis première nuit de production (`MAX_RUNTIME`) |
 
 **Non couvert, et accepté** : une dérive lente, les volumes réels de BACI et de la synthèse, le
 comportement des API sur plusieurs jours. Quelques contrôles courts en tâche de fond y répondent,
@@ -162,6 +163,19 @@ Les relectures sont groupées entre la recette et la production (MF-09), sauf `t
 relire dès maintenant, puis `platform` et `portal`, à la fin. `statflows`, déjà relu, reçoit un
 correctif (FC-03) dont seul le diff est à relire.
 
+### FD-13 — Limites Comtrade choisies par abonnement
+
+| Abonnement | Appels par jour | Enregistrements par appel |
+|---|---|---|
+| `free` | 500 | 100 000 |
+| `premium_individual` | 5 000 | 250 000 |
+| `premium_institutional` | illimité | 250 000 |
+
+`statflows` déclare ces niveaux sous un nom, et l'appelant en choisit un par un seul argument,
+à côté de la clé (`clients.comtrade` dans `trade-analysis`). Défaut : `free`, le seul niveau sans
+risque, car un plafond déclaré plus haut que celui de la clé ferait accepter comme complètes des
+réponses tronquées.
+
 ## 4. Correspondance avec l'ancien plan
 
 | Ancien | Devient |
@@ -192,12 +206,13 @@ correctif (FC-03) dont seul le diff est à relire.
 | FR-06 | Rendre le bucket configurable change une empreinte, donc tout recalcule | F-06 : empreintes identiques avant et après, vérifiées par test |
 | FR-07 | La généricité d'`armature` n'est prouvée que par un seul projet réel | accepté (FD-11) |
 | FR-08 | Correction de formule après le lancement de la production | relire `tradestat` avant F-10 ; après, une correction passe par le verrou méthodologique |
+| FR-09 | Abonnement Comtrade déclaré au-dessus de celui de la clé : réponses tronquées sans subdivision, donc des données manquantes sans erreur | défaut `free` ; garde-fou et test en F-01 |
 
 ## 6. Questions ouvertes
 
 | # | Question | Défaut retenu |
 |---|---|---|
-| FQ-01 | Quota réel de la clé Comtrade premium | 500 appels par jour et 100 000 lignes, jusqu'à lecture du portail (MF-00) |
+| FQ-01 | Quota réel de la clé Comtrade premium | **répondu** (MF-00) : appels illimités, 250 000 enregistrements par appel (FD-13) |
 | FQ-02 | `smaa_top_share` et `smaa_k` | 0,1 et 50 (VARCH VD-08), à confirmer en F-05 |
 | FQ-03 | Noms d'hôte de l'API et du portail | à fixer en MF-04 |
 | FQ-04 | Superset sur l'instance GitHub en attendant GitLab | déployé, puis désactivé d'une ligne quand GitLab prendra le relais |
