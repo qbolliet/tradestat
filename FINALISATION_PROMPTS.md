@@ -49,7 +49,7 @@
 | F-02 | `platform` : instance en un fichier, contrat de projet, services facultatifs | **platform** | **Opus** | high | **Oui** | MF-00 (parallèle à F-01) |
 | F-03 | API GraphQL : secrets par catalogue | **dashboard-template-api** | Sonnet | high | **Oui** | MF-00 (parallèle) |
 | F-04 | `armature` : fragment conforme au contrat, exposition facultative | **armature** (+ `platform`) | **Opus** | high | **Oui** | MF-01, F-02 |
-| 🖐 MF-04 | Releases `armature` et API, noms d'hôte | — | — | — | — | F-03, F-04 |
+| 🖐 MF-04 | Releases `armature` et API (fait, API v0.6.0), noms d'hôte (fait) | — | — | — | — | F-03, F-04 |
 | F-05 | `trade-analysis` : méthode et téléchargements définitifs | **trade-analysis** | **Opus** | high | **Oui** | MF-01 (parallèle à F-02, F-03, F-04) |
 | F-06 | `trade-analysis` : `demo` isolé, instance configurable, alignement | **trade-analysis** | **Opus** | high | **Oui** | F-05, MF-04 |
 | F-07 | `trade-analysis` : exposition des résultats au contrat | **trade-analysis** | Sonnet | high | **Oui** | F-06 |
@@ -89,7 +89,7 @@ session agit sur le cluster (F-08 à F-10). **Sonnet** quand la spécification e
 | `statflows` | déjà relu, diff de F-01 compris (2026-12-17) | v0.6.0 | plus aucun changement |
 | `tradestat` | déjà relu (2026-12-17) | v0.3.0 | F-12 ne retire que les documents de travail (`REFACTORING_*`, `REVISION_*`, `FINALISATION_*`, `refactoring/`) |
 | `armature` | **MF-09** | release de MF-04 (ou correctif) | plus aucun changement, jusqu'au projet PIB |
-| `dashboard-template-api` | **MF-09** | release de MF-04 (ou correctif) | plus aucun changement |
+| `dashboard-template-api` | **MF-09** | v0.6.0 (MF-04, ou correctif) | plus aucun changement |
 | `trade-analysis` | **MF-09** | release de MF-07 (ou correctif) | F-12 n'y ajoute que `docs/history/` |
 | `platform` | **MF-11** | `main` | montées de version, nouveaux projets, nouvelles instances |
 | `portal` | **MF-11** | release de MF-11 | contenus éditoriaux, nouvelles sections |
@@ -499,9 +499,18 @@ COMMITS
 
 1. `armature` : relire le diff, PR, fusion, release `v0.4.0`. La relecture **complète** attend
    MF-09, après un usage réel. Fusionner aussi la branche `feat/contract-example` de `platform`.
-2. `dashboard-template-api` : PR, fusion, release ; image et chart OCI publics ; noter les
-   versions.
-3. Choisir les noms d'hôte de l'API et du portail sur Onyxia, et les noter pour F-09 et F-11.
+2. `dashboard-template-api` : PR, fusion, release ; image et chart publics ; noter les
+   versions. **Fait** : release `v0.6.0`, version du chart (`Chart.yaml`) et `appVersion` à
+   `0.6.0`. Image `ghcr.io/qbolliet/dashboard-template-api:0.6.0` (étiquette sans `v`), publique.
+   Le chart n'était publié qu'en dépôt Helm HTTP (`chart-releaser`) : le job `publish-oci`
+   de `release-chart.yml` (branche `ci/chart-oci`) ajoute la publication OCI sous
+   `ghcr.io/qbolliet/charts/dashboard-template-api`. **À faire avant F-08** : fusionner cette
+   branche, lancer le workflow « Release Helm Chart » à la main (`workflow_dispatch`, branche
+   `main`) pour publier la version `0.6.0` sans nouvelle release, puis rendre le paquet public
+   (GitHub → Packages → `charts/dashboard-template-api` → Package settings → visibilité).
+3. Noms d'hôte choisis (**fait**) : API `dashboard-api`, soit
+   `user-qbollietdgddi-dashboard-api.user.lab.sspcloud.fr` ; portail `dashboard-portal`, soit
+   `user-qbollietdgddi-dashboard-portal.user.lab.sspcloud.fr`. Pour F-09 et F-11.
 4. **Avant F-08**, accès à ArgoCD depuis Onyxia. Lancer le service VSCode avec un rôle
    Kubernetes `admin` sur le namespace, puis, dans son terminal (et non dans Claude Code) :
 
@@ -956,7 +965,8 @@ Dépôts `platform` et `../trade-analysis`, depuis un service VSCode Onyxia. Lis
 chart de `../dashboard-template-api/`, `../tradestat/FINALISATION_ARCHITECTURE.md` (FD-01 à FD-08).
 
 VALEURS FOURNIES (demande-les si elles manquent) : `<VERSION>` de `trade-analysis` (MF-07) ;
-version de l'API et nom d'hôte (MF-04) ; `<EXTRA_PARAMS>` = valeur donnée par le rapport de F-05 ;
+version de l'API (MF-04 : `0.6.0` pour le chart, l'image et la release) et nom d'hôte de l'API
+(MF-04, point 3 : nom court `dashboard-api`) ; `<EXTRA_PARAMS>` = valeur donnée par le rapport de F-05 ;
 rapport de F-08.
 
 RÈGLES
@@ -1204,7 +1214,8 @@ et sa documentation, `../trade-analysis/docs/dashboards.md` (jeux exposés),
 `../platform/README.md`, `../platform/docs/`, `../platform/services/`,
 `../tradestat/REVISION_ARCHITECTURE.md` (VD-06). La compétence `dashboard-api-client` est disponible.
 
-VALEURS FOURNIES (demande-les si elles manquent) : URL de l'API en service, nom d'hôte du portail.
+VALEURS FOURNIES (demande-les si elles manquent) : URL de l'API en service (MF-04 : `dashboard-api`),
+nom d'hôte du portail (MF-04 : nom court `dashboard-portal`).
 
 OBJECTIF : un portail multi-projets dont la première section présente les vulnérabilités du
 commerce international, alimenté par l'API réelle et déployable par `platform`. Les

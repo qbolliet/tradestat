@@ -215,6 +215,6 @@ réponses tronquées.
 |---|---|---|
 | FQ-01 | Quota réel de la clé Comtrade premium | **répondu** (MF-00) : appels illimités, 250 000 enregistrements par appel (FD-13) |
 | FQ-02 | `smaa_top_share` et `smaa_k` | 0,1 et 50 (VARCH VD-08), à confirmer en F-05 |
-| FQ-03 | Noms d'hôte de l'API et du portail | à fixer en MF-04 |
+| FQ-03 | Noms d'hôte de l'API et du portail | **répondu** (MF-04) : `dashboard-api` et `dashboard-portal` |
 | FQ-04 | Superset sur l'instance GitHub en attendant GitLab | déployé, puis désactivé d'une ligne quand GitLab prendra le relais |
 | FQ-05 | Instance GitLab : même namespace (Superset seul) ou autre namespace (déploiement complet) | à décider après F-12 ; les deux sont possibles |
