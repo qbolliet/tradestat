@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.1](https://github.com/qbolliet/tradestat/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Documentation
+
+* **finalisation:** record MF-00 results, Comtrade tiers and ArgoCD access ([45063c9](https://github.com/qbolliet/tradestat/commit/45063c98a0306409c7679851783a773939090b5a))
+* **finalisation:** record MF-04 results, API v0.6.0 and host names ([a453fd4](https://github.com/qbolliet/tradestat/commit/a453fd4e82f9a546c443753e1d6fb96605c6fb5a))
+* **finalisation:** record statflows v0.6.0 after F-01 and MF-01 ([2bf93f4](https://github.com/qbolliet/tradestat/commit/2bf93f4f5c24b00f7f5dddbf6931f842f40cb002))
+* **refactoring:** replace the remaining steps with a faster path to production ([0e8d675](https://github.com/qbolliet/tradestat/commit/0e8d67599df81d5a0076db39d4f204e35e9b70d8))
+
 ## [0.3.0](https://github.com/qbolliet/tradestat/compare/v0.2.0...v0.3.0) (2026-12-16)
 
 
