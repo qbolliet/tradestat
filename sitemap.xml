@@ -2,154 +2,154 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://qbolliet.github.io/tradestat/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/guide/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/tracking/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/storage/loader/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/storage/saver/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/storage/local/loader/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/storage/local/saver/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/storage/s3/loader/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/storage/s3/saver/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/methodology/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/base/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/coherence/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/diagnostics/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/estimators/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/functions/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/methods/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/optimal_transport/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/pareto/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/preprocessing/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/runner/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/synthesis/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/aggregation/weights/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/processing/aggregation/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/processing/baci/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/processing/classification/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/processing/streaming/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/vulnerabilities/base/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/vulnerabilities/diagnostics/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/vulnerabilities/graph/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/vulnerabilities/metrics/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/vulnerabilities/network_metrics/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/api/trade/vulnerabilities/runner/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/methodologie/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/methodologie/baci/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/methodologie/coherence/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/methodologie/metriques/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/methodologie/references/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://qbolliet.github.io/tradestat/methodologie/synthese/</loc>
-         <lastmod>2026-12-17</lastmod>
+         <lastmod>2026-12-18</lastmod>
     </url>
 </urlset>
