@@ -54,8 +54,9 @@
 | F-06 | `trade-analysis` : `demo` isolé, instance configurable, alignement | **trade-analysis** | **Opus** | high | **Oui** | F-05, MF-04 |
 | F-07 | `trade-analysis` : exposition des résultats au contrat | **trade-analysis** | Sonnet | high | **Oui** | F-06 |
 | 🖐 MF-07 | Release `trade-analysis` | — | — | — | — | F-07 |
-| F-08 🔌 | `platform` : services définitifs (PostgreSQL, MLflow, Argo Workflows) | **platform** | **Opus** | high | **Oui** | MF-04 (parallèle à F-05, F-06, F-07) |
-| F-09 🔌 | **Recette d'une journée** : pipeline, Superset, API | **platform** (+ `trade-analysis`) | **Opus** | high | **Oui** | MF-07, F-08 |
+| ✅ F-08 🔌 | `platform` : services définitifs (PostgreSQL, MLflow, Argo Workflows) (fait le 2026-12-19) | **platform** | **Opus** | high | **Oui** | MF-04 (parallèle à F-05, F-06, F-07) |
+| 🖐 MF-08 | Rapport de F-08, PR `platform`, demande aux administrateurs, décisions | — | — | — | — | F-08 |
+| F-09 🔌 | **Recette d'une journée** : pipeline, Superset, API | **platform** (+ `trade-analysis`) | **Opus** | high | **Oui** | MF-07, MF-08 |
 | 🖐 MF-09 | 📖 **`armature`**, **`trade-analysis`**, **`dashboard-template-api`** | — | — | — | — | F-09 |
 | F-10 🔌 | 🎯 **Lancement de la production**, arrêt des anciens services | **platform** | **Opus** | high | **Oui** | MF-09, relecture de `tradestat` |
 | 🖐 MF-10 | Contrôle du lendemain ; template frontend fusionné, dépôt `portal` | — | — | — | — | F-10 |
@@ -72,7 +73,7 @@ flowchart LR
   MF00 --> F03[F-03 API] --> MF04
   MF01 --> F05[F-05 méthode, téléchargements] --> F06[F-06 demo, instance] --> F07[F-07 exposition] --> MF07((MF-07))
   MF04 --> F06
-  MF04 --> F08[F-08 🔌 services] --> F09[F-09 🔌 recette]
+  MF04 --> F08[F-08 🔌 services] --> MF08((MF-08)) --> F09[F-09 🔌 recette]
   MF07 --> F09 --> MF09((📖 MF-09)) --> F10[F-10 🔌 🎯 production] --> MF10((MF-10))
   MF10 --> F11[F-11 portail] --> MF11((📖 MF-11)) --> F12[F-12 clôture] --> MF12((MF-12))
 ```
@@ -800,11 +801,11 @@ COMMITS
 
 ---
 
-## F-08 🔌 — `platform` : services définitifs (PostgreSQL, MLflow, Argo Workflows)
+## ✅ F-08 🔌 — `platform` : services définitifs (PostgreSQL, MLflow, Argo Workflows) (fait le 2026-12-19)
 
 - **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Dépend de** : MF-04 (parallèle à F-05, F-06, F-07)
 - **Dépôt** : `platform`, branche `feat/shared-services` — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../trade-analysis --add-dir ../armature --add-dir ../tradestat`
-- **Après** : F-09
+- **Après** : MF-08 (rapport de la session)
 
 ````text
 CONVENTIONS DE RÉDACTION (dépôt sans code Python)
@@ -922,9 +923,161 @@ COMMITS
 
 ---
 
+## 🖐 MF-08 — Après F-08 : rapport, actions avant la recette
+
+F-08 a été fait le 2026-12-19. Les PR #3 à #5 de `platform` sont fusionnées ; la PR de la
+branche `feat/argo-ui-and-runbooks` reste à fusionner (point 1 ci-dessous). Cette section est
+le rapport de F-08 que lit F-09. Aucune valeur de secret n'y figure.
+
+### Services en place
+
+| Service | Version | Application ArgoCD | Remarques |
+|---|---|---|---|
+| ArgoCD | v3.6.2 (chart inseefrlab `argo-cd` 3.5.0, release `argocd`) | racine `platform`, automatique sur `main` | réinstallé. Santé des Ingress forcée à « Healthy » (`ingress.publishesStatus: false` dans l'instance) : le contrôleur d'Ingress du SSP Cloud ne publie aucune adresse |
+| PostgreSQL | PostgreSQL 17.12, `Cluster` `postgresql` (Service `postgresql-rw`), opérateur CloudNativePG 1.30.1 commun au cluster | `service-postgresql`, automatique (`selfHeal`, sans `prune`) | 10 bases en `databaseReclaimPolicy: retain` ; rôles `trade_writer`, `trade_reader`, `mlflow` |
+| MLflow | 3.17.2 | `service-mlflow`, automatique | métadonnées dans la base `mlflow`, artefacts sous `s3://<bucket>/platform/mlflow/`, Service interne `mlflow:5000`, authentification basique. Exécuteur de tâches du serveur désactivé (mémoire) |
+| Argo Workflows | contrôleur v3.6.10 (chart argo-helm 0.45.20), namespacé | `service-argo-workflows`, manuel, automatique dès la fusion du point 1 | compte `workflow` recréé avec les mêmes droits. Sans interface web (point 4) |
+
+Anciens services Onyxia **toujours en marche** : PostgreSQL `postgresql-cnpg-82431`
+(PostgreSQL 18.6) et MLflow `mlflow-284750`. Les anciennes planifications du pipeline sont
+suspendues. La suppression des deux services attend F-10. Le service Argo Workflows
+`argo-workflows-470615` a été désinstallé, avec son interface web et son Ingress.
+
+### Secrets en place
+
+| Secret | Type, clés | Usage |
+|---|---|---|
+| `trade-postgres-credentials` | Opaque : `PGHOST` (`postgresql-rw`), `PGPORT`, `PGUSER` (`trade_writer`), `PGPASSWORD`, `PGDATABASE` (`postgres`), `PGADMINUSER` (`trade_writer`) | pipeline ; le tableau de bord n'en lit que `PGHOST` et `PGPORT`. Même mot de passe que `trade-writer-password`. `PGADMINPASSWORD` est retiré : `armature` lit `PGPASSWORD` |
+| `trade-writer-password` | basic-auth `username` / `password`, label `cnpg.io/reload` | rôle `trade_writer`, propriétaire des 8 bases du projet |
+| `trade-reader-password` | basic-auth, label `cnpg.io/reload` | rôle `trade_reader`, lecture seule (Job de droits de `platform`) ; Superset |
+| `trade-mlflow-credentials` | Opaque : `MLFLOW_TRACKING_URI` (`http://mlflow:5000`), `MLFLOW_TRACKING_USERNAME` (`trade-analysis`), `MLFLOW_TRACKING_PASSWORD` | pipeline. Utilisateur MLflow `trade-analysis` : `READ` par défaut, `MANAGE` sur ses expériences |
+| `trade-s3-credentials` | inchangé | pipeline, tableau de bord |
+| `mlflow-admin`, `mlflow-database`, `platform-s3-credentials` | services de la plateforme | hors projet |
+
+Une rotation remplace ensemble `trade-writer-password` et `trade-postgres-credentials`.
+Procédures : `platform/bootstrap/secrets.md`.
+
+### Données
+
+- **Copiées** depuis l'ancien PostgreSQL : `demo_eurostat` (snapshot 108, 44 tables),
+  `demo_comtrade` (67, 50 tables), `demo_vulnerabilities` (43, 42 tables). Statistiques DuckLake
+  et empreintes md5 identiques avant et après. Objets possédés par `trade_writer`, lus par
+  `trade_reader`.
+- **Conservés** sur S3 : registres `trade/demo/state/` (136 objets), données
+  `trade/demo/datasets/` (487 objets), caches `cepii`, `unsd` et `structures`.
+- **Créées vides** : `eurostat`, `comtrade`, `vulnerabilities`, `serving`, `demo_serving`.
+- **Supprimés** (22 objets, restes de production sans catalogue) :
+  `trade/datasets/last_downloads/comtrade.json`, `trade/datasets/comtrade/`,
+  `trade/vulnerabilities/`.
+- **Laissés en place, à traiter en F-10** : `trade/datasets/serving/` (voir plus bas).
+- Anciens runs MLflow non migrés.
+
+### Sauvegarde
+
+- Sauvegarde de base quotidienne (`ScheduledBackup`) et archivage continu des WAL vers
+  `s3://<bucket>/platform/postgresql`, par `spec.backup.barmanObjectStore`. Le plugin Barman
+  Cloud est inutilisable : le namespace n'a pas le droit de créer un `ObjectStore`.
+- Restauration essayée le 2026-12-19 dans un `Cluster` temporaire, supprimé ensuite : sauvegarde
+  de base de 11:13 et WAL jusqu'à 12:43 rejoués (timeline 2), trois catalogues `demo_*`
+  identiques à la source, expérience MLflow d'essai présente.
+- Runbook : `platform/docs/sauvegarde-restauration.md` (contrôle de l'état, essai de
+  restauration joué, deux procédures non jouées).
+
+### Contrôles réussis
+
+- `trade_writer` écrit. `trade_reader` lit les tables de `trade_writer`, y compris celles des
+  schémas créés ensuite, mais ne peut ni créer, ni insérer, ni supprimer, ni lire les tables de
+  MLflow. `mlflow` ne lit aucune table du projet.
+- MLflow : sans identifiants, 401 ; avec `trade-analysis`, 403 sur l'administration ;
+  expérience d'essai et artefact enregistrés ; `/health` répond par l'adresse publique.
+- Argo Workflows : `Workflow` d'essai à deux étapes réussi sous le compte `workflow`, avec
+  passage d'un paramètre de sortie. `CronWorkflow` et `WorkflowTemplate` existants conservés.
+
+### Actions manuelles avant F-09
+
+1. **`platform`** : fusionner la PR de `feat/argo-ui-and-runbooks` (runbook de sauvegarde,
+   secrets des services, option d'interface Argo). La racine se synchronise seule :
+   `service-argo-workflows` passe en automatique, sans changement de ressources. Le pré-vol de
+   F-09 le vérifie.
+2. **Demande aux administrateurs du SSP Cloud, à envoyer dès maintenant** (délai de réponse
+   inconnu) :
+   - les droits de créer, lire et modifier `objectstores.barmancloud.cnpg.io` pour le rôle
+     `admin` du namespace ;
+   - la date prévue du passage de l'opérateur CloudNativePG en 1.31.0.
+
+   Motif : 1.31.0 supprime `spec.backup.barmanObjectStore`, seul mécanisme de sauvegarde
+   utilisable aujourd'hui. L'opérateur est commun au cluster : sa montée de version ne dépend pas
+   du projet, et la sauvegarde s'arrêterait avec elle. Dès les droits obtenus, un diff de
+   `platform` passe la sauvegarde au plugin. Ce point ne bloque pas F-09.
+3. **`trade-analysis`** : la release de MF-07 doit partir de `main` au-delà de `8fefb04`. Elle
+   corrige deux écarts relevés dans l'ancienne copie `platform/projects/trade-analysis/` :
+   - Superset y lit le catalogue avec `trade-postgres-credentials` (`readerSecret`), donc avec le
+     rôle d'écriture ; `main` le fait lire par `trade_reader` (`5a7c675`) ;
+   - `demo` y publie dans `serving` ; `main` le fait publier dans `demo_serving`, sous
+     `trade/demo/datasets/serving/` (`1937c9e`).
+
+   L'étape 1 de F-09 remplace la copie : rien d'autre à faire. Faire aussi `git pull` dans le
+   clone de `trade-analysis` du service VSCode, resté en retard sur `origin/main`.
+4. **Décider : interface web Argo pour suivre la recette** (facultatif).
+   - Oui : ajouter `host: argo-workflows` sous `services.argo-workflows` dans
+     `platform/instances/ssp-cloud/instance.yaml`, commiter, pousser. Ce sera le premier essai
+     réel de l'option : si le serveur ne démarre pas, son rôle est à élargir. Connexion par jeton
+     Kubernetes : `platform/services/argo-workflows/README.md`.
+   - Non : suivi par `kubectl get workflows` et par l'interface d'ArgoCD.
+5. **Décider : expérience MLflow d'essai** `trade-analysis-essai-plateforme` (id 1). La garder,
+   comme trace de l'essai et de la restauration, ou la supprimer depuis l'interface MLflow avec
+   le compte administrateur (`mlflow-admin`). Par défaut, elle est gardée.
+
+### À traiter pendant F-09 (par la session, avec confirmation)
+
+- **Étape 2, ressources Argo appliquées à la main, sans propriétaire** :
+  - `WorkflowTemplate` `trade-pipeline-transition` et `CronWorkflow` suspendu
+    `trade-pipeline-transition-daily` : à supprimer ;
+  - `WorkflowTemplate` `trade-pipeline` (annotation `kedro-env: demo`) : il porte le nom du modèle
+    de l'environnement `cloud`. À supprimer, l'environnement `cloud` le recréera en F-10 ;
+  - l'Application `trade-analysis-pipeline-cloud` actuelle affiche « Healthy » à tort, faute de
+    synchronisation, et ses `CronWorkflow` `daily` et `weekly` sont absents. Ne pas s'y fier, ne
+    pas la synchroniser : aucun objet `cloud` en F-09.
+- **Pré-vol** : condition `ContinuousArchiving` du `Cluster` et sauvegarde du jour, selon le
+  runbook de sauvegarde.
+
+### À traiter en F-10
+
+- **`trade/datasets/serving/`** (968 objets, 567 Mo) appartient à l'ancien catalogue `serving`
+  de l'ancien serveur, qui n'est pas copié. Le nouveau `serving`, vide, publiera sous **ce même
+  chemin** dès la première `weekly` de production (`config/base/catalog.yml` de
+  `trade-analysis`). À l'étape 1 de F-10, avant le lancement : supprimer ces fichiers et
+  l'ancien catalogue `serving` ensemble, ou changer de chemin. Sinon deux catalogues
+  entretiendraient le même préfixe.
+- **Anciennes bases `demo_*`** de l'ancien serveur : elles désignent les mêmes fichiers S3 que
+  les copies. Elles ne doivent plus jamais être écrites ni maintenues. À l'arrêt de l'ancien
+  serveur, supprimer les bases **sans toucher** à `trade/demo/datasets/`, qui appartient
+  désormais aux nouveaux catalogues.
+- **Mot de passe de la base de l'ancien MLflow** (`mlflow-284750`) : apparu dans une sortie de
+  session pendant F-08. Sans objet une fois le service supprimé ; vérifier que son secret part
+  avec lui.
+
+### Avant d'accueillir un autre projet sur l'instance
+
+- `CONNECT` reste accordé à `PUBLIC` sur chaque base : `trade_reader` peut se connecter aux
+  bases de MLflow, sans rien y lire. Ajouter `REVOKE CONNECT … FROM PUBLIC` au Job de droits de
+  `platform/services/postgresql/` avant qu'un autre projet partage le serveur.
+
+### Écarts acceptés, non traités
+
+- **Fonctions GenAI côté serveur de MLflow indisponibles** (évaluateurs, optimisation de
+  prompts). L'exécuteur de tâches du serveur est désactivé : ses 7 processus d'environ 250 Mi
+  dépassaient la limite de mémoire. Le projet ne s'en sert pas. Pour les rétablir : relever la
+  limite et retirer `MLFLOW_SERVER_ENABLE_JOB_EXECUTION` (`platform/services/mlflow/`).
+- **`CronWorkflow` `duties-data-collection`** d'un autre projet, qui utilise aussi le compte
+  `workflow` : il n'a plus d'horaire et n'a rien lancé depuis le 2026-11-23. Il n'appartient pas
+  à ce projet.
+
+---
+
 ## F-09 🔌 — Recette d'une journée : pipeline, Superset, API
 
-- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Dépend de** : MF-07, F-08
+- **Modèle** : Opus · **Effort** : high · **Mode plan** : Oui · **Dépend de** : MF-07, MF-08
 - **Dépôt** : `platform`, branche `feat/recette` (+ `trade-analysis`, branche `docs/recette`) — **session lancée depuis le service VSCode Onyxia**, `claude --add-dir ../trade-analysis --add-dir ../dashboard-template-api --add-dir ../armature --add-dir ../tradestat`
 - **Après** : MF-09
 
@@ -962,12 +1115,14 @@ Dépôts `platform` et `../trade-analysis`, depuis un service VSCode Onyxia. Lis
 `CLAUDE.md`, `README.md`, `docs/`, `instances/`, `projects/trade-analysis/`, `services/`,
 `../trade-analysis/docs/{exploitation,supervision,dashboards}.md`,
 `../trade-analysis/deploy/platform/`, la documentation « Brancher un projet » et les valeurs du
-chart de `../dashboard-template-api/`, `../tradestat/FINALISATION_ARCHITECTURE.md` (FD-01 à FD-08).
+chart de `../dashboard-template-api/`, `../tradestat/FINALISATION_ARCHITECTURE.md` (FD-01 à FD-08),
+la section « MF-08 » de `../tradestat/FINALISATION_PROMPTS.md` (rapport de F-08).
 
 VALEURS FOURNIES (demande-les si elles manquent) : `<VERSION>` de `trade-analysis` (MF-07) ;
 version de l'API (MF-04 : `0.6.0` pour le chart, l'image et la release) et nom d'hôte de l'API
 (MF-04, point 3 : nom court `dashboard-api`) ; `<EXTRA_PARAMS>` = valeur donnée par le rapport de F-05 ;
-rapport de F-08.
+rapport de F-08 (section « MF-08 » : secrets, données conservées, points à traiter pendant la
+recette).
 
 RÈGLES
 - Ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement).
@@ -1097,7 +1252,8 @@ SOUS-AGENTS (économie de tokens)
 
 Dépôt `platform`, depuis un service VSCode Onyxia. Lis `CLAUDE.md`, `README.md`, `docs/`,
 `instances/`, `services/`, `projects/trade-analysis/`, `../trade-analysis/docs/exploitation.md`,
-`../trade-analysis/docs/supervision.md`, `../tradestat/FINALISATION_ARCHITECTURE.md`.
+`../trade-analysis/docs/supervision.md`, `../tradestat/FINALISATION_ARCHITECTURE.md`, la section
+« MF-08 » de `../tradestat/FINALISATION_PROMPTS.md` (points à traiter en F-10).
 
 RÈGLES
 - Ne JAMAIS afficher ni recopier la valeur d'un secret (clés seulement).
@@ -1118,7 +1274,8 @@ Commence par me faire confirmer : recette validée, relectures terminées, versi
 ÉTAPES
 1. Pré-vol : services `Healthy`, sauvegarde du jour réussie, secrets (clés), bases de production
    et registres S3 cohérents avec la décision prise à l'inventaire (vides ensemble, ou migrés
-   ensemble), aucun registre marqué `"synthetic": true`.
+   ensemble), aucun registre marqué `"synthetic": true`. Préfixe `trade/datasets/serving/`
+   libéré de l'ancien catalogue `serving` avant toute publication (MF-08).
 2. Lancement : environnement `cloud` activé dans l'instance (diff, push par moi),
    synchronisation, soumission d'une `daily`. Après quelques minutes : les deux sources écrivent,
    les registres avancent, et les catalogues sont bien ceux de production. Puis `automated` +
@@ -1130,7 +1287,8 @@ Commence par me faire confirmer : recette validée, relectures terminées, versi
    a. Inventaire en lecture seule, avec nom exact et taille : anciens services Onyxia PostgreSQL
       et MLflow (et Argo Workflows s'il a été remplacé), leurs volumes, anciens workflows et
       modèles, objets `demo_dashboard` de l'ancien catalogue `serving`, secrets que plus rien ne
-      référence.
+      référence. Les anciennes bases `demo_*` partent sans leurs fichiers S3 : `trade/demo/datasets/`
+      appartient aux nouveaux catalogues.
    b. Contrôle : rien de ce que lisent `cloud` et `demo` ne figure dans la liste ; sinon, ARRÊT.
    c. UNE confirmation de ma part sur la liste complète, puis suppression. Dump final des
       anciennes bases sur S3 avant l'arrêt de l'ancien PostgreSQL. Ne supprime jamais un objet

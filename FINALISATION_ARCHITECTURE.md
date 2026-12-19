@@ -15,6 +15,7 @@
 | 2026-12-17 | Nouvelle priorité : l'ordre le plus logique, pas le plus rapide. Production lancée une seule fois, après la recette et les relectures (FD-05). `demo` devient un environnement permanent et isolé (FD-06). Contrat commun entre `armature` et `platform` (FD-07), API et portail facultatifs (FD-08), instance reconfigurable en un fichier (FD-09), GitLab comme second déploiement (FD-10). `armature` est déclaré définitif sans attendre le projet PIB (FD-11) |
 | 2026-12-17 | MF-00 fait : quota Comtrade connu, choisi par abonnement (FD-13) ; `tradestat` relu |
 | 2026-12-17 | F-01 et MF-01 faits : `statflows` v0.6.0 (abonnement choisi par l'argument `subscription`), diff relu |
+| 2026-12-19 | F-08 fait : PostgreSQL 17 (CloudNativePG), MLflow 3.17.2 et contrôleur Argo Workflows réconciliés par ArgoCD, catalogues `demo_*` copiés, restauration essayée. Rapport et actions avant la recette : MF-08 de `FINALISATION_PROMPTS.md`. Nouveau risque FR-10, nouvelle question FQ-06 |
 
 ## 1. Objectif
 
@@ -208,6 +209,7 @@ réponses tronquées.
 | FR-07 | La généricité d'`armature` n'est prouvée que par un seul projet réel | accepté (FD-11) |
 | FR-08 | Correction de formule après le lancement de la production | relire `tradestat` avant F-10 ; après, une correction passe par le verrou méthodologique |
 | FR-09 | Abonnement Comtrade déclaré au-dessus de celui de la clé : réponses tronquées sans subdivision, donc des données manquantes sans erreur | défaut `free` ; garde-fou et test en F-01 |
+| FR-10 | L'opérateur CloudNativePG, commun au cluster, passe en 1.31.0, qui supprime `spec.backup.barmanObjectStore` : la sauvegarde de PostgreSQL s'arrête, sans action du projet | droits sur `objectstores.barmancloud.cnpg.io` demandés aux administrateurs (MF-08), passage au plugin dès leur obtention ; état de l'archivage contrôlé au pré-vol de F-09 et de F-10 |
 
 ## 6. Questions ouvertes
 
@@ -218,3 +220,4 @@ réponses tronquées.
 | FQ-03 | Noms d'hôte de l'API et du portail | **répondu** (MF-04) : `dashboard-api` et `dashboard-portal` |
 | FQ-04 | Superset sur l'instance GitHub en attendant GitLab | déployé, puis désactivé d'une ligne quand GitLab prendra le relais |
 | FQ-05 | Instance GitLab : même namespace (Superset seul) ou autre namespace (déploiement complet) | à décider après F-12 ; les deux sont possibles |
+| FQ-06 | Interface web Argo Workflows sur l'instance `ssp-cloud` | contrôleur seul ; l'interface s'ajoute d'une ligne (`services.argo-workflows.host`), connexion par jeton Kubernetes (MF-08, point 4) |
